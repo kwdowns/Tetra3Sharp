@@ -13,7 +13,7 @@ namespace Tetra3Sharp.Tests.Format;
 /// </summary>
 public sealed class ParallelLoadTests
 {
-    private static readonly int[] Degrees = [2, 3, 7, 64, -1];
+    private static readonly int[] Degrees = [2, 3, 7, 64, int.MaxValue, -1];
 
     private static readonly MappedBuildInfo Info = new() { Tetra3Version = "0.14.0" };
 
@@ -37,7 +37,7 @@ public sealed class ParallelLoadTests
     [Fact]
     public void MaxStarIndex_ParallelEqualsSequential()
     {
-        foreach (int entries in new[] { 1, 2, 3, 5, 1000 })
+        foreach (int entries in new[] { 0, 1, 2, 3, 5, 1000, 5000 })
         {
             foreach (int bad in new[] { -1, 0, entries / 2, entries - 1 })
             {
@@ -45,7 +45,7 @@ public sealed class ParallelLoadTests
                 uint? want = db.PatternCatalog.MaxStarIndex();
                 using MappedStarDb m = StarDbFile.Load(StarDbFile.ToBytes(Table(entries), Info));
                 uint? wantSoa = m.Database.PatternCatalog.MaxStarIndex();
-                foreach (int workers in new[] { 2, 3, 7, 64 })
+                foreach (int workers in new[] { 2, 3, 7, 64, int.MaxValue })
                 {
                     Assert.Equal(want, db.PatternCatalog.MaxStarIndex(workers));
                     Assert.Equal(wantSoa, m.Database.PatternCatalog.MaxStarIndex(workers));
@@ -81,6 +81,26 @@ public sealed class ParallelLoadTests
                 Assert.Equal(want, e.Message);
                 Assert.Equal(want, Assert.Throws<Tetra3Exception>(() => Table(1000, bad).Validate(dop)).Message);
             }
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void TinyTables_LoadInParallel(int entries)
+    {
+        SolverDatabase db = Table(entries);
+        byte[] t3db = db.ToBytes();
+        byte[] t3m = StarDbFile.ToBytes(db, Info);
+        SolverDatabase seq = SolverDatabase.FromBytes(t3db);
+        using MappedStarDb seqMapped = StarDbFile.Load(t3m);
+        foreach (int dop in Degrees)
+        {
+            DatabaseTests.AssertSame(seq, SolverDatabase.FromBytes(t3db, dop));
+            using SolverDatabase mapped = SolverDatabase.LoadMapped(t3m, dop);
+            DatabaseTests.AssertSame(seqMapped.Database, mapped);
+            db.Validate(dop);
+            Assert.Equal(db.PatternCatalog.MaxStarIndex(), db.PatternCatalog.MaxStarIndex(Tetra3Sharp.Numerics.Par.Workers(dop)));
         }
     }
 

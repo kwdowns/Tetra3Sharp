@@ -577,7 +577,7 @@ internal static unsafe class StarDbFile
     private static uint MaxIndexParallel(SectionView<uint> v, int workers)
     {
         int n = v.Length;
-        int parts = Math.Max(Math.Min(workers, n), 1);
+        int parts = Par.Parts(n, workers, 1024);
         uint[] partial = new uint[parts];
         Par.For(parts, i =>
         {

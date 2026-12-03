@@ -70,7 +70,7 @@ internal sealed class BackgroundGrid
 
         if (workers > 1 && ny > 1)
         {
-            BuildRowsParallel(pixels, w, h, cap, Math.Min(workers, ny));
+            BuildRowsParallel(pixels, w, h, cap, Par.Parts(ny, workers));
         }
         else
         {
