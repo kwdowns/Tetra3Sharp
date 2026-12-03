@@ -454,9 +454,9 @@ public sealed partial class SolverDatabase : IDisposable
     public static SolverDatabase FromBytes(ReadOnlySpan<byte> bytes) => Decode(bytes, null);
 
     /// <summary>
-    /// <see cref="FromBytes"/>, taking ownership of the buffer (Rust <c>from_vec</c>): the database keeps
-    /// it as the pattern table's storage rather than copying the table out of it. The whole buffer
-    /// stays alive with the database.
+    /// <see cref="FromBytes"/>, taking ownership of the buffer (Rust <c>from_vec</c>): a current-format
+    /// database keeps it as the pattern table's storage rather than copying the table out of it. The
+    /// whole buffer stays alive with the database. A format-1 table is always rebuilt (not shared).
     /// </summary>
     public static SolverDatabase FromArray(byte[] bytes)
     {

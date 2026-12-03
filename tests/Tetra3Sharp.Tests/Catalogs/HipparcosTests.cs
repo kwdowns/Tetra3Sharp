@@ -164,6 +164,18 @@ public sealed class HipparcosTests : IDisposable
         Assert.True(double.IsNegative(negZero));
         Assert.True(RustParse.TryParseF64("-InFiNiTy", out double negInf));
         Assert.Equal(double.NegativeInfinity, negInf);
+        foreach (string form in new[] { "1.e5", ".5e5", "+.5", "1E+05", "-.0e-0", "00012.50" })
+        {
+            Assert.True(RustParse.TryParseF64(form, out double d), form);
+            Assert.Equal(double.Parse(form, System.Globalization.CultureInfo.InvariantCulture), d);
+            Assert.True(RustParse.TryParseF32(form, out _), form);
+        }
+        Assert.True(RustParse.TryParseF64("1e999999999999", out double hugeExp));
+        Assert.Equal(double.PositiveInfinity, hugeExp);
+        Assert.True(RustParse.TryParseF64("1e-999999999999", out double tinyExp));
+        Assert.Equal(0.0, tinyExp);
+        Assert.True(RustParse.TryParseF32("1e999999999999", out float hugeExpF));
+        Assert.Equal(float.PositiveInfinity, hugeExpF);
         Assert.False(RustParse.TryParseF64("1_000", out _));
         Assert.False(RustParse.TryParseF64("Infinity ", out _));
 
