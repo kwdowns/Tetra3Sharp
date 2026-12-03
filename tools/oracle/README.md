@@ -116,5 +116,6 @@ uv run --no-project --with tetra3rs==0.14.1 \
   every array's sha256 first).
 - The binding takes 2-D greyscale arrays only (u8, u16, i16, f32, f64, converted with `as f32`). The
   RGB/RGBA arms are converted to grey in numpy with tetra3's `to_grayscale_f32_into` rules (u8 via the
-  `image` 0.25 `rgb_to_luma` integer formula, u16/f32 via the f32 Rec. 709 sum) and that grey is run
+  `image` 0.25.0-0.25.6 `rgb_to_luma` integer formula; 0.25.7+ converts through a colour-managed
+  f32 path that can differ by one grey level, u16/f32 via the f32 Rec. 709 sum) and that grey is run
   through the binding; the golden stores the grey's sha256 so the C# conversion is checked separately.

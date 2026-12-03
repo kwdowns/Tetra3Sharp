@@ -7,7 +7,7 @@ namespace Tetra3Sharp.Tests.CentroidExtraction;
 /// <summary>
 /// Gate: <see cref="CentroidExtractor.MaxDegreeOfParallelism"/> changes nothing in the output. Random
 /// frames (odd and tiny sizes, NaN/±∞ pixels, dense star fields) run through every path and option
-/// family on a sequential extractor and on parallel ones (2, 3, more workers than processors,
+/// family on a sequential extractor and on parallel ones (2, 3, more workers than processors, int.MaxValue,
 /// −1), SIMD and scalar, each reused across every frame, and must be bit-identical. The parallel
 /// stages are also checked to have run.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed class ParallelEquivalenceTests
     public static TheoryData<int, bool> Degrees()
     {
         var d = new TheoryData<int, bool>();
-        foreach (int dop in new[] { 2, 3, Environment.ProcessorCount + 3, -1 })
+        foreach (int dop in new[] { 2, 3, Environment.ProcessorCount + 3, int.MaxValue, -1 })
         {
             d.Add(dop, false);
             d.Add(dop, true);

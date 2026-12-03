@@ -13,15 +13,20 @@ namespace Tetra3Sharp;
 /// on the converted image. Strides count elements of the span (channel values for colour images).</para>
 /// <para>Grey conversion (Rust <c>to_grayscale_f32_into</c>, alpha always dropped):</para>
 /// <list type="bullet">
-/// <item>u8 RGB(A): the <c>image</c> crate's <c>to_luma8</c> (0.25.x <c>rgb_to_luma</c>):
-/// <c>(2126·r + 7152·g + 722·b) / 10000</c> in u32 with truncating division, then <c>as f32</c>.</item>
+/// <item>u8 RGB(A): the <c>image</c> crate's <c>to_luma8</c> as of <c>image</c> 0.25.0–0.25.6
+/// (<c>rgb_to_luma</c>): <c>(2126·r + 7152·g + 722·b) / 10000</c> in u32 with truncating division, then
+/// <c>as f32</c>.</item>
 /// <item>u16 and f32 RGB(A): <c>0.2126·r + 0.7152·g + 0.0722·b</c> in f32, each product rounded,
 /// summed left to right (no fused multiply-add).</item>
 /// <item>Grey + alpha: the grey channel <c>as f32</c> (Rust <c>LumaA8</c> / <c>LumaA16</c>).</item>
 /// </list>
 /// <para>C# differences: Rust takes an <c>image::DynamicImage</c>; here the pixel type and
 /// <see cref="ColorLayout"/> select the arm. f32 grey + alpha has no <c>DynamicImage</c> variant and
-/// follows the 8- and 16-bit rule. i16 and f64 are binding dtypes, not <c>DynamicImage</c> ones.</para>
+/// follows the 8- and 16-bit rule. i16 and f64 are binding dtypes, not <c>DynamicImage</c> ones.
+/// tetra3 asks for <c>image</c> "0.25"; from 0.25.7 <c>to_luma8</c> converts through a colour-managed
+/// f32 path (luminance weights derived from the sRGB primaries, rounded rather than truncated), so a
+/// Rust build that resolves a newer 0.25 can differ from this rule by one grey level on u8 colour
+/// input. The integer rule is kept because it is exact and reproducible.</para>
 /// </remarks>
 public sealed partial class CentroidExtractor
 {
@@ -380,7 +385,7 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    /// <summary><c>image</c> 0.25 <c>rgb_to_luma::&lt;u8&gt;</c>: u32 weights 2126/7152/722, truncating <c>/ 10000</c>.</summary>
+    /// <summary><c>image</c> 0.25.0–0.25.6 <c>rgb_to_luma::&lt;u8&gt;</c>: u32 weights 2126/7152/722, truncating <c>/ 10000</c>.</summary>
     private readonly struct RgbU8(int channels) : IRowConverter<byte>
     {
         public void Convert(ReadOnlySpan<byte> src, Span<float> dst)

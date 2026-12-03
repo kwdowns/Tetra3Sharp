@@ -207,7 +207,8 @@ public sealed partial class CentroidExtractor
     /// </summary>
     private void SweepParallel(int w, int h, int wordsPerRow)
     {
-        int bandRows = (h + _workers - 1) / _workers;
+        int parts = Math.Min(_workers, h);
+        int bandRows = (h + parts - 1) / parts;
         int nBands = (h + bandRows - 1) / bandRows;
         if (_bands.Length < nBands)
         {

@@ -13,7 +13,8 @@ golden. Each frame's integer field V (0..50000) becomes:
   f32  : float32(V) / float32(3)
   f64  : float64(V) / 3.0 + (x % 7) * 2^-40 (not representable in f32)
   rgb8 / rgba8   : integer channels around u8, grey by the image crate's
-                   to_luma8 rule (2126 r + 7152 g + 722 b) // 10000
+                   to_luma8 rule of image 0.25.0-0.25.6:
+                   (2126 r + 7152 g + 722 b) // 10000
   rgb16 / rgba16 : u16 channels, grey 0.2126 r + 0.7152 g + 0.0722 b in f32
   rgb32f / rgba32f : f32 channels, the same f32 formula
 
@@ -148,7 +149,7 @@ def arrays(V):
     for k in COLOUR:
         a = out[k]
         if a.dtype == np.uint8:
-            # image 0.25 rgb_to_luma for u8: u32 arithmetic, truncating division.
+            # image 0.25.0-0.25.6 rgb_to_luma for u8: u32 arithmetic, truncating division.
             c = a.astype(np.uint32)
             l = (2126 * c[..., 0] + 7152 * c[..., 1] + 722 * c[..., 2]) // 10000
             grey[k] = l.astype(np.float32)
