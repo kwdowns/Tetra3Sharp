@@ -56,7 +56,7 @@ db.SaveToFile("stars.t3db");                 // loads in tetra3rs too: SolverDat
 ExtractionResult found = CentroidExtractor.ExtractCentroids(pixels, width, height, new CentroidExtractionConfig());
 
 // 3. Solve.
-SolveConfig config = SolveConfig.Create(fovEstimateRad: 10f * MathF.PI / 180f, (uint)width, (uint)height);
+SolveConfig config = SolveConfig.CreateDeg(10.0, (uint)width, (uint)height);
 SolveResult result = db.SolveFromCentroids(found.Centroids, config);
 if (result.IsSuccess)
 {
