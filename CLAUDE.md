@@ -53,6 +53,11 @@ Tests that need data that is not in the repo read it from environment variables 
 - `TETRA3_FRAMES_DIR`: frame sets rendered by `tools/starfield/render.py` (the extraction goldens;
   PNG bytes are pinned to the machine that made them, so CI skips these).
 
+The solve, calibration and some binding goldens were made with tetra3rs on Windows x86-64 and skip
+elsewhere (`Fixtures/OraclePlatform.cs`): the platform maths library changes the last bits, and with
+them the generated database. The database gates compare against tetra3rs on the same platform and
+run everywhere.
+
 ## Git
 
 - Work lands on `main`. Stage files by explicit path.

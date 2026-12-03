@@ -26,6 +26,7 @@ public sealed class SolveFreshOracleTests
     [MemberData(nameof(DbKinds))]
     public void Gate_SolveFresh30_AllArmsAndBudgets(string dbKind)
     {
+        OraclePlatform.RequireGoldenPlatform();
         SolverDatabase db = OracleDatabases.Get(dbKind);
         JsonElement root = Golden.Value.RootElement;
         Assert.Equal((int)db.Props.NumPatterns, root.GetProperty("db_num_patterns").GetInt32());

@@ -25,6 +25,7 @@ public sealed class CalibrateOracleTests
     [Fact]
     public void CalibrateCamera_MatchesOracle()
     {
+        OraclePlatform.RequireGoldenPlatform();
         SolverDatabase db = OracleDatabases.T3db;
         using JsonDocument doc = OracleData.Load("calibrate.json");
         JsonElement root = doc.RootElement;

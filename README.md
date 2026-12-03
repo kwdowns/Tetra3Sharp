@@ -118,7 +118,12 @@ default is sequential, and the results are identical either way.
 
 ### Where results can differ from tetra3rs
 
-The oracle suite compares against the x86-64 Windows build of tetra3rs 0.14.1. A few operations
+The oracle suite compares against the x86-64 Windows build of tetra3rs 0.14.1. Both tetra3rs and
+.NET use the operating system's maths library (`sin`, `atan2`, `pow`, …), whose last bits differ
+between Windows and Linux, so even tetra3rs itself builds a slightly different database on Linux
+(the test band has 759,067 patterns there instead of 759,062). Tetra3Sharp matches tetra3rs on the
+same platform: the database gates run on Linux in CI against databases tetra3rs builds there, while
+the solve and calibration goldens, made on Windows, run on Windows x86-64 only. A few operations
 follow the platform the way the Rust build does: `f64::powi` (polynomial distortion) and the
 colour-to-grey step for 8-bit RGB images (fused multiply-add on Arm64), so a Linux or Arm64 run can
 differ from it in the last bits there. `hypot` uses .NET's implementation, which can differ from the

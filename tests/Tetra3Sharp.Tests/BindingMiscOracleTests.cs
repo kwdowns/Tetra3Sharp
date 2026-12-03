@@ -187,6 +187,7 @@ public sealed class BindingMiscOracleTests
     [Fact]
     public void EarthBarycentricVelocity_FromDateTime_IsBitExact()
     {
+        OraclePlatform.RequireGoldenPlatform();
         int n = 0;
         foreach (JsonElement row in Root.GetProperty("ebv").EnumerateArray())
         {
@@ -226,6 +227,7 @@ public sealed class BindingMiscOracleTests
     [Fact]
     public void ArrayForms_MatchOracleAndScalarForms()
     {
+        OraclePlatform.RequireGoldenPlatform();
         JsonElement frame = Root.GetProperty("frame");
         PlateSolver solver = OracleDatabases.T3db.CreateSolver();
         SolveResult r = SolveFrame(solver, out _);
@@ -309,6 +311,7 @@ public sealed class BindingMiscOracleTests
     [Fact]
     public void LogMessages_MatchOracleText()
     {
+        OraclePlatform.RequireGoldenPlatform();
         string gaia = PinnedData.RequireGaia();
         _ = PinnedData.Gaia; // sha256 check
         JsonElement logs = Root.GetProperty("logs");

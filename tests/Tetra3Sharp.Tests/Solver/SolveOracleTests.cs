@@ -30,6 +30,7 @@ public sealed class SolveOracleTests
     [MemberData(nameof(DbKinds))]
     public void Gate_SolveSynth_ArmsAandB(string dbKind)
     {
+        OraclePlatform.RequireGoldenPlatform();
         SolverDatabase db = OracleDatabases.Get(dbKind);
         (JsonDocument solveDoc, Dictionary<string, JsonElement> extract) = Goldens.Value;
         JsonElement root = solveDoc.RootElement;

@@ -45,6 +45,7 @@ public sealed class SolveTrackOracleTests
     [MemberData(nameof(DbKinds))]
     public void Gate_SolveTrack10Hz(string dbKind)
     {
+        OraclePlatform.RequireGoldenPlatform();
         SolverDatabase db = OracleDatabases.Get(dbKind);
         using JsonDocument doc = OracleData.Load("solve_track10hz.json");
         JsonElement root = doc.RootElement;

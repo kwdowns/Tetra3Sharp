@@ -32,6 +32,7 @@ public sealed class PublicApiTests
     [MemberData(nameof(Opens))]
     public void PublicOpenAndSolve_MatchesTheOracle(string open)
     {
+        OraclePlatform.RequireGoldenPlatform();
         using SolverDatabase db = open == "LoadT3db"
             ? (OracleDatabases.T3db)
             : SolverDatabase.OpenMapped(OracleDatabases.SldbPath);

@@ -19,8 +19,8 @@
     <PackageLicenseExpression>MIT AND Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageProjectUrl>https://github.com/kwdowns/tetra3sharp</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/kwdowns/tetra3sharp</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/kwdowns/Tetra3Sharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/kwdowns/Tetra3Sharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReleaseNotes>See CHANGELOG.md in the repository.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 Steven Michael; C# port copyright (c) 2026 Kyle Downs</Copyright>
