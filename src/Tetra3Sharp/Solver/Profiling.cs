@@ -51,8 +51,12 @@ internal static class Profiling
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void RecordElapsed(ProfileBucket bucket, long start)
     {
-        // TimeSpan ticks are 100 ns.
-        ulong ns = (ulong)Stopwatch.GetElapsedTime(start).Ticks * 100UL;
+        // Whole nanoseconds, as Rust's elapsed().as_nanos() (TimeSpan's 100 ns ticks would truncate the
+        // short spans to zero where the timestamp is finer, e.g. 1 ns on Linux).
+        ulong ticks = (ulong)(Stopwatch.GetTimestamp() - start);
+        ulong ns = Stopwatch.Frequency == 1_000_000_000L
+            ? ticks
+            : (ulong)((UInt128)ticks * 1_000_000_000UL / (ulong)Stopwatch.Frequency);
         Record(bucket, ns, 1);
     }
 

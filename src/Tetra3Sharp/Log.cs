@@ -1,4 +1,5 @@
 // Ported to C# from tetra3 0.14.0 (src/catalogs/gaia.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
+// Ported to C# from tetra3 0.14.0 (src/catalogs/hipparcos.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 // Ported to C# from tetra3 0.14.0 (src/solver/database.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 // Ported to C# from tetra3 0.14.0 (src/solver/preprocess.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 // Ported to C# from tetra3 0.14.0 (src/solver/solve.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
@@ -207,4 +208,13 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 49, Level = LogLevel.Warning, Message = "Loaded a format-1 solver database (written by tetra3 0.13 or earlier). Format 1 is deprecated and stops loading at the next format change; re-save it with save_to_file to upgrade (format 2 also loads ~4x faster).")]
     internal static partial void FormatOneLoaded(ILogger logger);
+
+    [LoggerMessage(EventId = 50, Level = LogLevel.Warning, Message = "Hipparcos catalog: skipped {Dropped} unparseable line(s)")]
+    internal static partial void HipparcosSkipped(ILogger logger, int dropped);
+
+    [LoggerMessage(EventId = 51, Level = LogLevel.Information, Message = "Loading Hipparcos catalog from {CatalogPath}")]
+    internal static partial void LoadingHipparcos(ILogger logger, string catalogPath);
+
+    [LoggerMessage(EventId = 52, Level = LogLevel.Information, Message = "Loaded {Count} raw Hipparcos entries")]
+    internal static partial void LoadedHipparcos(ILogger logger, int count);
 }

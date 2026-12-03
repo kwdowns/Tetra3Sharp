@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Format;
 using Tetra3Sharp.Numerics;
 
@@ -44,11 +45,13 @@ public sealed partial class SolverDatabase
         {
             bytes = File.ReadAllBytes(path);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
+            throw Tetra3Exception.FromFileError(e);
         }
-        return Decode(bytes, bytes, workers);
+        SolverDatabase db = Decode(bytes, bytes, workers);
+        if (Log.For(LogLevel.Information) is { } log) Log.LoadedDatabase(log, db.StarCatalog.Count, db.Props.NumPatterns);
+        return db;
     }
 
     /// <summary><see cref="OpenMapped(string)"/>, checking the star-index section on up to <paramref name="maxDegreeOfParallelism"/> threads.</summary>

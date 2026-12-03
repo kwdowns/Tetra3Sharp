@@ -1,5 +1,7 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/database.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
+using Microsoft.Extensions.Logging;
+
 namespace Tetra3Sharp;
 
 public sealed partial class SolverDatabase
@@ -15,7 +17,9 @@ public sealed partial class SolverDatabase
     public static SolverDatabase GenerateFromHipparcos(string catalogPath, GenerateDatabaseConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
+        if (Log.For(LogLevel.Information) is { } log) Log.LoadingHipparcos(log, catalogPath);
         HipparcosStar[] hipStars = HipparcosCatalog.LoadHipparcosCatalog(catalogPath);
+        if (Log.For(LogLevel.Information) is { } log2) Log.LoadedHipparcos(log2, hipStars.Length);
         var stars = new CatalogStar[hipStars.Length];
         for (int i = 0; i < hipStars.Length; i++)
         {
