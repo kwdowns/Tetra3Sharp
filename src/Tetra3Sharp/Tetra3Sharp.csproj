@@ -3,7 +3,45 @@
     <RootNamespace>Tetra3Sharp</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Public members without XML docs (records' generated members, Equals overrides) are not errors. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <IsPackable>true</IsPackable>
+    <PackageId>Tetra3Sharp</PackageId>
+    <Version>0.1.0</Version>
+    <Title>Tetra3Sharp</Title>
+    <Description>An unofficial C# port of tetra3rs 0.14.0 (the Rust tetra3 star-pattern plate solver): lost-in-space and tracking solves from star centroids, centroid extraction, database generation from Gaia or any star list, lens distortion and camera calibration. Reads and writes tetra3rs database and camera-model files. No star data is included.</Description>
+    <PackageTags>astronomy;plate-solving;star-tracker;tetra3;astrometry;star-identification</PackageTags>
+    <PackageLicenseExpression>MIT AND Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageProjectUrl>https://github.com/kwdowns/tetra3sharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/kwdowns/tetra3sharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>See CHANGELOG.md in the repository.</PackageReleaseNotes>
+    <Copyright>Copyright (c) 2026 Steven Michael; C# port copyright (c) 2026 Kyle Downs</Copyright>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../assets/icon.png" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE-MIT" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE-APACHE" Pack="true" PackagePath="/" />
+    <None Include="../../NOTICE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Tetra3Sharp.Tests" />
     <InternalsVisibleTo Include="Tetra3Sharp.Benchmarks" />

@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to Tetra3Sharp. The version follows [Semantic Versioning](https://semver.org/);
+before 1.0 a minor version may change the public API.
+
+## 0.1.0 (unreleased)
+
+First release: a complete C# port of the Rust crate tetra3 0.14.0 (tetra3rs 0.14.1 on PyPI).
+
+- Lost-in-space and tracking (attitude-hint) solves from centroids, with WCS refinement,
+  stellar-aberration correction and the false-positive probability test.
+- Centroid extraction: the connected-component path and the fast single-pass path, on u8, u16, i16,
+  f32 and f64 greyscale and RGB/RGBA images, with optional parallelism.
+- Database generation from the Gaia catalogue file of the `gaia-catalog` package, from Hipparcos, or
+  from any star list; tetra3rs database files (T3DB v2, and legacy v1 for reading) load and save
+  byte-compatibly with tetra3rs.
+- T3M, a memory-mapped database format that opens without parsing or copying, for small devices.
+- Lens distortion (radial and polynomial), distortion fitting and camera calibration from one or many
+  solved images; camera-model files interchangeable with tetra3rs.
+- Optional solver profiling and `ILogger` logging; JSON serialisation of results through a
+  source-generated context (AOT-safe).
+- Targets .NET 8 and .NET 10; trimming- and Native AOT-compatible.

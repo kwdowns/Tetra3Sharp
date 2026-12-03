@@ -1,0 +1,137 @@
+# Tetra3Sharp
+
+A C# port of [tetra3rs](https://github.com/ssmichael1/tetra3rs) 0.14.0, the Rust implementation of the
+tetra3 star-pattern plate solver. Give it the star centroids of an image and it tells you where the
+camera points: right ascension, declination, roll and field of view, with no prior knowledge of the
+attitude ("lost in space"), or fast re-solves from an attitude hint when tracking.
+
+**This is an unofficial port.** It is not affiliated with or endorsed by the authors of tetra3rs,
+ESA's tetra3 or cedar-solve. It follows tetra3rs closely: the solver, the database generator and the
+centroid extractors give bit-identical results to tetra3rs 0.14.1 on the oracle test suite, and
+database and camera-model files move freely between the two.
+
+- Lost-in-space and tracking solves, WCS refinement, stellar-aberration correction.
+- Centroid extraction from u8, u16, i16, f32, f64 and RGB/RGBA images (connected-component and fast paths).
+- Database generation from the Gaia catalogue of the `gaia-catalog` package, Hipparcos, or any star list.
+- Lens distortion (radial, polynomial), distortion fitting and camera calibration.
+- `T3M`, a memory-mapped database format that opens in milliseconds without copying, for small devices.
+- Allocation-free solve and extraction loops for real-time use; .NET 8 and .NET 10, trimming- and
+  Native AOT-compatible.
+
+## Install
+
+```sh
+dotnet add package Tetra3Sharp
+```
+
+## No star data included
+
+The package contains no star catalogue. Build a database once from the Gaia DR3 catalogue that the
+[`gaia-catalog`](https://pypi.org/project/gaia-catalog/) Python package ships (the same file tetra3rs
+uses), from a Hipparcos catalogue, or from any list of stars you have:
+
+```sh
+uv run --with gaia-catalog python -c "import gaia_catalog; print(gaia_catalog.catalog_path())"
+```
+
+Gaia DR3 data is published by ESA under its own licence terms; check them before you redistribute a
+database built from it.
+
+## Quick start
+
+```csharp
+using Tetra3Sharp;
+
+// 1. Build a database for your field of view (once), and save it.
+SolverDatabase db = SolverDatabase.GenerateFromGaia(gaiaPath, new GenerateDatabaseConfig
+{
+    MaxFovDeg = 12.0f,
+    MinFovDeg = 8.0f,
+    StarMaxMagnitude = 8.0f,
+    EpochProperMotionYear = 2026.0,
+});
+db.SaveToFile("stars.t3db");                 // loads in tetra3rs too: SolverDatabase.load_from_file
+
+// 2. Find the stars in a frame (pixels from the image centre, brightest first).
+ExtractionResult found = CentroidExtractor.ExtractCentroids(pixels, width, height, new CentroidExtractionConfig());
+
+// 3. Solve.
+SolveConfig config = SolveConfig.Create(fovEstimateRad: 10f * MathF.PI / 180f, (uint)width, (uint)height);
+SolveResult result = db.SolveFromCentroids(found.Centroids, config);
+if (result.IsSuccess)
+{
+    Console.WriteLine($"RA {result.RaDeg:F4}  Dec {result.DecDeg:F4}  roll {result.RollDeg:F2}  ({result.NumMatches} stars)");
+}
+```
+
+`samples/QuickStart` is a runnable version that renders a synthetic frame (or reads a greyscale PNG)
+and solves it.
+
+### Real-time use
+
+`db.SolveFromCentroids` and `CentroidExtractor.ExtractCentroids` are one-shot conveniences that allocate.
+In a frame loop, keep one solver and one extractor per thread; after warm-up they allocate nothing:
+
+```csharp
+using SolverDatabase db = SolverDatabase.OpenMapped("stars.t3m");   // memory-mapped, zero-copy
+PlateSolver solver = db.CreateSolver();
+var extractor = new CentroidExtractor(maxWidth: 1280, maxHeight: 800);
+var centroids = new Centroid[256];
+
+// per frame:
+extractor.Extract(luma, width, height, stride, extractConfig, centroids, out CentroidExtractionStats stats);
+SolveResult r = solver.SolveFromCentroids(centroids.AsSpan(0, Math.Min(stats.Count, centroids.Length)), solveConfig);
+// r's solution is reused by the solver's next solve: copy what you keep.
+```
+
+Set `solveConfig.AttitudeHint` to the last solution's quaternion to track instead of searching the
+whole sky. Convert a database to the mapped format with `db.SaveMapped("stars.t3m")`.
+
+## API compared with tetra3rs
+
+| tetra3rs (Python) | Tetra3Sharp |
+|---|---|
+| `SolverDatabase.generate_from_gaia(path, max_fov_deg=…, …)` | `SolverDatabase.GenerateFromGaia(path, GenerateDatabaseConfig)` |
+| (Rust) `generate_from_star_list` | `SolverDatabase.GenerateFromStarList(IReadOnlyList<CatalogStar>, config)` |
+| (Rust) `generate_from_hipparcos` | `SolverDatabase.GenerateFromHipparcos(path, config)` |
+| `save_to_file` / `load_from_file` | `SaveToFile` / `LoadFromFile` (same bytes as tetra3rs) |
+| (none) | `SaveMapped` / `OpenMapped`: the memory-mapped T3M format |
+| `db.solve_from_centroids(centroids, fov_estimate_deg=…, …)` | `db.SolveFromCentroids(ReadOnlySpan<Centroid>, SolveConfig)`, or `db.CreateSolver()` for reuse |
+| `SolveResult` / `SolveFailure` | `SolveResult` (`IsSuccess`, `Status`, `RaDeg`, `DecDeg`, `RollDeg`, `FovDeg`, `NumMatches`, `RmseArcsec`, `Probability`, `MatchedCentroids`, `MatchedCatalogIds`, `Quaternion`, `CameraModel`, `PixelToWorld`, `WorldToPixel`, …) |
+| `extract_centroids(image, sigma_threshold=…, …)` | `CentroidExtractor.ExtractCentroids(image, width, height, CentroidExtractionConfig)` |
+| `extract_centroids_fast(...)` | `CentroidExtractor.ExtractCentroidsFast(...)` |
+| `num_stars`, `num_patterns`, `max_fov_deg`, `min_fov_deg`, `parameters` | `NumStars`, `NumPatterns`, `MaxFovDeg`, `MinFovDeg`, `Properties` |
+| `get_star`, `get_star_by_id`, `cone_search` | `GetStar`, `GetStarById`, `ConeSearch` |
+| `CameraModel.from_fov`, `pixel_to_tanplane`, `save_to_file`, … | `CameraModel.FromFov`, `PixelToTanplane`, `SaveToFile`, … |
+| `RadialDistortion`, `PolynomialDistortion`, `calibrate_camera` | `RadialDistortion`, `PolynomialDistortion`, `SolverDatabase.CalibrateCamera` |
+| `earth_barycentric_velocity` | `Astrometry.EarthBarycentricVelocity` |
+
+Angles are radians unless a name says `Deg`; pixel coordinates have their origin at the image centre,
++X right and +Y down, as in tetra3rs.
+
+## Building and testing
+
+```sh
+dotnet build Tetra3Sharp.slnx -c Release
+dotnet test --project tests/Tetra3Sharp.Tests -c Release
+```
+
+Most tests run without data. The oracle tests that need the Gaia catalogue read its path from
+`TETRA3_GAIA_CATALOG` and skip when it is not set; `tools/oracle/README.md` describes the goldens and
+how to regenerate them from tetra3rs on PyPI.
+
+## Licence and credits
+
+Licensed `MIT AND Apache-2.0`, the same as tetra3rs: see [LICENSE-MIT](LICENSE-MIT),
+[LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE). Every ported file names the Rust file it came
+from and states that it was modified.
+
+- [tetra3rs](https://github.com/ssmichael1/tetra3rs) by Steven Michael, which this ports.
+- [tetra3](https://github.com/esa/tetra3) by Gustav Pettersson at the European Space Agency, the
+  original algorithm: G. Pettersson, "Tetra3: a fast and robust star identification algorithm",
+  ESA GNC Conference, 2023.
+- [cedar-solve](https://github.com/smroid/cedar-solve) by Steven Rosenthal, and Tetra by brownj4.
+- numeris (Steven Michael, MIT) and postcard (James Munns, MIT OR Apache-2.0), parts of which are ported.
+
+The test suite's small Gaia excerpts: "This work has made use of data from the European Space Agency
+(ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC)."
