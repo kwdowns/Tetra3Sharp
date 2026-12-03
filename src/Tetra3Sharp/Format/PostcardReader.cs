@@ -38,6 +38,16 @@ internal ref struct PostcardReader
 
     public float ReadF32() => BinaryPrimitives.ReadSingleLittleEndian(Take(4));
 
+    public double ReadF64() => BinaryPrimitives.ReadDoubleLittleEndian(Take(8));
+
+    /// <summary><c>deserialize_bool</c>: one byte, 0 or 1; anything else is <c>DeserializeBadBool</c>.</summary>
+    public bool ReadBool() => ReadU8() switch
+    {
+        0 => false,
+        1 => true,
+        _ => throw Tetra3Exception.Postcard(Postcard.BadBool),
+    };
+
     /// <summary>
     /// A sequence length (<c>usize</c>), checked against the bytes left: each element takes at least
     /// <paramref name="minElementBytes"/>, so a longer claim cannot decode. Returns -1 for such a

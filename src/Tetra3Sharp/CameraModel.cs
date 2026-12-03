@@ -6,19 +6,21 @@ using Tetra3Sharp.Numerics;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Camera intrinsics: focal length, sensor size, optical-centre offset and parity. Maps between
+/// Camera intrinsics: focal length, sensor size, optical-centre offset, parity and lens distortion. Maps between
 /// pixel coordinates (origin at the image centre, +X right, +Y down) and gnomonic tangent-plane
 /// coordinates (ξ East, η North when parity is not flipped).
 /// </summary>
 /// <remarks>
 /// <para>Pipeline: pixel → subtract CRPIX → undistort → parity → divide by f, and the reverse.</para>
 /// <para>
-/// C# differences: only tetra3's <c>Distortion::None</c> is ported (distortion is out of scope,
-/// so undistort and distort are the identity), and the postcard <c>save_to_file</c> /
-/// <c>load_from_file</c> pair is not ported.
+/// C# differences: tetra3's <c>Distortion::None</c> is a null <see cref="Distortion"/>, and then the
+/// conversions skip the distortion step entirely. Equality compares the distortion by value.
+/// <see cref="SaveToFile"/> / <see cref="LoadFromFile"/> (and <see cref="ToBytes"/> /
+/// <see cref="FromBytes"/>, the Python binding's pickle bytes) use tetra3's postcard layout, so
+/// files swap with tetra3rs both ways.
 /// </para>
 /// </remarks>
-public readonly record struct CameraModel
+public readonly partial record struct CameraModel
 {
     /// <summary>A camera model with CRPIX [0, 0] and no parity flip.</summary>
     public CameraModel(double focalLengthPx, uint imageWidth, uint imageHeight)
@@ -47,6 +49,12 @@ public readonly record struct CameraModel
     public bool ParityFlip { get; init; }
 
     /// <summary>
+    /// Lens distortion, applied in pixel space after CRPIX subtraction; null (the default) for none
+    /// (<c>Distortion::None</c>).
+    /// </summary>
+    public Distortion? Distortion { get; init; }
+
+    /// <summary>
     /// <c>from_fov</c>: a camera model from a horizontal field of view and image dimensions
     /// (CRPIX [0, 0], no parity flip, no distortion).
     /// </summary>
@@ -61,6 +69,24 @@ public readonly record struct CameraModel
         return new CameraModel(f, imageWidth, imageHeight);
     }
 
+    /// <summary>
+    /// The Python binding's <c>CameraModel.from_fov</c>: <see cref="FromFov"/> with the field of view
+    /// in degrees.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Unless <paramref name="fovDeg"/> lies in (0, 180) and both dimensions are non-zero (Python <c>ValueError</c>).</exception>
+    public static CameraModel FromFovDeg(double fovDeg, uint imageWidth, uint imageHeight)
+    {
+        if (!(double.IsFinite(fovDeg) && fovDeg > 0.0 && fovDeg < 180.0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(fovDeg), fovDeg, $"fov_deg must be in (0, 180), got {fovDeg}");
+        }
+        if (imageWidth == 0 || imageHeight == 0)
+        {
+            throw new ArgumentOutOfRangeException(imageWidth == 0 ? nameof(imageWidth) : nameof(imageHeight), $"image dimensions must be non-zero, got {imageWidth}x{imageHeight}");
+        }
+        return FromFov(RustMath.ToRadians(fovDeg), imageWidth, imageHeight);
+    }
+
     /// <summary>Pixel scale in radians per pixel at the image centre: <c>1 / focal_length_px</c>.</summary>
     public double PixelScale() => 1.0 / FocalLengthPx;
 
@@ -70,7 +96,7 @@ public readonly record struct CameraModel
     /// <summary>Horizontal field of view in radians: <c>2·atan((W / 2) / f)</c>.</summary>
     public double FovRad() => 2.0 * Math.Atan(((double)ImageWidth / 2.0) / FocalLengthPx);
 
-    /// <summary>Pixel → tangent plane: subtract CRPIX, undistort (identity), apply parity, divide by f.</summary>
+    /// <summary>Pixel → tangent plane: subtract CRPIX, undistort, apply parity, divide by f.</summary>
     public (double Xi, double Eta) PixelToTanplane(double px, double py)
     {
         double x = px - CrpixX;
@@ -80,7 +106,7 @@ public readonly record struct CameraModel
         return (ux / FocalLengthPx, uy / FocalLengthPx);
     }
 
-    /// <summary>Tangent plane → pixel: multiply by f, apply parity, distort (identity), add CRPIX.</summary>
+    /// <summary>Tangent plane → pixel: multiply by f, apply parity, distort, add CRPIX.</summary>
     public (double X, double Y) TanplaneToPixel(double xi, double eta)
     {
         double x = xi * FocalLengthPx;
@@ -92,7 +118,7 @@ public readonly record struct CameraModel
 
     /// <summary>
     /// Check the invariants of a well-formed camera model: finite positive focal length, non-zero
-    /// image dimensions and finite CRPIX.
+    /// image dimensions, finite CRPIX and a self-consistent distortion model.
     /// </summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public void Validate()
@@ -117,13 +143,14 @@ public readonly record struct CameraModel
             error = $"CameraModel: crpix must be finite, got [{CrpixX}, {CrpixY}]";
             return false;
         }
+        if (Distortion is { } d) return d.TryValidate(out error);
         error = null;
         return true;
     }
 
-    /// <summary><c>Distortion::None.undistort</c>: the identity.</summary>
-    internal static (double X, double Y) Undistort(double x, double y) => (x, y);
+    /// <summary><c>distortion.undistort</c>; the identity, with no call, when there is no distortion.</summary>
+    internal (double X, double Y) Undistort(double x, double y) => Distortion is { } d ? d.Undistort(x, y) : (x, y);
 
-    /// <summary><c>Distortion::None.distort</c>: the identity.</summary>
-    internal static (double X, double Y) Distort(double x, double y) => (x, y);
+    /// <summary><c>distortion.distort</c>; the identity, with no call, when there is no distortion.</summary>
+    internal (double X, double Y) Distort(double x, double y) => Distortion is { } d ? d.Distort(x, y) : (x, y);
 }

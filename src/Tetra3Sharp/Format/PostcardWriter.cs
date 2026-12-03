@@ -41,6 +41,10 @@ internal sealed class PostcardWriter
 
     public void WriteF32(float value) => BinaryPrimitives.WriteSingleLittleEndian(GetSpan(4), value);
 
+    public void WriteF64(double value) => BinaryPrimitives.WriteDoubleLittleEndian(GetSpan(8), value);
+
+    public void WriteBool(bool value) => WriteU8(value ? (byte)1 : (byte)0);
+
     /// <summary><c>serialize_bytes</c>: a length, then the raw bytes.</summary>
     public void WriteBytes(ReadOnlySpan<byte> bytes)
     {

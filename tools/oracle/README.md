@@ -31,6 +31,8 @@ uv run --no-project --with tetra3rs==0.14.1 \
 | `legacy_db.py` | `legacy_db.json` + `legacy_db_0.12.0.t3db`, `legacy_db_0.13.0.t3db` | Format-1 databases written by tetra3rs 0.12.0 (headerless) and 0.13.0 (`T3DB` v1 header), and the sha256 of each after 0.14.1 loads and re-saves it (format 2) |
 | `binding_misc.py` | `binding_misc.json` | The binding's conveniences on `band-g8.0.t3db`: `get_star_by_id`, the FOV / image-size checks, `attitude_hint` quaternion and matrix acceptance, `earth_barycentric_velocity(datetime)`, `pixel_to_world` / `world_to_pixel` array forms on a solved frame, degree conversions through tracking's locked focal length, and tetra3's log text (generate / save / load / solve) |
 | `extract_dtypes.py` | `extract_dtypes.json` | Three synthetic integer frames (rebuilt in C# from their parameters) as u8/u16/i16/f32/f64 and RGB/RGBA u8/u16/f32; `local64`, `global_unf` and `fast` arms, bit for bit |
+| `distortion.py` | `distortion.json` | Radial and polynomial `distort` / `undistort`, `CameraModel` pixel ↔ tangent plane with each model, `Centroid.distort` / `undistort`, and `CameraModel` postcard bytes (Python-written, plus damaged copies and the binding's errors); no input data |
+| `calibrate.py` | `calibrate.json` | `calibrate_camera` on synthetic distorted frames (radial and polynomial cameras, a mirrored frame, failed solves) on band-g8.0: the frames' f32 centroids and solves, then 11 single- and multi-image calibrations (fitted model bytes, RMSEs, counts, or the error) |
 
 ## extract_sizes.py
 
@@ -154,3 +156,41 @@ uv run --no-project --with tetra3rs==0.14.1 \
   `image` 0.25.0-0.25.6 `rgb_to_luma` integer formula; 0.25.7+ converts through a colour-managed
   f32 path that can differ by one grey level, u16/f32 via the f32 Rec. 709 sum) and that grey is run
   through the binding; the golden stores the grey's sha256 so the C# conversion is checked separately.
+
+## distortion.py
+
+`distortion.py [--out distortion.json] [--force]`
+
+- Ten models (five radial: pure k1, k1-k3, tangential, off-centre at (-1100, -1080), pincushion;
+  polynomial orders 2-6 with numpy `default_rng(11..15)` normal coefficients scaled `2e-3 / (1 + s^2)`
+  by term order s, scale 640) over a 13x9 grid on [-900, 900] x [-560, 560] plus five extra points.
+- Each model (and none) inside `CameraModel(4200, 1280, 720)` with three CRPIX / parity variants:
+  `pixel_to_tanplane` over the grid, `tanplane_to_pixel` back from those tangent-plane points.
+- Camera-model bytes are the pickle bytes (`__reduce__()[1][0]`), checked equal to `save_to_file`'s.
+  Damaged copies (short, bool 2, variant 3, zero focal length, a vector length past the end, a
+  trailing byte) record the binding's `_from_pickle_bytes` error text.
+- `powi` (polynomial terms) compiles to the C runtime's `pow` on Windows and to `__powidf2`
+  elsewhere, so the polynomial bits depend on the OS the golden is made on (made on Windows x86-64);
+  the C# gate falls back to a 1e-12 relative tolerance for them on the other kind of OS.
+
+## calibrate.py
+
+`calibrate.py [--db data/db/band-g8.0.t3db] [--out calibrate.json] [--force]`
+
+- Database: band-g8.0 (`build_db.py`'s parameters), loaded from `--db` if present, else generated
+  from the pinned Gaia file; its T3DB sha256 is recorded.
+- Frames (numpy `default_rng(20261203)`): catalogue stars through a known camera's
+  `tanplane_to_pixel` (so the distortion is applied), 0.05 px noise, the 80 brightest in 1280x720
+  kept, mass `10 - G`. Camera R: 9.0 deg, `RadialDistortion(k1=-4e-9, k2=1e-15, p1=1e-7, p2=-5e-8,
+  center=(15, -10))`, frames R1-R4 and the mirrored R5; camera P: 8.8 deg, order-3 polynomial,
+  CRPIX (4, -3), frames P1-P3; F: four random dots. Each frame is solved with `solve.py`'s kwargs
+  (R3 does not solve, F is too_few; recorded and checked by the C# gate before calibrating).
+- Calibrations pass all kwargs explicitly (`model`, `order`, `max_iterations`, `sigma_clip`,
+  `convergence_threshold_px`); lists mix failures and the minority-parity R5.
+- At generation (Windows x86-64) the C# port reproduces 10 of 11 bit for bit (net8.0 and net10.0),
+  and the gate requires that; `multi_radial_R` differs in the last bits through `f64::hypot` (the C
+  runtime's `_hypot` vs `double.Hypot`; with `_hypot` it is 11 of 11) and is checked to 1e-3 px over
+  the image and 1e-6 px RMSE. On Linux / macOS, `powi` is `__powidf2`: simulated on Windows, the
+  polynomial cases then agree to under 1e-9 px (5 of 11 stay bit-exact). An earlier draft that pooled
+  two different cameras into one order-6 fit was ill-conditioned enough to move by hundreds of
+  pixels under that last-bit change, so every case pools frames of one camera.

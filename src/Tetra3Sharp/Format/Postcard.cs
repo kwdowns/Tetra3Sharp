@@ -14,7 +14,8 @@ namespace Tetra3Sharp.Format;
 /// bit = continue). A decoder takes at most 3/5/10 bytes and rejects a final byte carrying bits past
 /// the type's width, as postcard does; non-minimal encodings are accepted.</item>
 /// <item><c>i64</c>: zigzag, then a <c>u64</c> varint.</item>
-/// <item><c>f32</c>: four raw little-endian bytes.</item>
+/// <item><c>f32</c> / <c>f64</c>: four / eight raw little-endian bytes. <c>bool</c>: one byte, 0 or 1.</item>
+/// <item>An enum: the variant index as a <c>u32</c> varint, then the variant's fields.</item>
 /// <item>A sequence or byte string: a <c>usize</c> varint length, then the elements (bytes raw).</item>
 /// <item>Structs, tuples and fixed arrays: their fields in order, no framing.</item>
 /// </list>
@@ -27,6 +28,9 @@ internal static class Postcard
 
     /// <summary>postcard <c>Error::DeserializeBadVarint</c> display text.</summary>
     public const string BadVarint = "Found a varint that didn't terminate. Is the usize too big for this platform?";
+
+    /// <summary>postcard <c>Error::DeserializeBadBool</c> display text.</summary>
+    public const string BadBool = "Found a bool that wasn't 0 or 1";
 
     /// <summary>postcard <c>Error::SerdeDeCustom</c> display text (postcard drops the custom message).</summary>
     public const string SerdeDeCustom = "Serde Deserialization Error";
