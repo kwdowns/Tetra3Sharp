@@ -32,7 +32,7 @@ internal static class Preprocess
             double cx = (double)c.X - cam.CrpixX;
             double cy = (double)c.Y - cam.CrpixY;
             // Undistort (distorted observed → ideal pinhole)
-            (double uxd, double uyd) = CameraModel.Undistort(cx, cy);
+            (double uxd, double uyd) = cam.Undistort(cx, cy);
             float ux = (float)uxd;
             float uy = (float)uyd;
             if (!(float.IsFinite(ux) && float.IsFinite(uy))) continue;

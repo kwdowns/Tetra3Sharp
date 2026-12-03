@@ -6,6 +6,8 @@ readonly struct CameraModel : IEquatable<CameraModel>
   Boolean Equals(CameraModel other)
   Boolean Equals(Object obj)
   Boolean ParityFlip { get; init; }
+  Byte[] ToBytes()
+  Distortion Distortion { get; init; }
   Double CrpixX { get; init; }
   Double CrpixY { get; init; }
   Double FocalLengthPx { get; init; }
@@ -18,11 +20,15 @@ readonly struct CameraModel : IEquatable<CameraModel>
   UInt32 ImageWidth { get; init; }
   ValueTuple<Double, Double> PixelToTanplane(Double px, Double py)
   ValueTuple<Double, Double> TanplaneToPixel(Double xi, Double eta)
+  Void SaveToFile(String path)
   Void Validate()
   ctor(Double focalLengthPx, UInt32 imageWidth, UInt32 imageHeight)
   static Boolean op_Equality(CameraModel left, CameraModel right)
   static Boolean op_Inequality(CameraModel left, CameraModel right)
+  static CameraModel FromBytes(ReadOnlySpan<Byte> bytes)
   static CameraModel FromFov(Double fovRad, UInt32 imageWidth, UInt32 imageHeight)
+  static CameraModel FromFovDeg(Double fovDeg, UInt32 imageWidth, UInt32 imageHeight)
+  static CameraModel LoadFromFile(String path)
 readonly struct CatalogStar : IEquatable<CatalogStar>
   Boolean Equals(CatalogStar other)
   Boolean Equals(Object obj)
@@ -40,6 +46,8 @@ readonly struct CatalogStar : IEquatable<CatalogStar>
 readonly struct Centroid : IEquatable<Centroid>
   Boolean Equals(Centroid other)
   Boolean Equals(Object obj)
+  Centroid Distort(Distortion distortion)
+  Centroid Undistort(Distortion distortion)
   Int32 GetHashCode()
   Matrix2F? Cov { get; }
   Single X { get; }
@@ -131,6 +139,13 @@ sealed class DatabaseProperties : IEquatable<DatabaseProperties>
 enum DeblendMode : IComparable, IConvertible, IFormattable, ISpanFormattable
   Off = 0
   Reject = 1
+class Distortion : IEquatable<Distortion>
+  Boolean Equals(Distortion other)
+  Boolean Equals(Object obj)
+  Int32 GetHashCode()
+  ValueTuple<Double, Double> Distort(Double x, Double y)
+  ValueTuple<Double, Double> Undistort(Double x, Double y)
+  Void Validate()
 sealed class ExtractionResult
   Int32 ImageHeight { get; }
   Int32 ImageWidth { get; }
@@ -269,6 +284,23 @@ sealed class PlateSolver
   SolverDatabase Database { get; }
   UInt64 LastCandidatesTested { get; }
   UInt64 LastPatternsChecked { get; }
+sealed class PolynomialDistortion : Distortion, IEquatable<Distortion>
+  Boolean Equals(Distortion other)
+  Double Scale { get; }
+  Int32 CoeffsPerAxis { get; }
+  Int32 GetHashCode()
+  ReadOnlySpan<Double> ACoeffs { get; }
+  ReadOnlySpan<Double> ApCoeffs { get; }
+  ReadOnlySpan<Double> BCoeffs { get; }
+  ReadOnlySpan<Double> BpCoeffs { get; }
+  String ToString()
+  UInt32 Order { get; }
+  ValueTuple<Double, Double> Distort(Double x, Double y)
+  ValueTuple<Double, Double> Undistort(Double x, Double y)
+  const UInt32 MaxPolyOrder
+  ctor(UInt32 order, Double scale, ReadOnlySpan<Double> aCoeffs, ReadOnlySpan<Double> bCoeffs)
+  static PolynomialDistortion Zero(UInt32 order, Double scale)
+  static UInt64 NumCoeffs(UInt32 order)
 readonly struct QuaternionF : IEquatable<QuaternionF>
   Boolean Equals(Object obj)
   Boolean Equals(QuaternionF other)
@@ -283,6 +315,22 @@ readonly struct QuaternionF : IEquatable<QuaternionF>
   ctor(Single W, Single X, Single Y, Single Z)
   static Boolean op_Equality(QuaternionF left, QuaternionF right)
   static Boolean op_Inequality(QuaternionF left, QuaternionF right)
+sealed class RadialDistortion : Distortion, IEquatable<Distortion>
+  Boolean Equals(Distortion other)
+  Double CenterX { get; }
+  Double CenterY { get; }
+  Double K1 { get; }
+  Double K2 { get; }
+  Double K3 { get; }
+  Double P1 { get; }
+  Double P2 { get; }
+  Int32 GetHashCode()
+  String ToString()
+  ValueTuple<Double, Double> Distort(Double x, Double y)
+  ValueTuple<Double, Double> Undistort(Double x, Double y)
+  ctor(Double k1, Double k2, Double k3)
+  ctor(Double k1, Double k2, Double k3, Double p1, Double p2)
+  ctor(Double k1, Double k2, Double k3, Double p1, Double p2, Double centerX, Double centerY)
 sealed class Solution
   Boolean ParityFlip { get; }
   Boolean WorldToPixel(Double raDeg, Double decDeg, out Double x, out Double y)

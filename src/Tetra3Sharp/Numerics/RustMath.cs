@@ -92,6 +92,37 @@ internal static class RustMath
         return r < 0.0 ? r + Math.Abs(y) : r;
     }
 
+    // ── powi ──
+
+    /// <summary>
+    /// <c>f64::powi</c> with a run-time exponent, as rustc compiles it for the host: on Windows (MSVC
+    /// targets) LLVM has no <c>__powidf2</c> and calls the C runtime's <c>pow(a, b as f64)</c>, which
+    /// is what <see cref="Math.Pow"/> calls there too; elsewhere it calls compiler-builtins'
+    /// <c>__powidf2</c> (<see cref="PowiBuiltins"/>). The two can differ in the last bits, so tetra3
+    /// itself gives platform-dependent bits wherever it uses <c>powi</c> (the polynomial distortion).
+    /// </summary>
+    public static double Powi(double a, int b) => OperatingSystem.IsWindows() ? Math.Pow(a, b) : PowiBuiltins(a, b);
+
+    /// <summary>
+    /// compiler-builtins' <c>__powidf2</c>: square-and-multiply from the low bit (<c>mul *= a</c> on a
+    /// set bit, then <c>a *= a</c>), starting from <c>mul = 1</c>; a negative exponent returns
+    /// <c>1 / mul</c>.
+    /// </summary>
+    public static double PowiBuiltins(double a, int b)
+    {
+        bool recip = b < 0;
+        uint pow = recip ? (uint)-(long)b : (uint)b;
+        double mul = 1.0;
+        while (true)
+        {
+            if ((pow & 1) != 0) mul *= a;
+            pow >>= 1;
+            if (pow == 0) break;
+            a *= a;
+        }
+        return recip ? 1.0 / mul : mul;
+    }
+
     // ── total_cmp ──
 
     /// <summary><c>f32::total_cmp</c>: −NaN &lt; −∞ &lt; … &lt; −0 &lt; +0 &lt; … &lt; +∞ &lt; +NaN. Returns −1, 0 or 1.</summary>

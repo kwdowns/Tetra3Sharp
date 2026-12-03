@@ -28,6 +28,7 @@ uv run --no-project --with tetra3rs==0.14.1 \
 | `cone.py` | `cone.json` | `db.cone_search` over 500 cones on `band-g8.0.t3db` |
 | `extract_sizes.py` | `extract_sizes.json` | Centroid extraction over the `sizes10` set (seven arms) |
 | `owner_frames.py` | `owner_frames.json` | The owner's real sky frames: JPEG to `convert('L')` PNGs in `data/frames/owner`, `local64` extraction (30 brightest kept + counts) and arm-A solves on band-g8.0 (g8.5/g9.0 status as info) |
+| `distortion.py` | `distortion.json` | Radial and polynomial `distort` / `undistort`, `CameraModel` pixel ↔ tangent plane with each model, `Centroid.distort` / `undistort`, and `CameraModel` postcard bytes (Python-written, plus damaged copies and the binding's errors); no input data |
 
 ## extract_sizes.py
 
@@ -105,3 +106,19 @@ uv run --no-project --with tetra3rs==0.14.1 \
   the frame's own size). band-g8.5 / band-g9.0 statuses are informational.
 - At generation (2026-11-27, Windows x86-64): 11/51 solve on each of the three databases, against 49/51
   in the import manifest's baseline observation; wall times are printed, not recorded.
+
+## distortion.py
+
+`distortion.py [--out distortion.json] [--force]`
+
+- Ten models (five radial: pure k1, k1-k3, tangential, off-centre at (-1100, -1080), pincushion;
+  polynomial orders 2-6 with numpy `default_rng(11..15)` normal coefficients scaled `2e-3 / (1 + s^2)`
+  by term order s, scale 640) over a 13x9 grid on [-900, 900] x [-560, 560] plus five extra points.
+- Each model (and none) inside `CameraModel(4200, 1280, 720)` with three CRPIX / parity variants:
+  `pixel_to_tanplane` over the grid, `tanplane_to_pixel` back from those tangent-plane points.
+- Camera-model bytes are the pickle bytes (`__reduce__()[1][0]`), checked equal to `save_to_file`'s.
+  Damaged copies (short, bool 2, variant 3, zero focal length, a vector length past the end, a
+  trailing byte) record the binding's `_from_pickle_bytes` error text.
+- `powi` (polynomial terms) compiles to the C runtime's `pow` on Windows and to `__powidf2`
+  elsewhere, so the polynomial bits depend on the OS the golden is made on (made on Windows x86-64);
+  the C# gate falls back to a 1e-12 relative tolerance for them on the other kind of OS.
