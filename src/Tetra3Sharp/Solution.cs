@@ -23,7 +23,7 @@ namespace Tetra3Sharp;
 /// angle of camera +Y (row 1), East of North.
 /// </para>
 /// </remarks>
-public sealed class Solution
+public sealed partial class Solution
 {
     private long[] _ids = new long[64];
     private int[] _centroidIdx = new int[64];

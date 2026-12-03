@@ -1,6 +1,7 @@
 static class Astrometry
   static Boolean TanProject(Double ra, Double dec, Double crvalRa, Double crvalDec, out Double xi, out Double eta)
   static ValueTuple<Double, Double> InverseTanProject(Double xi, Double eta, Double crvalRa, Double crvalDec)
+  static Vector3D EarthBarycentricVelocity(DateTime utc)
   static Vector3D EarthBarycentricVelocity(Double daysSinceJ2000)
 readonly struct CameraModel : IEquatable<CameraModel>
   Boolean Equals(CameraModel other)
@@ -321,10 +322,15 @@ sealed class Solution
   ValueTuple<Double, Double, Double> RaDecRoll()
   ValueTuple<Double, Double> PixelToWorld(Double x, Double y)
   Vector3D? ObserverVelocityKmS { get; }
+  Void PixelToWorld(ReadOnlySpan<Double> x, ReadOnlySpan<Double> y, Span<Double> raDeg, Span<Double> decDeg)
+  Void WorldToPixel(ReadOnlySpan<Double> raDeg, ReadOnlySpan<Double> decDeg, Span<Double> x, Span<Double> y)
 sealed class SolveConfig
   Boolean StrictHint { get; set; }
   CameraModel CameraModel { get; set; }
+  Double FovEstimateDeg { get; }
+  Double HintUncertaintyDeg { get; set; }
   Double MatchThreshold { get; set; }
+  Double? FovMaxErrorDeg { get; set; }
   QuaternionF? AttitudeHint { get; set; }
   Single FovEstimateRad { get; }
   Single HintUncertaintyRad { get; set; }
@@ -337,11 +343,15 @@ sealed class SolveConfig
   UInt64? MaxPatternsChecked { get; set; }
   UInt64? SolveTimeoutMs { get; set; }
   Vector3D? ObserverVelocityKmS { get; set; }
+  Void SetAttitudeHint(Double w, Double x, Double y, Double z)
+  Void SetAttitudeHint(Double[,] rotation)
+  Void SetAttitudeHint(in Matrix3F rotation)
   Void Validate()
   const UInt32 DefaultPatternCheckingStars
   const UInt64 DefaultMaxPatternsChecked
   ctor()
   static SolveConfig Create(Single fovEstimateRad, UInt32 imageWidth, UInt32 imageHeight)
+  static SolveConfig CreateDeg(Double fovEstimateDeg, UInt32 imageWidth, UInt32 imageHeight)
   static SolveConfig WithCameraModel(CameraModel cameraModel)
 readonly struct SolveResult : IEquatable<SolveResult>
   Boolean Equals(Object obj)
@@ -370,6 +380,8 @@ readonly struct SolveResult : IEquatable<SolveResult>
   String ToString()
   UInt32 NumMatches { get; }
   ValueTuple<Double, Double> PixelToWorld(Double x, Double y)
+  Void PixelToWorld(ReadOnlySpan<Double> x, ReadOnlySpan<Double> y, Span<Double> raDeg, Span<Double> decDeg)
+  Void WorldToPixel(ReadOnlySpan<Double> raDeg, ReadOnlySpan<Double> decDeg, Span<Double> x, Span<Double> y)
   static Boolean op_Equality(SolveResult left, SolveResult right)
   static Boolean op_Inequality(SolveResult left, SolveResult right)
 enum SolveStatus : IComparable, IConvertible, IFormattable, ISpanFormattable
@@ -382,6 +394,9 @@ sealed class SolverDatabase : IDisposable
   Byte[] ToBytes()
   Byte[] ToMappedBytes(MappedBuildInfo info = null)
   CatalogStar GetStar(Int32 index)
+  CatalogStar? GetStarById(Int64 catalogId)
+  CatalogStar[] ConeSearch(Double raDeg, Double decDeg, Double radiusDeg)
+  CatalogStar[] ConeSearchRad(Single raRad, Single decRad, Single radiusRad)
   DatabaseProperties Properties { get; }
   Int32 NumPatternSlots { get; }
   Int32 NumStars { get; }
@@ -406,6 +421,41 @@ sealed class SolverDatabase : IDisposable
   static SolverDatabase LoadFromFile(String path)
   static SolverDatabase LoadMapped(ReadOnlySpan<Byte> bytes)
   static SolverDatabase OpenMapped(String path)
+static class SolverProfiling
+  const String Candidates
+  const String CatEdges
+  const String Combos
+  const String FovPass
+  const String ImageEdges
+  const String KeyEnum
+  const String RatioPass
+  const String Svd
+  const String VerifyMatch
+  const String VerifyQuery
+  const String VerifyQueryStars
+  const String WcsInner
+  const String WcsOuter
+  const String WcsReassocCall
+  const String WcsReassocMatch
+  const String WcsReassocProject
+  const String WcsReassocQuery
+  const String WcsReassocStars
+  const String WcsRefine
+  static Boolean Enabled { get; set; }
+  static SolverProfilingBucket[] Snapshot()
+  static Void Reset()
+readonly struct SolverProfilingBucket : IEquatable<SolverProfilingBucket>
+  Boolean Equals(Object obj)
+  Boolean Equals(SolverProfilingBucket other)
+  Int32 GetHashCode()
+  String Bucket { get; init; }
+  String ToString()
+  UInt64 Count { get; init; }
+  UInt64 TotalNanoseconds { get; init; }
+  Void Deconstruct(out String Bucket, out UInt64 TotalNanoseconds, out UInt64 Count)
+  ctor(String Bucket, UInt64 TotalNanoseconds, UInt64 Count)
+  static Boolean op_Equality(SolverProfilingBucket left, SolverProfilingBucket right)
+  static Boolean op_Inequality(SolverProfilingBucket left, SolverProfilingBucket right)
 enum Tetra3ErrorKind : IComparable, IConvertible, IFormattable, ISpanFormattable
   InvalidCatalog = 2
   InvalidInput = 3
@@ -422,6 +472,8 @@ sealed class Tetra3Exception : Exception, System.Runtime.Serialization.ISerializ
   static Tetra3Exception InvalidInput(String detail)
   static Tetra3Exception Io(System.IO.IOException e)
   static Tetra3Exception Postcard(String detail)
+static class Tetra3Logging
+  static Microsoft.Extensions.Logging.ILogger Logger { get; set; }
 readonly struct Vector3D : IEquatable<Vector3D>
   Boolean Equals(Object obj)
   Boolean Equals(Vector3D other)

@@ -1,6 +1,7 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/solve.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
@@ -29,7 +30,11 @@ internal static class Solve
         scratch.Search.FovCount = 0;
 
         // An invalid config fails fast with InvalidConfig instead of burning the full search.
-        if (!config.TryValidate(out _)) return Failure(SolveStatus.InvalidConfig, t0);
+        if (!config.TryValidate(out string? configError))
+        {
+            if (Log.For(LogLevel.Warning) is { } log) Log.InvalidSolveConfig(log, configError);
+            return Failure(SolveStatus.InvalidConfig, t0);
+        }
         CameraModel cam = config.CameraModel;
 
         // Catalog vectors for this solve, aberration-corrected on access when a velocity is set.
@@ -48,10 +53,16 @@ internal static class Solve
             {
                 Solution tracked = scratch.Solution;
                 RemapMatchedIndices(tracked, origIndices);
+                if (Log.For(LogLevel.Debug) is { } log) Log.HintedSolveSucceeded(log, tracked.SolveTimeMs, tracked.NumMatches);
                 return new SolveResult(tracked, default, tracked.SolveTimeMs);
             }
             // strict_hint: no fall-back to lost-in-space.
-            if (config.StrictHint) return Failure(trackStatus, t0);
+            if (config.StrictHint)
+            {
+                if (Log.For(LogLevel.Debug) is { } strictLog) Log.HintedSolveFailedStrict(strictLog);
+                return Failure(trackStatus, t0);
+            }
+            if (Log.For(LogLevel.Debug) is { } fallbackLog) Log.HintedSolveFallback(fallbackLog);
         }
 
         // LIS needs at least PATTERN_SIZE + 1 centroids (the 4 pattern stars are excluded from the statistic).
@@ -151,9 +162,13 @@ internal static class Solve
         }
 
         float matchRadiusRad = config.MatchRadius * fov;
+        // tetra3 counts the refinement and then times it: two operations per call.
+        Profiling.Count(ProfileBucket.WcsRefine, 1);
+        long wcsT0 = Profiling.Start();
         WcsRefineResult wcs = WcsRefine.Refine(
             rotation, verifyMatches, centroidsPx, starVectors, db.StarCatalog, pixelScale, parityFlip,
             matchRadiusRad, matchCentroidCount, 10, s.Wcs);
+        Profiling.Stop(ProfileBucket.WcsRefine, wcsT0);
 
         if (wcs.Matches.Length < minMatches) return false;
         FinalizeSolveResult(db, wcs, starVectors, sortedIndices, centroidsPx, config, parityFlip, prob, t0, s);

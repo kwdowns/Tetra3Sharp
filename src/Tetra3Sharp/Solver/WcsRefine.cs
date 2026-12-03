@@ -1,6 +1,7 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/wcs_refine.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
@@ -414,6 +415,13 @@ internal static class WcsRefine
         double etaComp = camXIcrs.Dot(eEta);
         double theta = Math.Atan2(etaComp, xiComp);
 
+        if (Log.For(LogLevel.Debug) is { } log)
+        {
+            Log.WcsInitial(
+                log, RustMath.ToDegrees(crvalRa), RustMath.ToDegrees(crvalDec), RustMath.ToDegrees(theta), ps,
+                initialMatches.Length, centroidsPx.Length);
+        }
+
         // ── Working state ──
         ScratchList<MatchPair> current = s.Current;
         current.CopyFrom(initialMatches);
@@ -437,14 +445,21 @@ internal static class WcsRefine
         // ── Outer refinement loop ──
         for (uint outerIter = 0; outerIter < maxIterations; outerIter++)
         {
+            Profiling.Count(ProfileBucket.WcsOuter, 1);
             // ── Phase A: LS fit (δθ, dξ₀, dη₀) ──
             for (int innerIter = 0; innerIter < 10; innerIter++)
             {
                 if (current.Count < 3) break;
-                if (!LsFitOnce(current.Span, starVectors, centroidsPx, theta, crvalRa, crvalDec, ps, sol)) break;
+                Profiling.Count(ProfileBucket.WcsInner, 1);
+                if (!LsFitOnce(current.Span, starVectors, centroidsPx, theta, crvalRa, crvalDec, ps, sol))
+                {
+                    if (Log.For(LogLevel.Debug) is { } fitLog) Log.WcsLsFitFailed(fitLog);
+                    break;
+                }
                 double dTheta = sol[0], dxi0 = sol[1], deta0 = sol[2];
                 theta += dTheta;
                 (crvalRa, crvalDec) = InverseTanProject(dxi0, deta0, crvalRa, crvalDec);
+                if (Log.For(LogLevel.Debug) is { } innerLog) Log.WcsInner(innerLog, innerIter, RustMath.ToDegrees(dTheta), dxi0, deta0);
                 if (Math.Abs(dTheta) < 1e-10 && Math.Abs(dxi0) + Math.Abs(deta0) < ConvergenceRad) break;
             }
 
@@ -456,6 +471,10 @@ internal static class WcsRefine
             // ── Phase C: MAD-based outlier rejection ──
             if (haveMad && MadClipMatches(s.Residuals.Span, current.Span, median, sigmaEst, s.Keep))
             {
+                if (Log.For(LogLevel.Debug) is { } clipLog)
+                {
+                    Log.WcsMadClip(clipLog, outerIter, current.Count, s.Keep.Count, sigmaEst, median + (ClipNSigma * sigmaEst));
+                }
                 current.CopyFrom(s.Keep.Span);
             }
 
@@ -475,11 +494,15 @@ internal static class WcsRefine
                 || Math.Abs(theta - cacheTheta) > thetaMargin;
             if (needQuery)
             {
+                long queryT0 = Profiling.Start();
                 int n = starCatalog.QueryIndicesFromUvecCached(
                     new Vec3f((float)boresight.X, (float)boresight.Y, (float)boresight.Z),
                     (float)(searchRadius + requeryMargin),
                     starVectors.Base,
                     s.Query);
+                Profiling.Stop(ProfileBucket.WcsReassocQuery, queryT0);
+                Profiling.Count(ProfileBucket.WcsReassocCall, 1);
+                Profiling.Count(ProfileBucket.WcsReassocStars, (ulong)n);
                 s.Query.AsSpan().CopyTo(ScratchArray.Ensure(ref s.Cache, n));
                 cacheCount = n;
                 haveCache = true;
@@ -490,6 +513,7 @@ internal static class WcsRefine
             // Project each cached star to pixels with the camera rows of the current fit; on the
             // fresh-query pass, prune the cache to keep_r.
             Mat3d rows = CameraRowsF64(theta, crvalRa, crvalDec);
+            long projectT0 = Profiling.Start();
             predicted.Clear();
             int[] cache = s.Cache;
             int kept = 0;
@@ -507,17 +531,25 @@ internal static class WcsRefine
                 if (needQuery && r2 <= keepR2) cache[kept++] = catIdx;
             }
             if (needQuery) cacheCount = kept;
+            Profiling.Stop(ProfileBucket.WcsReassocProject, projectT0);
 
+            long matchT0 = Profiling.Start();
             ReadOnlySpan<MatchPair> newMatches = Matching.GreedyUniqueMatches(
                 centroidsPx, maxMatchCentroids, predicted.Span, adaptiveRadiusPx * adaptiveRadiusPx, s.Match);
+            Profiling.Stop(ProfileBucket.WcsReassocMatch, matchT0);
 
             if (newMatches.Length >= 4 && !SameSet(newMatches, current.Span, s))
             {
+                if (Log.For(LogLevel.Debug) is { } reassocLog)
+                {
+                    Log.WcsReassociate(reassocLog, outerIter, current.Count, newMatches.Length, adaptiveRadiusPx);
+                }
                 current.CopyFrom(newMatches);
                 continue;
             }
 
             // Converged: re-association produced no change this iteration.
+            if (Log.For(LogLevel.Debug) is { } convergedLog) Log.WcsConverged(convergedLog, outerIter);
             break;
         }
 
@@ -529,6 +561,7 @@ internal static class WcsRefine
             if (s.Residuals.Count < 6) break;
             (double median, double sigmaEst) = ResidualMedianSigma(s.Residuals.Span, s);
             if (!MadClipMatches(s.Residuals.Span, current.Span, median, sigmaEst, s.Keep)) break;
+            if (Log.For(LogLevel.Debug) is { } finalClipLog) Log.WcsFinalClip(finalClipLog, clipPass, current.Count, s.Keep.Count);
             current.CopyFrom(s.Keep.Span);
 
             // Re-fit theta + CRVAL on the cleaned set (one LS pass)
@@ -549,6 +582,20 @@ internal static class WcsRefine
         Span<double> ata = stackalloc double[9];
         int nFit = NormalMatrix(current.Span, starVectors, centroidsPx, theta, crvalRa, crvalDec, ps, ata);
         Mat3d covariance = CovarianceFromNormal(ata, sumR2, nFit);
+
+        // The p90 / max order statistics exist only for the debug message, so the sort runs only then.
+        if (Log.For(LogLevel.Debug) is { } doneLog)
+        {
+            int nr = s.Residuals.Count;
+            double[] sortedRes = ScratchArray.Ensure(ref s.ResVals, nr);
+            for (int i = 0; i < nr; i++) sortedRes[i] = s.Residuals.Span[i].Residual;
+            Array.Sort(sortedRes, 0, nr);
+            double p90e = nr == 0 ? 0.0 : sortedRes[(int)(0.9 * (double)(nr - 1))];
+            double maxErr = nr == 0 ? 0.0 : sortedRes[nr - 1];
+            Log.WcsDone(
+                doneLog, current.Count, RustMath.ToDegrees(theta), RustMath.ToDegrees(rmse) * 3600.0,
+                RustMath.ToDegrees(p90e) * 3600.0, RustMath.ToDegrees(maxErr) * 3600.0);
+        }
 
         return new WcsRefineResult
         {

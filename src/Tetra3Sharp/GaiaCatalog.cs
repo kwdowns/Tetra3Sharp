@@ -2,6 +2,7 @@
 
 using System.Buffers;
 using System.Buffers.Binary;
+using Microsoft.Extensions.Logging;
 
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;
@@ -91,6 +92,7 @@ public static class GaiaCatalog
             throw Tetra3Exception.InvalidCatalog(
                 $"Gaia binary: header claims {numStars} stars ({expectedBytes} bytes) but file has only {dataBytes} data bytes");
         }
+        if (dataBytes > expectedBytes && Log.For(LogLevel.Debug) is { } log) Log.GaiaTrailingBytes(log, dataBytes - expectedBytes, numStars);
         if (numStars > (ulong)Array.MaxLength)
         {
             // Rust converts the count to usize first; on a 64-bit target that cannot fail, but a
@@ -144,6 +146,7 @@ public static class GaiaCatalog
         {
             Array.Resize(ref stars, kept);
         }
+        if (nonFinite > 0 && Log.For(LogLevel.Warning) is { } warnLog) Log.GaiaNonFinite(warnLog, nonFinite);
         info = new GaiaLoadInfo(numStars, nonFinite, dataBytes - expectedBytes);
         return stars;
     }
