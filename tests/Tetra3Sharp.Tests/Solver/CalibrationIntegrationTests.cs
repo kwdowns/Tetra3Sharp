@@ -35,6 +35,18 @@ public sealed class CalibrationIntegrationTests
         return IntegrationTests.GenerateCentroids(db, rot, boresight, fovRad / 2.0f, pixelScale).ToArray();
     }
 
+    /// <summary>C# only: results that share one reused <see cref="Solution"/> are rejected, not silently fitted.</summary>
+    [Fact]
+    public void MultiImageRejectsAliasedSolutions()
+    {
+        SolverDatabase db = DatabaseTests.TinyDb();
+        var shared = new Solution();
+        var a = new SolveResult(shared, SolveStatus.MatchFound, 1f);
+        Tetra3Exception e = Assert.Throws<Tetra3Exception>(() => db.CalibrateCamera([a, a], [[], []], 100, 100));
+        Assert.Equal(Tetra3ErrorKind.InvalidInput, e.Kind);
+        Assert.Contains("share one Solution", e.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void CalibrateToleratesNanCentroid()
     {

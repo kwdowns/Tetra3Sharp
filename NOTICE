@@ -23,6 +23,9 @@ Credits
 - postcard 1.1.3: James Munns, MIT OR Apache-2.0 (the subset of its wire
   format that the T3DB file and the camera-model file use is ported; those
   files carry a postcard notice). Used here under the Apache License 2.0.
+- compiler-builtins (the Rust project developers, MIT OR Apache-2.0): its
+  __powidf2, which Rust's f64::powi lowers to off Windows, is ported in
+  src/Tetra3Sharp/Numerics/RustMath.cs.
 - image 0.25.10 (the image-rs developers, MIT OR Apache-2.0) and moxcms 0.8.1
   (Radzivon Bartoshyk, BSD-3-Clause OR Apache-2.0): the RGB-to-luma conversion
   that tetra3 calls for 8-bit colour images is ported in

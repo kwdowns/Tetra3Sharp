@@ -62,7 +62,18 @@ public sealed partial class SolverDatabase
         }
         config ??= new CalibrateConfig();
         var sols = new Solution?[solveResults.Count];
-        for (int i = 0; i < sols.Length; i++) sols[i] = solveResults[i].Solution;
+        var seen = new HashSet<Solution>(ReferenceEqualityComparer.Instance);
+        for (int i = 0; i < sols.Length; i++)
+        {
+            sols[i] = solveResults[i].Solution;
+            // A PlateSolver reuses one Solution for every solve, so results kept from one solver all
+            // show its last solve; fitting them against each image's centroids would be silently wrong.
+            if (sols[i] is Solution s && !seen.Add(s))
+            {
+                throw Tetra3Exception.InvalidInput(
+                    $"calibrate_camera: solve results {i} and an earlier one share one Solution object (a PlateSolver reuses its solution); use a solver per image or SolverDatabase.SolveFromCentroids");
+            }
+        }
         return CalibrateCameraCore(sols, centroids, imageWidth, imageHeight, config);
     }
 

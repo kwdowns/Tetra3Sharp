@@ -106,7 +106,8 @@ internal static class RustMath
     /// <summary>
     /// compiler-builtins' <c>__powidf2</c>: square-and-multiply from the low bit (<c>mul *= a</c> on a
     /// set bit, then <c>a *= a</c>), starting from <c>mul = 1</c>; a negative exponent returns
-    /// <c>1 / mul</c>.
+    /// <c>1 / mul</c>. Ported from the Rust compiler-builtins crate (src/float/pow.rs, MIT OR
+    /// Apache-2.0; modified by Kyle Downs, 2026).
     /// </summary>
     public static double PowiBuiltins(double a, int b)
     {

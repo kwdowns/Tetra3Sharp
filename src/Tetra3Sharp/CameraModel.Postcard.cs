@@ -104,9 +104,9 @@ public readonly partial record struct CameraModel
         {
             File.WriteAllBytes(path, bytes);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
+            throw Tetra3Exception.FromFileError(e);
         }
     }
 
@@ -123,9 +123,9 @@ public readonly partial record struct CameraModel
         {
             bytes = File.ReadAllBytes(path);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
+            throw Tetra3Exception.FromFileError(e);
         }
         return FromBytes(bytes);
     }
