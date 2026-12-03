@@ -131,7 +131,7 @@ from and states that it was modified.
   original algorithm: G. Pettersson, "Tetra3: a fast and robust star identification algorithm",
   ESA GNC Conference, 2023.
 - [cedar-solve](https://github.com/smroid/cedar-solve) by Steven Rosenthal, and Tetra by brownj4.
-- numeris (Steven Michael, MIT) and postcard (James Munns, MIT OR Apache-2.0), parts of which are ported.
+- numeris (Steven Michael, MIT), postcard (James Munns, MIT OR Apache-2.0), and the colour-to-grey step of image-rs and moxcms (Apache-2.0 option), parts of which are ported.
 
 The test suite's small Gaia excerpts: "This work has made use of data from the European Space Agency
 (ESA) mission Gaia, processed by the Gaia Data Processing and Analysis Consortium (DPAC)."
