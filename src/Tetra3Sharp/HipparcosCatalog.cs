@@ -1,5 +1,6 @@
 // Ported to C# from tetra3 0.14.0 (src/catalogs/hipparcos.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
+using Microsoft.Extensions.Logging;
 using System.Text;
 using Tetra3Sharp.Catalogs;
 
@@ -67,6 +68,7 @@ public static class HipparcosCatalog
                 $"Hipparcos catalog: parsed 0 stars from {totalLines} non-empty lines (wrong format?)");
         }
         skippedLines = totalLines - stars.Length;
+        if (skippedLines > 0 && Log.For(LogLevel.Warning) is { } log) Log.HipparcosSkipped(log, skippedLines);
         return stars;
     }
 
