@@ -14,7 +14,7 @@ using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp;
 
-/// <summary>Provenance written into an T3M header.</summary>
+/// <summary>Provenance written into a T3M header.</summary>
 public sealed class MappedBuildInfo
 {
     /// <summary>sha256 of the source star catalog (32 bytes; all zero when unknown).</summary>

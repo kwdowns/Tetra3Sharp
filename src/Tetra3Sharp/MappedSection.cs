@@ -14,7 +14,7 @@ using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp;
 
-/// <summary>Section ids of an T3M v1 file.</summary>
+/// <summary>Section ids of a T3M v1 file.</summary>
 public enum MappedSection : uint
 {
     /// <summary>Star unit vector X (f32[n_stars]).</summary>

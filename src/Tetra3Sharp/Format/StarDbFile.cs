@@ -298,7 +298,7 @@ internal static unsafe class StarDbFile
     }
 
     /// <summary>
-    /// Load an T3M image from memory: the bytes are copied once into a pinned, 64-byte-aligned buffer
+    /// Load a T3M image from memory: the bytes are copied once into a pinned, 64-byte-aligned buffer
     /// that the database's views point into (<see cref="Open"/> maps a file instead).
     /// </summary>
     public static MappedStarDb Load(ReadOnlySpan<byte> bytes, int workers = 1)
@@ -314,7 +314,7 @@ internal static unsafe class StarDbFile
         return owner;
     }
 
-    /// <summary>Decode and check the header of an T3M file without the section checks (the tool's <c>info</c>).</summary>
+    /// <summary>Decode and check the header of a T3M file without the section checks (the tool's <c>info</c>).</summary>
     public static MappedDatabaseHeader ReadHeader(ReadOnlySpan<byte> bytes, long fileLength)
     {
         fixed (byte* p = bytes)
@@ -327,7 +327,7 @@ internal static unsafe class StarDbFile
     {
         if (fileLength < HeaderBytes || available < HeaderBytes) throw Truncated(fileLength);
         var h = new ReadOnlySpan<byte>(p, HeaderBytes);
-        if (!h.StartsWith(Magic)) throw Invalid("not an T3M file (bad magic)");
+        if (!h.StartsWith(Magic)) throw Invalid("not a T3M file (bad magic)");
         uint version = BinaryPrimitives.ReadUInt32LittleEndian(h[OffVersion..]);
         if (version != FormatVersion)
         {

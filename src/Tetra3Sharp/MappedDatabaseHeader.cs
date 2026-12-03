@@ -14,7 +14,7 @@ using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp;
 
-/// <summary>The decoded fixed header of an T3M file.</summary>
+/// <summary>The decoded fixed header of a T3M file.</summary>
 public sealed class MappedDatabaseHeader
 {
     public uint Version { get; init; }
