@@ -6,7 +6,7 @@ namespace Tetra3Sharp.Benchmarks;
 
 /// <summary>
 /// T3M star database (category PlateSolve): open + validate a mapped file (target ≤ 50 ms
-/// on the Pi at 1200 MHz, baseline 420 ms), and pattern-table lookups (0 B allocated per
+/// on a Raspberry Pi 4 at 1200 MHz, from 420 ms for a parsed load), and pattern-table lookups (0 B allocated per
 /// <c>Get</c>). The file is converted in setup from the oracle database <c>data/db/band-g8.0.t3db</c>
 /// (or <c>TETRA3_BENCH_T3DB</c>), found by walking up from the benchmark's folder.
 /// </summary>

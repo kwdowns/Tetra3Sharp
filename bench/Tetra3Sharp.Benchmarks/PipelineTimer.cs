@@ -23,7 +23,7 @@ namespace Tetra3Sharp.Benchmarks;
 /// Usage: <c>--pipeline --frames DIR --golden owner_frames.json --db band-g8.0.t3db --out FILE.json
 /// [--label NAME] [--iters 11] [--warmup 2] [--only PREFIX] [--ncent N] [--stars N]</c>.
 /// <c>manifest_solvable</c> is the frame set's <c>solvable</c> flag, or the golden's <c>manifest_solves</c>
-/// (the previous engine's result) for the owner frames.
+/// (a reference result recorded with the frames) for the owner frames.
 /// </summary>
 internal static class PipelineTimer
 {

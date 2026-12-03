@@ -15,7 +15,7 @@ namespace Tetra3Sharp.Benchmarks;
 /// exhaust the search (<c>g05_dots20</c>: C(22,4) patterns; <c>g06_dots60</c>: C(24,4) = 10 626) — the
 /// give-up time the second pass bounds. Gate kwargs (fov 8.9° ± 0.5°, 200 000-pattern budget, no
 /// wall-clock limit); 0 B allocated per solve is expected. Overrides: <c>TETRA3_BENCH_T3DB</c>,
-/// <c>TETRA3_BENCH_SOLVE_GOLDEN</c> (the golden's path, e.g. on the Pi).
+/// <c>TETRA3_BENCH_SOLVE_GOLDEN</c> (the golden's path, e.g. on another machine).
 /// </summary>
 [MemoryDiagnoser]
 [BenchmarkCategory("PlateSolve")]

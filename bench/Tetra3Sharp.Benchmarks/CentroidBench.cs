@@ -7,9 +7,8 @@ namespace Tetra3Sharp.Benchmarks;
 /// <summary>
 /// Centroid extraction (category PlateSolve): the default CCL path and the fast path on
 /// u8 luma at 1280×800 and 1280×720, through one warmed <see cref="CentroidExtractor"/> writing
-/// into a caller span (0 B allocated per frame). The baseline engine spent 241.6 ms per
-/// 1280×720 frame here at 1200 MHz. The synthetic frame is generated in setup (no data files
-/// needed on the Pi): sky 30 DN with read and shot noise, 400 Gaussian stars (σ 1.5 px) with a
+/// into a caller span (0 B allocated per frame). The synthetic frame is generated in setup (no
+/// data files needed, so it also runs on a small ARM board): sky 30 DN with read and shot noise, 400 Gaussian stars (σ 1.5 px) with a
 /// magnitude-like flux spread, a few saturated, quantised to u8. <see cref="Simd"/> = false is the
 /// scalar port (before), true the <c>Vector128</c> passes (after); both give
 /// bit-identical output.
