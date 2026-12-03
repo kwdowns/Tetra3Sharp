@@ -33,6 +33,8 @@ jobs:
           dotnet-version: 8.0.x
 
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
 
       # The Gaia catalogue (not redistributed here) comes from the gaia-catalog package on PyPI.
       # The oracle databases are built from it by tetra3rs itself, for the database gates.
