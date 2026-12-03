@@ -15,7 +15,7 @@ namespace Tetra3Sharp.Tests.Solver;
 /// statistical tests draw attitudes and noise from the ported xorshift64* <see cref="Rng"/> instead
 /// of <c>StdRng</c>/<c>rand_distr::Normal</c>, so they gate on the Rust thresholds, not on counts.
 /// The tracking test is re-seeded on <see cref="Rng"/>(7) (Rust: <c>StdRng::seed_from_u64(7)</c>).
-/// Not ported here: the calibration tests (distortion is out of scope),
+/// Not ported here: the calibration tests (in CalibrationIntegrationTests),
 /// <c>test_save_and_load_database</c> (ported in step 5) and the ignored multiscale test.
 /// </remarks>
 [Trait("Category", "Slow")]

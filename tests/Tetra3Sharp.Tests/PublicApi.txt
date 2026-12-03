@@ -2,6 +2,26 @@ static class Astrometry
   static Boolean TanProject(Double ra, Double dec, Double crvalRa, Double crvalDec, out Double xi, out Double eta)
   static ValueTuple<Double, Double> InverseTanProject(Double xi, Double eta, Double crvalRa, Double crvalDec)
   static Vector3D EarthBarycentricVelocity(Double daysSinceJ2000)
+sealed class CalibrateConfig : IEquatable<CalibrateConfig>
+  Boolean Equals(CalibrateConfig other)
+  Boolean Equals(Object obj)
+  DistortionModelType Model { get; init; }
+  Double ConvergenceThresholdPx { get; init; }
+  Double SigmaClip { get; init; }
+  Int32 GetHashCode()
+  String ToString()
+  UInt32 MaxIterations { get; init; }
+  ctor()
+  static Boolean op_Equality(CalibrateConfig left, CalibrateConfig right)
+  static Boolean op_Inequality(CalibrateConfig left, CalibrateConfig right)
+sealed class CalibrateResult
+  CameraModel CameraModel { get; }
+  Double RmseAfterPx { get; }
+  Double RmseBeforePx { get; }
+  Int32 NInliers { get; }
+  Int32 NOutliers { get; }
+  String ToString()
+  UInt32 Iterations { get; }
 readonly struct CameraModel : IEquatable<CameraModel>
   Boolean Equals(CameraModel other)
   Boolean Equals(Object obj)
@@ -146,6 +166,21 @@ class Distortion : IEquatable<Distortion>
   ValueTuple<Double, Double> Distort(Double x, Double y)
   ValueTuple<Double, Double> Undistort(Double x, Double y)
   Void Validate()
+enum DistortionModelKind : IComparable, IConvertible, IFormattable, ISpanFormattable
+  Polynomial = 0
+  Radial = 1
+readonly struct DistortionModelType : IEquatable<DistortionModelType>
+  Boolean Equals(DistortionModelType other)
+  Boolean Equals(Object obj)
+  DistortionModelKind Kind { get; }
+  Int32 GetHashCode()
+  String ToString()
+  UInt32 Order { get; }
+  static Boolean op_Equality(DistortionModelType left, DistortionModelType right)
+  static Boolean op_Inequality(DistortionModelType left, DistortionModelType right)
+  static DistortionModelType Default { get; }
+  static DistortionModelType Polynomial(UInt32 order)
+  static DistortionModelType Radial { get; }
 sealed class ExtractionResult
   Int32 ImageHeight { get; }
   Int32 ImageWidth { get; }
@@ -429,6 +464,8 @@ enum SolveStatus : IComparable, IConvertible, IFormattable, ISpanFormattable
 sealed class SolverDatabase : IDisposable
   Byte[] ToBytes()
   Byte[] ToMappedBytes(MappedBuildInfo info = null)
+  CalibrateResult CalibrateCamera(SolveResult solveResult, ReadOnlySpan<Centroid> centroids, UInt32 imageWidth, UInt32 imageHeight, CalibrateConfig config = null)
+  CalibrateResult CalibrateCamera(System.Collections.Generic.IReadOnlyList<SolveResult> solveResults, System.Collections.Generic.IReadOnlyList<Centroid[]> centroids, UInt32 imageWidth, UInt32 imageHeight, CalibrateConfig config = null)
   CatalogStar GetStar(Int32 index)
   DatabaseProperties Properties { get; }
   Int32 NumPatternSlots { get; }

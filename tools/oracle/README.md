@@ -29,6 +29,7 @@ uv run --no-project --with tetra3rs==0.14.1 \
 | `extract_sizes.py` | `extract_sizes.json` | Centroid extraction over the `sizes10` set (seven arms) |
 | `owner_frames.py` | `owner_frames.json` | The owner's real sky frames: JPEG to `convert('L')` PNGs in `data/frames/owner`, `local64` extraction (30 brightest kept + counts) and arm-A solves on band-g8.0 (g8.5/g9.0 status as info) |
 | `distortion.py` | `distortion.json` | Radial and polynomial `distort` / `undistort`, `CameraModel` pixel ↔ tangent plane with each model, `Centroid.distort` / `undistort`, and `CameraModel` postcard bytes (Python-written, plus damaged copies and the binding's errors); no input data |
+| `calibrate.py` | `calibrate.json` | `calibrate_camera` on synthetic distorted frames (radial and polynomial cameras, a mirrored frame, failed solves) on band-g8.0: the frames' f32 centroids and solves, then 11 single- and multi-image calibrations (fitted model bytes, RMSEs, counts, or the error) |
 
 ## extract_sizes.py
 
@@ -122,3 +123,21 @@ uv run --no-project --with tetra3rs==0.14.1 \
 - `powi` (polynomial terms) compiles to the C runtime's `pow` on Windows and to `__powidf2`
   elsewhere, so the polynomial bits depend on the OS the golden is made on (made on Windows x86-64);
   the C# gate falls back to a 1e-12 relative tolerance for them on the other kind of OS.
+
+## calibrate.py
+
+`calibrate.py [--db data/db/band-g8.0.t3db] [--out calibrate.json] [--force]`
+
+- Database: band-g8.0 (`build_db.py`'s parameters), loaded from `--db` if present, else generated
+  from the pinned Gaia file; its T3DB sha256 is recorded.
+- Frames (numpy `default_rng(20261203)`): catalogue stars through a known camera's
+  `tanplane_to_pixel` (so the distortion is applied), 0.05 px noise, the 80 brightest in 1280x720
+  kept, mass `10 - G`. Camera R: 9.0 deg, `RadialDistortion(k1=-4e-9, k2=1e-15, p1=1e-7, p2=-5e-8,
+  center=(15, -10))`, frames R1-R4 and the mirrored R5; camera P: 8.8 deg, order-3 polynomial,
+  CRPIX (4, -3), frames P1-P3; F: four random dots. Each frame is solved with `solve.py`'s kwargs
+  (R3 does not solve, F is too_few; recorded and checked by the C# gate before calibrating).
+- Calibrations pass all kwargs explicitly (`model`, `order`, `max_iterations`, `sigma_clip`,
+  `convergence_threshold_px`); lists mix failures and the minority-parity R5.
+- At generation (Windows x86-64) the C# port reproduces 10 of 11 bit for bit; `multi_radial_R`
+  differs in the last bits through `f64::hypot` (the C runtime's `_hypot` vs `double.Hypot`), and the
+  gate checks it to 1e-3 px over the image and 1e-6 px RMSE.

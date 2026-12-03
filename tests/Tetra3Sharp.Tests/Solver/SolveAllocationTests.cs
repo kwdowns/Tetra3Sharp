@@ -52,6 +52,12 @@ public sealed class SolveAllocationTests
             warm.Add(oracle);
             measured.Add(oracle);
 
+            // With lens distortion in the camera model (preprocessing undistorts every centroid).
+            SolveConfig distorted = SolveGolden.OracleConfig(kwargs, w, h);
+            distorted.CameraModel = distorted.CameraModel with { Distortion = new RadialDistortion(-1e-9, 0.0, 0.0, 1e-8, 0.0, 3.0, -2.0) };
+            warm.Add(new Case(name + " radial", c, pub, distorted, null));
+            measured.Add(new Case(name + " radial", c, pub, distorted, null));
+
             // Search depth varies: a 50-pattern budget warm, a 50 ms clock (unbounded patterns) measured.
             SolveConfig shallow = SolveGolden.OracleConfig(kwargs, w, h, maxPatternsOverride: 50, fovMaxErrorDegOverride: 3.0);
             warm.Add(new Case(name + " budget 50", c, pub, shallow, null));
@@ -60,7 +66,7 @@ public sealed class SolveAllocationTests
             warm.Add(new Case(name + " 1 ms", c, pub, Deep(kwargs, w, h, 1), null));
             measured.Add(new Case(name + " 1 ms", c, pub, Deep(kwargs, w, h, 1), null));
         }
-        Assert.Equal(3 * Frames.Length, measured.Count);
+        Assert.Equal(4 * Frames.Length, measured.Count);
 
         PlateSolver solver = (OracleDatabases.T3m).CreateSolver();
         AssertWarmSolvesAllocateNothing(solver, warm, measured);
