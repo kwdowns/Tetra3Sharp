@@ -20,6 +20,7 @@ namespace Tetra3Sharp;
 /// files swap with tetra3rs both ways.
 /// </para>
 /// </remarks>
+[System.Text.Json.Serialization.JsonConverter(typeof(Serialization.CameraModelJsonConverter))]
 public readonly partial record struct CameraModel
 {
     /// <summary>A camera model with CRPIX [0, 0] and no parity flip.</summary>

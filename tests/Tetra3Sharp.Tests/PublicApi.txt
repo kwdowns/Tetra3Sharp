@@ -621,6 +621,17 @@ sealed class Tetra3Exception : Exception, System.Runtime.Serialization.ISerializ
   static Tetra3Exception InvalidInput(String detail)
   static Tetra3Exception Io(System.IO.IOException e)
   static Tetra3Exception Postcard(String detail)
+sealed class Tetra3JsonContext : System.Text.Json.Serialization.JsonSerializerContext, System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfo(Type type)
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<CalibrateResult> CalibrateResult { get; }
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<CameraModel> CameraModel { get; }
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<Centroid> Centroid { get; }
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<Centroid[]> CentroidArray { get; }
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<ExtractionResult> ExtractionResult { get; }
+  System.Text.Json.Serialization.Metadata.JsonTypeInfo<SolveResult> SolveResult { get; }
+  ctor()
+  ctor(System.Text.Json.JsonSerializerOptions options)
+  static Tetra3JsonContext Default { get; }
 static class Tetra3Logging
   static Microsoft.Extensions.Logging.ILogger Logger { get; set; }
 readonly struct Vector3D : IEquatable<Vector3D>

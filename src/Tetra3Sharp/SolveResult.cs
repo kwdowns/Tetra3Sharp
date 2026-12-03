@@ -11,6 +11,7 @@ namespace Tetra3Sharp;
 /// a <see cref="Solution"/> on success, otherwise the failure <see cref="Status"/>, with the elapsed time
 /// either way.
 /// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(Serialization.SolveResultJsonConverter))]
 public readonly partial struct SolveResult : IEquatable<SolveResult>
 {
     internal SolveResult(Solution? solution, SolveStatus status, float solveTimeMs)

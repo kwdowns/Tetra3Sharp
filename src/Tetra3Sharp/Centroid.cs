@@ -9,6 +9,7 @@ namespace Tetra3Sharp;
 /// of star extraction and the input to star matching.
 /// </summary>
 /// <remarks>Equality is Rust's derived <c>PartialEq</c> (fields compared with <c>==</c>).</remarks>
+[System.Text.Json.Serialization.JsonConverter(typeof(Serialization.CentroidJsonConverter))]
 public readonly partial struct Centroid : IEquatable<Centroid>
 {
     /// <summary>A centroid at (<paramref name="x"/>, <paramref name="y"/>) pixels from the image centre, with an optional brightness and position covariance (px²).</summary>

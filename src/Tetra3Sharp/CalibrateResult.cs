@@ -3,6 +3,7 @@
 namespace Tetra3Sharp;
 
 /// <summary><c>CalibrateResult</c>: the fitted camera model and fit statistics.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(Serialization.CalibrateResultJsonConverter))]
 public sealed class CalibrateResult
 {
     internal CalibrateResult(CameraModel cameraModel, double rmseBeforePx, double rmseAfterPx, int nInliers, int nOutliers, uint iterations)
