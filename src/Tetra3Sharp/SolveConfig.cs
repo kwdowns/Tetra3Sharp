@@ -22,7 +22,7 @@ namespace Tetra3Sharp;
 /// has no distortion (tetra3's <c>Distortion::None</c>, the only variant ported).
 /// </para>
 /// </remarks>
-public sealed class SolveConfig
+public sealed partial class SolveConfig
 {
     /// <summary>Default <see cref="MaxPatternsChecked"/>: ten million image patterns.</summary>
     public const ulong DefaultMaxPatternsChecked = 10_000_000;

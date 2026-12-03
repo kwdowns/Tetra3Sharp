@@ -1,6 +1,7 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/solve.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
@@ -56,6 +57,11 @@ internal sealed class LisAcceptor : IHypothesisAcceptor
         CandidatesTested++;
         if (probMismatch >= RustMath.Max(config.MatchThreshold, PregateCeiling)) return false;
 
+        if (Log.For(LogLevel.Debug) is { } log)
+        {
+            Log.CandidateRefining(log, CandidatesTested, s.CoarseMatches.Count, probMismatch, RustMath.ToDegrees(fov));
+        }
+
         // ── WCS refinement, scale locked to the pattern-match FOV ──
         double psFov = FovMath.PixelScaleFromFov(config.ImageWidth, fov);
         if (!Solve.RefineAndFinalize(
@@ -87,8 +93,19 @@ internal sealed class LisAcceptor : IHypothesisAcceptor
             _db, refinedRotation, reverify, _matchCentroidCount, result.FovRad, config, _starVectors,
             h.Pattern, sigmaPx, VerifyStage.Refined(sigmaRefined), s.Verify, s.RefinedMatches);
         double correctedProb = pRefined * (double)CandidatesTested;
-        if (correctedProb >= config.MatchThreshold) return false;
+        if (correctedProb >= config.MatchThreshold)
+        {
+            if (Log.For(LogLevel.Debug) is { } rejectLog)
+            {
+                Log.CandidateRejected(rejectLog, CandidatesTested, s.CoarseMatches.Count, s.RefinedMatches.Count, correctedProb);
+            }
+            return false;
+        }
 
+        if (Log.For(LogLevel.Debug) is { } matchLog)
+        {
+            Log.Match(matchLog, s.RefinedMatches.Count, CandidatesTested, correctedProb, RustMath.ToDegrees(result.FovRad));
+        }
         result.Prob = correctedProb;
         return true;
     }

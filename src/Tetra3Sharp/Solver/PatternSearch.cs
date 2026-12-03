@@ -1,6 +1,7 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/pattern_search.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
@@ -90,6 +91,22 @@ internal ref struct PatternSearch
     public bool Run<TAcceptor>(TAcceptor acceptor, out SolveStatus status)
         where TAcceptor : IHypothesisAcceptor
     {
+        if (Log.For(LogLevel.Debug) is { } log)
+        {
+            ReadOnlySpan<float> fovs = _s.FovValues.AsSpan(0, _s.FovCount);
+            float lo = 0.0f, hi = 0.0f;
+            if (!fovs.IsEmpty)
+            {
+                lo = hi = fovs[0];
+                for (int i = 1; i < fovs.Length; i++)
+                {
+                    lo = RustMath.Min(lo, fovs[i]);
+                    hi = RustMath.Max(hi, fovs[i]);
+                }
+            }
+            Log.FovSweep(log, fovs.Length, RustMath.ToDegrees(lo), RustMath.ToDegrees(hi));
+        }
+
         SolveStatus lastStatus = SolveStatus.NoMatch;
         for (int i = 0; i < _s.FovCount; i++)
         {
@@ -105,6 +122,7 @@ internal ref struct PatternSearch
                 status = SolveStatus.Timeout;
                 return false;
             }
+            if (Log.For(LogLevel.Debug) is { } fovLog) Log.TryingFov(fovLog, RustMath.ToDegrees(fovTry));
             if (PassAtFov(fovTry, acceptor, out SolveStatus passStatus))
             {
                 status = default;
@@ -126,6 +144,8 @@ internal ref struct PatternSearch
         ReadOnlySpan<Centroid> centroids = _centroids;
         ReadOnlySpan<int> sortedIndices = _sortedIndices;
         PatternSearchScratch s = _s;
+
+        Profiling.Count(ProfileBucket.FovPass, 1);
 
         // True pinhole pixel scale from the sweep's FOV value.
         float pixelScale = config.ImageWidth > 0 && fovEstimate > 0.0f
@@ -178,6 +198,7 @@ internal ref struct PatternSearch
         }
         // Only the brightest `pattern_checking_stars` survivors form patterns (ascending rank, so truncation keeps the brightest).
         int numPatternCentroids = (int)Math.Min((uint)numAfterThinning, config.PatternCheckingStars);
+        if (Log.For(LogLevel.Debug) is { } log) Log.PatternCentroids(log, numCentroids, numAfterThinning, numPatternCentroids);
         if (numPatternCentroids < Pattern.PatternSize)
         {
             status = SolveStatus.TooFew;
@@ -189,6 +210,7 @@ internal ref struct PatternSearch
         // A tolerance below the database's quantization error cannot work: floored there, and
         // capped so the per-dimension bin span of the key enumeration stays bounded.
         float pMaxErr = MatchTolerance(_db, config);
+        if (Log.For(LogLevel.Debug) is { } tolLog) LogMatchTolerance(tolLog, _db, config);
         ulong? timeoutMs = config.SolveTimeoutMs;
         ulong? maxPatterns = config.MaxPatternsChecked;
 
@@ -199,6 +221,11 @@ internal ref struct PatternSearch
         {
             status = SolveStatus.NoMatch;
             return false;
+        }
+
+        if (Log.For(LogLevel.Debug) is { } checkLog)
+        {
+            Log.CheckingPatterns(checkLog, numPatternCentroids, Pattern.PatternSize, NChooseK((ulong)numPatternCentroids, Pattern.PatternSize));
         }
 
         // ── Main solve loop ──
@@ -226,21 +253,26 @@ internal ref struct PatternSearch
             // Check search budgets; the clock is sampled every 256 combinations.
             if (timeoutMs is ulong t && PatternsChecked % ClockCheckInterval == 0 && _t0.ElapsedMs() > (float)t)
             {
+                if (Log.For(LogLevel.Debug) is { } timeoutLog) Log.SearchTimeout(timeoutLog, _t0.ElapsedMs(), PatternsChecked);
                 status = SolveStatus.Timeout;
                 break;
             }
             if (maxPatterns is ulong max && PatternsChecked >= max)
             {
+                if (Log.For(LogLevel.Debug) is { } budgetLog) Log.PatternBudgetExhausted(budgetLog, PatternsChecked, _t0.ElapsedMs());
                 status = SolveStatus.Timeout;
                 break;
             }
             PatternsChecked++;
 
             for (int k = 0; k < Pattern.PatternSize; k++) imageVecs[k] = centroidVectors[combo[k]];
+            Profiling.Count(ProfileBucket.Combos, 1);
 
             // Edge angles and ratios.
+            long edgesT0 = Profiling.Start();
             Pattern.ComputeSortedEdgeAngles(imageVecs, edgeAngles);
             Pattern.ComputeEdgeRatios(edgeAngles, imageRatios);
+            Profiling.Stop(ProfileBucket.ImageEdges, edgesT0);
             float imageLargestEdge = edgeAngles[Pattern.NumEdges - 1];
 
             // Broadened range for the pattern key lookup.
@@ -257,9 +289,11 @@ internal ref struct PatternSearch
             }
 
             // Candidate keys, sorted by distance from the image key (stable tie-break).
+            long keysT0 = Profiling.Start();
             int nKeys = EnumerateKeyRange(keyMin, keyMax, imageKey, ref s.Keys);
             Span<KeyEntry> keys = s.Keys.AsSpan(0, nKeys);
             StableSort.Sort(keys, ScratchArray.Ensure(ref s.KeySortScratch, nKeys), default(ByDist));
+            Profiling.Stop(ProfileBucket.KeyEnum, keysT0);
 
             // Try each candidate pattern key.
             for (int ki = 0; ki < nKeys; ki++)
@@ -275,6 +309,7 @@ internal ref struct PatternSearch
                     int tidx = (int)(unchecked(hidx + (c * c)) % tableLen);
                     if (!catalog.TryGet(tidx, out PatternEntry entry)) break; // end of chain
                     if (entry.KeyHash != keyHash16) continue;
+                    Profiling.Count(ProfileBucket.Candidates, 1);
 
                     // FOV consistency check against the stored largest edge.
                     if (config.FovMaxErrorRad is float fovErr)
@@ -285,8 +320,10 @@ internal ref struct PatternSearch
 
                     // Full edge-ratio comparison.
                     for (int k = 0; k < Pattern.PatternSize; k++) catVecs[k] = _starVectors.Get((int)entry.StarIndex(k));
+                    long catT0 = Profiling.Start();
                     Pattern.ComputeSortedEdgeAngles(catVecs, catEdges);
                     Pattern.ComputeEdgeRatios(catEdges, catRatios);
+                    Profiling.Stop(ProfileBucket.CatEdges, catT0);
                     float catLargestEdge = catEdges[Pattern.NumEdges - 1];
 
                     bool ratiosOk = true;
@@ -332,13 +369,18 @@ internal ref struct PatternSearch
                         }
                     }
 
+                    Profiling.Count(ProfileBucket.RatioPass, 1);
+
                     // SVD rotation (camera_vec ≈ R·icrs_vec); a degenerate cross-covariance skips the candidate.
+                    long svdT0 = Profiling.Start();
                     Mat3d h = Mat3d.Zero;
                     for (int k = 0; k < Pattern.PatternSize; k++)
                     {
                         h = Wahba.Accumulate(h, patVecs[imgOrder[k]], catVecs[k]);
                     }
-                    if (!Wahba.TryRotation(h, out Mat3f rotation)) continue;
+                    bool svdOk = Wahba.TryRotation(h, out Mat3f rotation);
+                    Profiling.Stop(ProfileBucket.Svd, svdT0);
+                    if (!svdOk) continue;
 
                     // Parity from the determinant: negate row 0 instead of a second SVD (R' = D·R).
                     bool parityFlip = false;
@@ -393,6 +435,30 @@ internal ref struct PatternSearch
             }
         }
         return false;
+    }
+
+    /// <summary>The two <c>match_max_error</c> debug messages of <c>pass_at_fov</c> (the floor, then the ceiling).</summary>
+    private static void LogMatchTolerance(ILogger log, SolverDatabase db, SolveConfig config)
+    {
+        float dbErr = db.Props.PatternMaxError;
+        if (config.MatchMaxError is float userErr && userErr < dbErr) Log.MatchMaxErrorBelowDatabase(log, userErr, dbErr);
+        float pMaxErr = config.MatchMaxError is float u ? (u < dbErr ? dbErr : u) : dbErr;
+        uint pBins = db.Props.PatternBins;
+        float errCeiling = RustMath.Max(MaxKeySpanBins / (2.0f * (float)pBins), dbErr);
+        if (pMaxErr > errCeiling) Log.MatchMaxErrorClamped(log, pMaxErr, errCeiling, pBins);
+    }
+
+    /// <summary><c>n_choose_k</c>: C(n, k), saturating (it only feeds a debug message).</summary>
+    internal static ulong NChooseK(ulong n, ulong k)
+    {
+        if (k > n) return 0;
+        ulong result = 1;
+        for (ulong i = 0; i < k; i++)
+        {
+            ulong prod = Math.BigMul(result, n - i, out ulong low) == 0 ? low : ulong.MaxValue;
+            result = prod / (i + 1);
+        }
+        return result;
     }
 
     /// <summary>

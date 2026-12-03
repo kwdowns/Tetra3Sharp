@@ -22,6 +22,35 @@ public static class Astrometry
     }
 
     /// <summary>
+    /// <see cref="EarthBarycentricVelocity(double)"/> at a calendar time, converted to days since
+    /// J2000.0 as the tetra3rs Python binding converts a <c>datetime</c>: the Julian Date from the
+    /// date and time fields (Meeus, <i>Astronomical Algorithms</i>, ch. 7, Gregorian) minus 2451545.0.
+    /// The fields are used as given, with no time-zone conversion, and are taken as UTC (the ~69 s
+    /// UTC–TT offset is negligible here); sub-microsecond ticks are dropped, as a Python
+    /// <c>datetime</c> has none.
+    /// </summary>
+    public static Vector3D EarthBarycentricVelocity(DateTime utc) => EarthBarycentricVelocity(DaysSinceJ2000(utc));
+
+    /// <summary>The binding's <c>datetime_to_jd(...) - 2_451_545.0</c>.</summary>
+    internal static double DaysSinceJ2000(DateTime t)
+    {
+        int year = t.Year;
+        int month = t.Month;
+        int y = month <= 2 ? year - 1 : year;
+        int m = month <= 2 ? month + 12 : month;
+        int a = y / 100;
+        int b = 2 - a + (a / 4); // Gregorian correction
+        double jdDay = Math.Floor(365.25 * (double)(y + 4716))
+            + Math.Floor(30.6001 * (double)(m + 1))
+            + (double)t.Day
+            + (double)b
+            - 1524.5;
+        int microsecond = (int)(t.Ticks % TimeSpan.TicksPerSecond / 10);
+        double frac = ((double)t.Hour + ((double)t.Minute / 60.0) + (((double)t.Second + ((double)microsecond * 1e-6)) / 3600.0)) / 24.0;
+        return (jdDay + frac) - 2_451_545.0;
+    }
+
+    /// <summary>
     /// Forward gnomonic projection of (<paramref name="ra"/>, <paramref name="dec"/>) onto the tangent
     /// plane at (<paramref name="crvalRa"/>, <paramref name="crvalDec"/>). False when the point is on
     /// or behind the tangent plane.

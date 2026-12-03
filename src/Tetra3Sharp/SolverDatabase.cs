@@ -2,6 +2,7 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/mod.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
 using System.Buffers.Binary;
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.Format;
 using Tetra3Sharp.Numerics;
@@ -33,9 +34,9 @@ namespace Tetra3Sharp;
 /// <list type="bullet">
 /// <item>The fields are settable, like Rust's <c>pub</c> fields, and the constructor checks nothing
 /// (serde's derived <c>Deserialize</c> doesn't either); <see cref="Validate"/> is the check.</item>
-/// <item>Logging (<c>info!</c>/<c>warn!</c>) is not ported, including the deprecation warning Rust
-/// logs when it loads a format-1 file (tetra3 0.13 and earlier, or the headerless pre-0.13 payload).
-/// Such files load as in Rust; <see cref="ToBytes"/> and <see cref="SaveToFile"/> write format 2.</item>
+/// <item>Logging goes to <see cref="Tetra3Logging.Logger"/> (none by default), including the deprecation
+/// warning Rust logs when it loads a format-1 file (tetra3 0.13 and earlier, or the headerless pre-0.13
+/// payload). Such files load as in Rust; <see cref="ToBytes"/> and <see cref="SaveToFile"/> write format 2.</item>
 /// <item>The Hipparcos generator (Rust feature <c>hipparcos</c>) is always available
 /// (<see cref="GenerateFromHipparcos"/>).</item>
 /// </list>
@@ -153,7 +154,9 @@ public sealed partial class SolverDatabase : IDisposable
     public static SolverDatabase GenerateFromGaia(string catalogPath, GenerateDatabaseConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
+        if (Log.For(LogLevel.Information) is { } log) Log.LoadingGaia(log, catalogPath);
         GaiaStar[] gaiaStars = GaiaCatalog.LoadGaiaBinary(catalogPath);
+        if (Log.For(LogLevel.Information) is { } loadedLog) Log.LoadedGaia(loadedLog, gaiaStars.Length);
         var stars = new CatalogStar[gaiaStars.Length];
         for (int i = 0; i < gaiaStars.Length; i++)
         {
@@ -193,8 +196,11 @@ public sealed partial class SolverDatabase : IDisposable
         float minFov = config.MinFovDeg is float minDeg ? RustMath.ToRadians(minDeg) : maxFov;
 
         uint patternBins = RustMath.ToU32Sat(RustMath.RoundHalfAway(0.25f / config.PatternMaxError));
+        ILogger? log = Log.For(LogLevel.Information);
+        if (log is not null) Log.PatternBins(log, patternBins, config.PatternMaxError);
 
         double? epochPmYear = config.EpochProperMotionYear;
+        if (log is not null) Log.ProperMotionEpoch(log, Log.RustDebug(epochPmYear));
 
         // Sort by brightness (ascending magnitude = brightest first); stable, NaN compares Equal.
         StableSort.Sort(stars.AsSpan(), default(StarByMag));
@@ -209,6 +215,7 @@ public sealed partial class SolverDatabase : IDisposable
         {
             if (stars[i].Mag <= starMaxMagnitude) stars[kept++] = stars[i];
         }
+        if (log is not null) Log.KeptStars(log, kept, stars.Length, starMaxMagnitude);
         Array.Resize(ref stars, kept);
 
         int numStars = stars.Length;
@@ -224,6 +231,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         // Build spatial catalog (stars are already brightness-sorted)
         var starCatalog = new StarCatalog(config.CatalogNside, stars);
+        if (log is not null) Log.BuiltStarCatalog(log, config.CatalogNside);
 
         // ── Determine FOV scales for pattern generation ──
         float fovRatio = maxFov / minFov;
@@ -253,6 +261,13 @@ public sealed partial class SolverDatabase : IDisposable
             }
         }
 
+        if (log is not null)
+        {
+            float[] fovsDeg = new float[patternFovs.Length];
+            for (int i = 0; i < fovsDeg.Length; i++) fovsDeg[i] = RustMath.ToDegrees(patternFovs[i]);
+            Log.GeneratingPatterns(log, patternFovs.Length, Log.RustDebug(fovsDeg));
+        }
+
         // ── Generate patterns across all FOV scales ──
         // A pattern is its four ascending star indices, packed most significant first so the numeric
         // order of the key is the lexicographic order of the [u32; 4].
@@ -271,6 +286,7 @@ public sealed partial class SolverDatabase : IDisposable
             float patternStarsSeparation = fovDivisions <= 1
                 ? SeparationForDensity(minFov, config.VerificationStarsPerFov)
                 : SeparationForDensity(patternFov, config.VerificationStarsPerFov);
+            if (log is not null) Log.ClusterBusterSeparation(log, RustMath.ToDegrees(patternFov), RustMath.ToDegrees(patternStarsSeparation));
 
             // ── Cluster buster: select well-separated pattern stars ──
             bool[] keepForPatterns = new bool[numStars];
@@ -289,6 +305,8 @@ public sealed partial class SolverDatabase : IDisposable
                 }
                 if (!occupied) keepForPatterns[starInd] = true;
             }
+            if (log is not null) Log.PatternStarsAtFov(log, keepForPatterns.Count(k => k));
+            long totalAdded = 0;
 
             // ── Distribute lattice fields and generate patterns ──
             float fovAngle = patternFov / 2.0f;
@@ -324,11 +342,16 @@ public sealed partial class SolverDatabase : IDisposable
                 {
                     for (int k = 0; k < Pattern.PatternSize; k++) pat[k] = (uint)combo[k];
                     StableSort.InsertionSort(pat, default(UIntAscending)); // canonical ordering for dedup
-                    patternSet.Add(PackPattern(pat));
+                    if (patternSet.Add(PackPattern(pat)))
+                    {
+                        totalAdded++;
+                        if (log is not null && patternSet.Count % 100_000 == 0) Log.GeneratedSoFar(log, patternSet.Count);
+                    }
                     patternsThisField++;
                     if (patternsThisField >= config.PatternsPerLatticeField) break;
                 }
             }
+            if (log is not null) Log.AddedPatterns(log, totalAdded, patternSet.Count);
         }
 
         // Sort so the table layout is a pure function of the input: HashSet iteration order varies,
@@ -338,6 +361,7 @@ public sealed partial class SolverDatabase : IDisposable
         patternSet.CopyTo(patternList);
         patternSet.Clear();
         Array.Sort(patternList);
+        if (log is not null) Log.TotalPatterns(log, patternList.Length);
 
         // ── Build hash table ──
         // Use quadratic probing. Table size = next_prime(2 * num_patterns).
@@ -347,6 +371,7 @@ public sealed partial class SolverDatabase : IDisposable
             throw Tetra3Exception.InvalidInput($"pattern table of {catalogLength64} slots does not fit in memory");
         }
         int catalogLength = (int)catalogLength64;
+        if (log is not null) Log.HashTableSize(log, catalogLength64, (double)patternList.Length / (double)catalogLength64);
 
         var items = new (ulong HashIndex, PatternEntry Entry)[patternList.Length];
         Span<Vec3f> vectors = stackalloc Vec3f[Pattern.PatternSize];
@@ -374,6 +399,13 @@ public sealed partial class SolverDatabase : IDisposable
             items[p] = (hidx, new PatternEntry(pat, largestAngle, (ushort)(pkeyHash & 0xFFFF)));
         }
         PatternCatalog patternCatalog = PatternCatalog.Build(catalogLength, items);
+        if (log is not null)
+        {
+            Log.GenerationComplete(log);
+            // size_of::<Star>(): i64 id + three f32, padded to 8-byte alignment.
+            Log.StarTable(log, numStars, (long)numStars * 24);
+            Log.PatternCatalogSize(log, catalogLength, patternCatalog.HeapBytes);
+        }
 
         var props = new DatabaseProperties
         {
@@ -477,6 +509,7 @@ public sealed partial class SolverDatabase : IDisposable
         {
             throw Tetra3Exception.FromFileError(e);
         }
+        if (Log.For(LogLevel.Information) is { } log) Log.SavedDatabase(log, path, bytes.Length);
     }
 
     /// <summary>
@@ -497,7 +530,9 @@ public sealed partial class SolverDatabase : IDisposable
         {
             throw Tetra3Exception.FromFileError(e);
         }
-        return FromArray(bytes);
+        SolverDatabase db = FromArray(bytes);
+        if (Log.For(LogLevel.Information) is { } log) Log.LoadedDatabase(log, db.StarCatalog.Count, db.Props.NumPatterns);
+        return db;
     }
 
     /// <summary>
@@ -608,6 +643,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         SolverDatabase db = DecodePayload(bytes[payloadStart..], version, owner, payloadStart);
         db.Validate();
+        if (version == 1 && Log.For(LogLevel.Warning) is { } log) Log.FormatOneLoaded(log);
         return db;
     }
 

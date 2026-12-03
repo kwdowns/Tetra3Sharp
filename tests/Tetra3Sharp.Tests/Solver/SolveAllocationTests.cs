@@ -18,6 +18,7 @@ namespace Tetra3Sharp.Tests.Solver;
 /// progress would show.
 /// </summary>
 [Trait("Category", "Slow")]
+[Collection(GlobalStateTests.Name)]
 public sealed class SolveAllocationTests
 {
     private const int IdleRounds = 3;

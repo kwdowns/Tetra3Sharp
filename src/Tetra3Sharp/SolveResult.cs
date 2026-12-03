@@ -11,7 +11,7 @@ namespace Tetra3Sharp;
 /// a <see cref="Solution"/> on success, otherwise the failure <see cref="Status"/>, with the elapsed time
 /// either way.
 /// </summary>
-public readonly struct SolveResult : IEquatable<SolveResult>
+public readonly partial struct SolveResult : IEquatable<SolveResult>
 {
     internal SolveResult(Solution? solution, SolveStatus status, float solveTimeMs)
     {

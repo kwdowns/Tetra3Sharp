@@ -1,5 +1,6 @@
 // Ported to C# from tetra3 0.14.0 (src/solver/track.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
+using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
@@ -61,6 +62,7 @@ internal static class Track
         float coneRadius = (fovDiagonal / 2.0f) + config.HintUncertaintyRad + (2.0f * pixelScale);
         db.StarCatalog.QueryIndicesFromUvecCached(boresightIcrs, coneRadius, db.StarVectors, ts.Nearby);
         ReadOnlySpan<int> nearby = ts.Nearby.AsSpan();
+        if (Log.For(LogLevel.Debug) is { } log) Log.TrackingHintCone(log, RustMath.ToDegrees(coneRadius), nearby.Length);
         if (nearby.Length < MinHintMatches) return false;
 
         // ── Sort centroids by brightness (as lost-in-space) and trim to the verification budget ──
@@ -96,6 +98,10 @@ internal static class Track
         ScratchList<MatchPair> initial = ts.InitialMatches;
         Verify.FindCentroidMatches(
             centroidVectors[..Math.Min(matchCentroidCount, centroidVectors.Length)], projected.Span, hintMatchRadius, s.Verify, initial);
+        if (Log.For(LogLevel.Debug) is { } nnLog)
+        {
+            Log.TrackingInitialMatch(nnLog, initial.Count, RustMath.ToDegrees(hintMatchRadius) * 3600.0f);
+        }
         if (initial.Count < MinHintMatches) return false;
 
         // ── Wahba SVD on the initial correspondences ── a failed SVD or det ≤ 0 (parity mismatch) fails.
@@ -116,7 +122,12 @@ internal static class Track
             starVectors, [], sigmaPx, VerifyStage.Coarse, s.Verify, s.CoarseMatches);
 
         // Single candidate: no multiple-comparison correction.
-        if (probMismatch >= config.MatchThreshold) return false;
+        if (probMismatch >= config.MatchThreshold)
+        {
+            if (Log.For(LogLevel.Debug) is { } rejectLog) Log.TrackingRejected(rejectLog, s.CoarseMatches.Count, probMismatch);
+            return false;
+        }
+        if (Log.For(LogLevel.Debug) is { } verifiedLog) Log.TrackingVerified(verifiedLog, s.CoarseMatches.Count, probMismatch);
 
         // ── WCS refinement + finalisation (as lost-in-space; the f32 1/f widened to f64) ──
         return Solve.RefineAndFinalize(
