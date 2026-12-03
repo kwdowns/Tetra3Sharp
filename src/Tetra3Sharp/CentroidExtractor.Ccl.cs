@@ -72,43 +72,29 @@ public sealed partial class CentroidExtractor
         {
             int bs = (int)Math.Min(blockSize, int.MaxValue);
             // Stride bs/16 (vs the fast path's bs/8); the build-time σ is ignored.
-            _bg.Build(grayInput, w, h, bs, Math.Max(bs / 16, 1));
+            _bg.Build(grayInput, w, h, bs, Math.Max(bs / 16, 1), _workers);
 
             // The residual subsample and its estimator run in the work buffer, which the fused
             // residual pass then overwrites (the subsample has at most w·h values).
-            int nRes = SubsampleResiduals(grayInput, w, h, _bg, work);
+            int nRes = IsParallel
+                ? SubsampleResidualsParallel(grayInput, w, h, _bg, _work)
+                : SubsampleResiduals(grayInput, w, h, _bg, work);
             (bgMean, bgSigma) = EstimateBackgroundFinite(work[..nRes], config);
 
             // Fused residual pass: the bilinear surface goes into the output row, then the
             // residuals replace it in place. Non-finite pixels are background (residual 0).
-            int nx = _bg.Nx;
-            BackgroundGrid.EnsureSize(ref _rowBlend, nx);
-            Span<float> rowBlend = _rowBlend.AsSpan(0, nx);
-            for (int y = 0; y < h; y++)
+            if (IsParallel)
             {
-                Span<float> ur = work.Slice(y * w, w);
-                _bg.BlendRow(_bg.RowParams(y), rowBlend);
-                _bg.BlendColumns(rowBlend, ur);
-                ReadOnlySpan<float> src = grayInput.Slice(y * w, w);
-                if (UseSimd)
+                ResidualPassParallel(grayInput, w, h, filterSigma.HasValue, _work);
+            }
+            else
+            {
+                int nx = _bg.Nx;
+                BackgroundGrid.EnsureSize(ref _rowBlend, nx);
+                Span<float> rowBlend = _rowBlend.AsSpan(0, nx);
+                for (int y = 0; y < h; y++)
                 {
-                    ResidualRowSimd(src, ur, clampAtZero: !filterSigma.HasValue);
-                }
-                else if (filterSigma.HasValue)
-                {
-                    for (int c = 0; c < w; c++)
-                    {
-                        float p = src[c];
-                        ur[c] = float.IsFinite(p) ? p - ur[c] : 0.0f;
-                    }
-                }
-                else
-                {
-                    for (int c = 0; c < w; c++)
-                    {
-                        float p = src[c];
-                        ur[c] = float.IsFinite(p) ? RustMath.Max(p - ur[c], 0.0f) : 0.0f;
-                    }
+                    ResidualRow(grayInput.Slice(y * w, w), work.Slice(y * w, w), rowBlend, y, filterSigma.HasValue);
                 }
             }
             gray = work;
@@ -142,7 +128,7 @@ public sealed partial class CentroidExtractor
         if (filterSigma is float sigma)
         {
             Span<float> filtered = _filtered.AsSpan(0, n);
-            _blur.Blur(gray, w, h, sigma, filtered);
+            _blur.Blur(gray, w, h, sigma, filtered, _workers);
             float suppression = GaussianNoiseSuppression(sigma);
             maskThreshold = bgMean + (config.SigmaThreshold * bgSigma * suppression);
             threshSrc = filtered;
@@ -156,30 +142,45 @@ public sealed partial class CentroidExtractor
         // ── Step 4: threshold into a bit mask, sweep into runs and regions ──
         int wordsPerRow = (w + 63) / 64;
         Span<ulong> mask = _mask.AsSpan(0, wordsPerRow * h);
-        for (int r = 0; r < h; r++)
+        if (IsParallel)
         {
-            if (UseSimd)
-            {
-                Runs.PackAboveRowSimd(threshSrc.Slice(r * w, w), maskThreshold, mask.Slice(r * wordsPerRow, wordsPerRow));
-            }
-            else
-            {
-                Runs.PackAboveRow(threshSrc.Slice(r * w, w), maskThreshold, mask.Slice(r * wordsPerRow, wordsPerRow));
-            }
+            PackAboveParallel(threshSrc, w, h, wordsPerRow, maskThreshold);
+            SweepParallel(w, h, wordsPerRow);
         }
-        Runs.SweepRunsMask(w, h, wordsPerRow, mask, _regions);
+        else
+        {
+            for (int r = 0; r < h; r++)
+            {
+                if (UseSimd)
+                {
+                    Runs.PackAboveRowSimd(threshSrc.Slice(r * w, w), maskThreshold, mask.Slice(r * wordsPerRow, wordsPerRow));
+                }
+                else
+                {
+                    Runs.PackAboveRow(threshSrc.Slice(r * w, w), maskThreshold, mask.Slice(r * wordsPerRow, wordsPerRow));
+                }
+            }
+            Runs.SweepRunsMask(w, h, wordsPerRow, mask, _regions);
+        }
 
         // ── Step 5: compute centroids ── (origin at the geometric image centre)
         float cx = (float)(width - 1) / 2.0f;
         float cy = (float)(height - 1) / 2.0f;
         _regions.GroupByRegion();
-        var ctx = new BlobContext(gray, clamp, grayInput, mask, wordsPerRow, w, h, cx, cy, config);
         int nCentroids = 0;
-        for (int k = 0; k < _regions.NRegions; k++)
+        if (IsParallel)
         {
-            if (RegionCentroid(in ctx, k, out Centroid c))
+            nCentroids = RegionsParallel(gray, clamp, grayInput, wordsPerRow, w, h, cx, cy, config);
+        }
+        else
+        {
+            var ctx = new BlobContext(gray, clamp, grayInput, mask, wordsPerRow, w, h, cx, cy, config);
+            for (int k = 0; k < _regions.NRegions; k++)
             {
-                AppendCentroid(ref nCentroids, c);
+                if (RegionCentroid(in ctx, k, _blob, out Centroid c))
+                {
+                    AppendCentroid(ref nCentroids, c);
+                }
             }
         }
         int numBlobsRaw = _regions.NRegions;
@@ -187,6 +188,38 @@ public sealed partial class CentroidExtractor
         int count = SortAndTruncateByMass(nCentroids, config.MaxCentroids);
         stats = new CentroidExtractionStats(width, height, bgMean, bgSigma, maskThreshold, numBlobsRaw, count);
         return CentroidExtractionStatus.Ok;
+    }
+
+    /// <summary>
+    /// The fused residual pass for image row <paramref name="y"/>: the bilinear surface goes into
+    /// <paramref name="ur"/>, then the residuals replace it in place (<paramref name="filtered"/>:
+    /// unclamped, for the matched filter; otherwise clamped at 0). Non-finite pixels give 0.
+    /// </summary>
+    private void ResidualRow(ReadOnlySpan<float> src, Span<float> ur, Span<float> rowBlend, int y, bool filtered)
+    {
+        int w = src.Length;
+        _bg.BlendRow(_bg.RowParams(y), rowBlend);
+        _bg.BlendColumns(rowBlend, ur);
+        if (UseSimd)
+        {
+            ResidualRowSimd(src, ur, clampAtZero: !filtered);
+        }
+        else if (filtered)
+        {
+            for (int c = 0; c < w; c++)
+            {
+                float p = src[c];
+                ur[c] = float.IsFinite(p) ? p - ur[c] : 0.0f;
+            }
+        }
+        else
+        {
+            for (int c = 0; c < w; c++)
+            {
+                float p = src[c];
+                ur[c] = float.IsFinite(p) ? RustMath.Max(p - ur[c], 0.0f) : 0.0f;
+            }
+        }
     }
 
     /// <summary>
@@ -409,7 +442,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>The centroid of region <paramref name="k"/>, or false when a filter rejects it.</summary>
-    private bool RegionCentroid(in BlobContext ctx, int k, out Centroid centroid)
+    private bool RegionCentroid(in BlobContext ctx, int k, BlobScratch s, out Centroid centroid)
     {
         centroid = default;
         CentroidExtractionConfig config = ctx.Config;
@@ -435,9 +468,9 @@ public sealed partial class CentroidExtractor
         int c0 = Math.Max(minCol - AnnulusMargin, 0);
         int c1 = Math.Min(maxCol + AnnulusMargin + 1, w);
         int window = (r1 - r0) * (c1 - c0);
-        BackgroundGrid.EnsureSize(ref _annulus, window);
-        int nAnnulus = GatherUnlit(gray, ctx.Mask, ctx.WordsPerRow, w, r0, r1, c0, c1, _annulus);
-        Span<float> annulusVals = _annulus.AsSpan(0, nAnnulus);
+        BackgroundGrid.EnsureSize(ref s.Annulus, window);
+        int nAnnulus = GatherUnlit(gray, ctx.Mask, ctx.WordsPerRow, w, r0, r1, c0, c1, s.Annulus);
+        Span<float> annulusVals = s.Annulus.AsSpan(0, nAnnulus);
         if (clamp)
         {
             for (int i = 0; i < annulusVals.Length; i++) annulusVals[i] = RustMath.Max(annulusVals[i], 0.0f);
@@ -527,17 +560,17 @@ public sealed partial class CentroidExtractor
                     }
                     if (isMax)
                     {
-                        if (nMax == _maxima.Length)
+                        if (nMax == s.Maxima.Length)
                         {
-                            Array.Resize(ref _maxima, _maxima.Length * 2);
+                            Array.Resize(ref s.Maxima, s.Maxima.Length * 2);
                         }
-                        _maxima[nMax++] = new Maximum(v, c, r);
+                        s.Maxima[nMax++] = new Maximum(v, c, r);
                     }
                 }
             }
-            BackgroundGrid.EnsureSize(ref _maximaScratch, nMax);
-            Span<Maximum> maxima = _maxima.AsSpan(0, nMax);
-            StableSort.Sort(maxima, _maximaScratch, default(MaximumDesc));
+            BackgroundGrid.EnsureSize(ref s.MaximaScratch, nMax);
+            Span<Maximum> maxima = s.Maxima.AsSpan(0, nMax);
+            StableSort.Sort(maxima, s.MaximaScratch, default(MaximumDesc));
             int nKept = 0;
             for (int m = 0; m < maxima.Length; m++)
             {
@@ -546,8 +579,8 @@ public sealed partial class CentroidExtractor
                 bool distinct = true;
                 for (int q = 0; q < nKept; q++)
                 {
-                    double dx = (double)c - _kept[q].C;
-                    double dy = (double)r - _kept[q].R;
+                    double dx = (double)c - s.Kept[q].C;
+                    double dy = (double)r - s.Kept[q].R;
                     if (!((dx * dx) + (dy * dy) > 4.0))
                     {
                         distinct = false;
@@ -556,7 +589,7 @@ public sealed partial class CentroidExtractor
                 }
                 if (distinct)
                 {
-                    _kept[nKept++] = (c, r);
+                    s.Kept[nKept++] = (c, r);
                     if (nKept > 1) return false;
                 }
             }

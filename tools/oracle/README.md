@@ -30,6 +30,7 @@ uv run --no-project --with tetra3rs==0.14.1 \
 | `owner_frames.py` | `owner_frames.json` | The owner's real sky frames: JPEG to `convert('L')` PNGs in `data/frames/owner`, `local64` extraction (30 brightest kept + counts) and arm-A solves on band-g8.0 (g8.5/g9.0 status as info) |
 | `legacy_db.py` | `legacy_db.json` + `legacy_db_0.12.0.t3db`, `legacy_db_0.13.0.t3db` | Format-1 databases written by tetra3rs 0.12.0 (headerless) and 0.13.0 (`T3DB` v1 header), and the sha256 of each after 0.14.1 loads and re-saves it (format 2) |
 | `binding_misc.py` | `binding_misc.json` | The binding's conveniences on `band-g8.0.t3db`: `get_star_by_id`, the FOV / image-size checks, `attitude_hint` quaternion and matrix acceptance, `earth_barycentric_velocity(datetime)`, `pixel_to_world` / `world_to_pixel` array forms on a solved frame, degree conversions through tracking's locked focal length, and tetra3's log text (generate / save / load / solve) |
+| `extract_dtypes.py` | `extract_dtypes.json` | Three synthetic integer frames (rebuilt in C# from their parameters) as u8/u16/i16/f32/f64 and RGB/RGBA u8/u16/f32; `local64`, `global_unf` and `fast` arms, bit for bit |
 
 ## extract_sizes.py
 
@@ -140,3 +141,16 @@ uv run --no-project --with tetra3rs==0.14.1 \
   {8.9, 8.85, 8.95, 8.900001, 8.9000001} x `hint_uncertainty_deg` in {0.25, 1, 2}. Tracking locks the
   pixel scale to the camera model's f32 `1/f`, so `focal_length_px` pins the degree conversion bits.
 - f64 values (and the NaN of `world_to_pixel`) are stored as `f64_bits` strings.
+
+## extract_dtypes.py
+
+`extract_dtypes.py [--out extract_dtypes.json] [--force]`
+
+- No input files: each frame is an integer field from xorshift32 noise and integer star profiles
+  (the parameters are in the golden; `tests/.../Fixtures/DtypeFrame.cs` rebuilds them and checks
+  every array's sha256 first).
+- The binding takes 2-D greyscale arrays only (u8, u16, i16, f32, f64, converted with `as f32`). The
+  RGB/RGBA arms are converted to grey in numpy with tetra3's `to_grayscale_f32_into` rules (u8 via the
+  `image` 0.25.0-0.25.6 `rgb_to_luma` integer formula; 0.25.7+ converts through a colour-managed
+  f32 path that can differ by one grey level, u16/f32 via the f32 Rec. 709 sum) and that grey is run
+  through the binding; the golden stores the grey's sha256 so the C# conversion is checked separately.

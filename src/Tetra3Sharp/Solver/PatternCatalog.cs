@@ -38,7 +38,7 @@ namespace Tetra3Sharp.Solver;
 /// the nullable <see cref="Get"/>). Panics become exceptions with the same messages.
 /// </para>
 /// </remarks>
-internal sealed class PatternCatalog : IEquatable<PatternCatalog>
+internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
 {
     /// <summary>Bytes per occupied entry in the packed section.</summary>
     public const int PackedEntryBytes = 22;

@@ -43,7 +43,7 @@ public sealed partial class CentroidExtractor
         // ── Pre-pass: coarse background grid + global noise σ (subsampled) ──
         int block = (int)Math.Min(config.BgGrid, int.MaxValue);
         BackgroundGrid bg = _bg;
-        float sigma = bg.Build(pixels, w, h, block, Math.Max(block / 8, 1));
+        float sigma = bg.Build(pixels, w, h, block, Math.Max(block / 8, 1), _workers);
         int nx = bg.Nx;
         float k = config.SigmaThreshold;
         float kSigma = k * sigma;
@@ -51,25 +51,33 @@ public sealed partial class CentroidExtractor
         // ── Threshold pass: packed detection bit mask ──
         int wordsPerRow = (w + 63) / 64;
         Span<ulong> mask = _mask.AsSpan(0, wordsPerRow * h);
-        BackgroundGrid.EnsureSize(ref _rowBlend, nx);
-        Span<float> gridRow = _rowBlend.AsSpan(0, nx);
-        Span<float> thr = _thr.AsSpan(0, w);
-        for (int r = 0; r < h; r++)
+        if (IsParallel)
         {
-            bg.BlendRow(bg.RowParams(r), gridRow);
-            bg.ThresholdRow(gridRow, kSigma, thr);
-            if (UseSimd)
-            {
-                Runs.PackLitRowSimd(pixels.Slice(r * w, w), thr, mask.Slice(r * wordsPerRow, wordsPerRow));
-            }
-            else
-            {
-                Runs.PackLitRow(pixels.Slice(r * w, w), thr, mask.Slice(r * wordsPerRow, wordsPerRow));
-            }
+            PackLitParallel(pixels, w, h, wordsPerRow, kSigma);
+            SweepParallel(w, h, wordsPerRow);
         }
+        else
+        {
+            BackgroundGrid.EnsureSize(ref _rowBlend, nx);
+            Span<float> gridRow = _rowBlend.AsSpan(0, nx);
+            Span<float> thr = _thr.AsSpan(0, w);
+            for (int r = 0; r < h; r++)
+            {
+                bg.BlendRow(bg.RowParams(r), gridRow);
+                bg.ThresholdRow(gridRow, kSigma, thr);
+                if (UseSimd)
+                {
+                    Runs.PackLitRowSimd(pixels.Slice(r * w, w), thr, mask.Slice(r * wordsPerRow, wordsPerRow));
+                }
+                else
+                {
+                    Runs.PackLitRow(pixels.Slice(r * w, w), thr, mask.Slice(r * wordsPerRow, wordsPerRow));
+                }
+            }
 
-        // ── Run-length sweep over the mask via the shared core ──
-        Runs.SweepRunsMask(w, h, wordsPerRow, mask, _regions);
+            // ── Run-length sweep over the mask via the shared core ──
+            Runs.SweepRunsMask(w, h, wordsPerRow, mask, _regions);
+        }
         _regions.GroupByRegion();
 
         // ── Emit one centroid per region ── (origin at the geometric image centre)
