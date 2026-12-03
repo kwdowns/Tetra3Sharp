@@ -13,8 +13,10 @@ golden. Each frame's integer field V (0..50000) becomes:
   f32  : float32(V) / float32(3)
   f64  : float64(V) / 3.0 + (x % 7) * 2^-40 (not representable in f32)
   rgb8 / rgba8   : integer channels around u8, grey by the image crate's
-                   to_luma8 rule of image 0.25.0-0.25.6:
-                   (2126 r + 7152 g + 722 b) // 10000
+                   to_luma8 of image 0.25.10 (tetra3 0.14.0's lockfile):
+                   channels * (1/255) in f32, luma = ((0 + r*kr) + g*kg) + b*kb
+                   in f32 (x86-64: no FMA) with moxcms's BT.709/D65 weights,
+                   then (luma * 255).round() half away from zero
   rgb16 / rgba16 : u16 channels, grey 0.2126 r + 0.7152 g + 0.0722 b in f32
   rgb32f / rgba32f : f32 channels, the same f32 formula
 
@@ -149,16 +151,56 @@ def arrays(V):
     for k in COLOUR:
         a = out[k]
         if a.dtype == np.uint8:
-            # image 0.25.0-0.25.6 rgb_to_luma for u8: u32 arithmetic, truncating division.
-            c = a.astype(np.uint32)
-            l = (2126 * c[..., 0] + 7152 * c[..., 1] + 722 * c[..., 2]) // 10000
-            grey[k] = l.astype(np.float32)
+            grey[k] = luma8(a).astype(np.float32)
         else:
             # tetra3 to_grayscale_f32_into for Rgb16/Rgba16/Rgb32F/Rgba32F: f32, left to right.
             c = a.astype(np.float32)
             grey[k] = ((np.float32(0.2126) * c[..., 0] + np.float32(0.7152) * c[..., 1])
                        + np.float32(0.0722) * c[..., 2]).astype(np.float32)
     return out, grey
+
+
+def luminance_coefficients():
+    """moxcms 0.8.1 ColorPrimaries::BT_709.transform_to_xyz(D65).v[1] (image 0.25.10
+    CicpRgb::derived_luminance), step for step in f32 / f64."""
+    f = np.float32
+    one = f(1.0)
+    rx, ry = f(0.64), f(0.33)
+    gx, gy = f(0.30), f(0.60)
+    bx, by = f(0.15), f(0.06)
+    rz, gz, bz = one - rx - ry, one - gx - gy, one - bx - by
+    wx, wy = float(f(0.31272)), float(f(0.32903))  # f32 widened to f64 (to_xyyb)
+    rec = 1.0 / wy * 1.0
+    w = [f(wx * rec), f(1.0), f((1.0 - wx - wy) * rec)]
+    a, b, c, d, e, g_, h, i = rx, gx, bx, ry, gy, rz, gz, bz
+    ff = by
+    j = a * e * i + b * ff * g_ + c * d * h - c * e * g_ - b * d * i - a * ff * h
+    det = one / j
+    inv = [[(e * i - ff * h) * det, (c * h - b * i) * det, (b * ff - c * e) * det],
+           [(ff * g_ - d * i) * det, (a * i - c * g_) * det, (c * d - a * ff) * det],
+           [(d * h - e * g_) * det, (b * g_ - a * h) * det, (a * e - b * d) * det]]
+    sx = inv[0][1] * w[1] + inv[0][2] * w[2] + inv[0][0] * w[0]
+    sy = inv[1][0] * w[0] + inv[1][1] * w[1] + inv[1][2] * w[2]
+    sz = inv[2][0] * w[0] + inv[2][1] * w[1] + inv[2][2] * w[2]
+    out = (d * sx, e * sy, ff * sz)
+    assert all(isinstance(v, np.float32) for v in out)
+    return out
+
+
+KR, KG, KB = luminance_coefficients()
+
+
+def luma8(a):
+    """image 0.25.10 to_luma8 for Rgb8 / Rgba8 (alpha dropped), x86-64 (no FMA)."""
+    rec = np.float32(1.0) / np.float32(255.0)
+    c = a[..., :3].astype(np.float32) * rec
+    luma = np.float32(0.0) + c[..., 0] * KR
+    luma = luma + c[..., 1] * KG
+    luma = luma + c[..., 2] * KB
+    v = (luma * np.float32(255.0)).astype(np.float32)
+    fl = np.floor(v)
+    r = fl + (v - fl >= np.float32(0.5)).astype(np.float32)  # round half away from zero (v >= 0)
+    return np.clip(r, 0, 255).astype(np.uint8)
 
 
 def sha(a):
@@ -197,6 +239,8 @@ def main():
     C.check_machine()
     # The f32 literals of the colour formula, as Rust parses them.
     consts = {k: C.f32_bits(float(np.float32(k))) for k in ("0.2126", "0.7152", "0.0722")}
+    luma8_coefficients = [C.f32_bits(float(v)) for v in (KR, KG, KB)]
+    print("luma8 coefficients", [float(v) for v in (KR, KG, KB)], luma8_coefficients)
     frames = []
     for fr in FRAMES:
         V = field(fr)
@@ -215,7 +259,7 @@ def main():
             entry["arms"][arm] = res
             print(f"{fr['name']:10s} {arm:10s} " + " ".join(f"{k}={res[k]['n']}" for k in GREY + COLOUR))
         frames.append(entry)
-    golden = dict(provenance=C.provenance({}), vmax=VMAX, colour_constants=consts,
+    golden = dict(provenance=C.provenance({}), vmax=VMAX, colour_constants=consts, luma8_coefficients=luma8_coefficients, image_crate="0.25.10",
                   arms={k: dict(function=fn, kwargs=kw) for k, (fn, kw) in ARMS.items()},
                   frames=frames)
     C.write_golden(a.out, golden, force=a.force)

@@ -25,6 +25,11 @@ public sealed class ImageTypeOracleTests
         Assert.Equal(OracleData.F32Bits(c.GetProperty("0.2126").GetString()!), BitConverter.SingleToUInt32Bits(0.2126f));
         Assert.Equal(OracleData.F32Bits(c.GetProperty("0.7152").GetString()!), BitConverter.SingleToUInt32Bits(0.7152f));
         Assert.Equal(OracleData.F32Bits(c.GetProperty("0.0722").GetString()!), BitConverter.SingleToUInt32Bits(0.0722f));
+        JsonElement k = doc.RootElement.GetProperty("luma8_coefficients");
+        Assert.Equal(OracleData.F32Bits(k[0].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.ImageLuma8.Kr));
+        Assert.Equal(OracleData.F32Bits(k[1].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.ImageLuma8.Kg));
+        Assert.Equal(OracleData.F32Bits(k[2].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.ImageLuma8.Kb));
+        Assert.Equal("0.25.10", doc.RootElement.GetProperty("image_crate").GetString());
     }
 
     [Theory]
@@ -52,6 +57,8 @@ public sealed class ImageTypeOracleTests
             JsonElement inputs = f.GetProperty("inputs");
             foreach (string kind in Kinds)
             {
+                // The golden's u8 colour grey is the x86-64 (unfused) Rust rule.
+                if (Tetra3Sharp.CentroidExtraction.ImageLuma8.Fused && kind is "rgb8" or "rgba8") continue;
                 JsonElement inp = inputs.GetProperty(kind);
                 Assert.True(inp.GetProperty("sha256").GetString() == InputSha(frame, kind), $"{name}/{kind}: rebuilt pixels differ from the script's");
                 Assert.True(inp.GetProperty("grey_sha256").GetString() == DtypeFrame.Sha256(Grey(frame, kind)), $"{name}/{kind}: grey conversion differs from the script's");
@@ -64,6 +71,7 @@ public sealed class ImageTypeOracleTests
                 JsonElement kw = def.GetProperty("kwargs");
                 foreach (string kind in Kinds)
                 {
+                    if (Tetra3Sharp.CentroidExtraction.ImageLuma8.Fused && kind is "rgb8" or "rgba8") continue;
                     JsonElement golden = arm.Value.GetProperty(kind);
                     var ex = new CentroidExtractor(frame.Width, frame.Height, simd);
                     ExtractionResult a = Run(ex, frame, kind, fast, kw, pad: 0, viaStatic: false);

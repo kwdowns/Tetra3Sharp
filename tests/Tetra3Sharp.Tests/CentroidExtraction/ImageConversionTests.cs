@@ -1,5 +1,6 @@
 // Ported to C# from tetra3 0.14.0 (src/centroid_extraction/mod.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
 
+using Tetra3Sharp.CentroidExtraction;
 using Xunit;
 
 namespace Tetra3Sharp.Tests.CentroidExtraction;
@@ -36,32 +37,75 @@ public sealed class ImageConversionTests
         Assert.True(CentroidOracleTests.BitIdentical(a, b));
     }
 
+    /// <summary>
+    /// Hand-derived from image 0.25.10: channels·(1/255), weights ≈ (0.2126478, 0.7151792, 0.0721730),
+    /// then ×255 rounded half away from zero.
+    /// </summary>
     [Theory]
     [InlineData(0, 0, 0, 0f)]
     [InlineData(255, 255, 255, 255f)]
-    [InlineData(1, 1, 1, 1f)]          // 10000 / 10000
-    [InlineData(0, 1, 0, 0f)]          // 7152 / 10000 truncates
-    [InlineData(0, 2, 0, 1f)]          // 14304 / 10000
-    [InlineData(255, 0, 0, 54f)]       // 542130 / 10000
-    [InlineData(0, 0, 255, 18f)]       // 184110 / 10000
-    [InlineData(100, 150, 200, 142f)]  // (212600 + 1072800 + 144400) / 10000 = 142.98 truncated
-    public void Rgb8_IntegerLumaTruncates(byte r, byte g, byte b, float expected)
+    [InlineData(1, 1, 1, 1f)]
+    [InlineData(0, 1, 0, 1f)]          // 0.715 rounds up (the old integer rule truncated to 0)
+    [InlineData(0, 2, 0, 1f)]          // 1.430
+    [InlineData(1, 0, 0, 0f)]          // 0.213
+    [InlineData(0, 0, 7, 1f)]          // 0.505
+    [InlineData(255, 0, 0, 54f)]       // 54.225
+    [InlineData(0, 0, 255, 18f)]       // 18.404
+    [InlineData(0, 255, 0, 182f)]      // 182.371
+    [InlineData(100, 150, 200, 143f)]  // 21.265 + 107.277 + 14.435 = 142.976 (old rule: 142)
+    public void Rgb8_Image0_25_10Luma(byte r, byte g, byte b, float expected)
     {
         float[] got = new float[2];
         CentroidExtractor.ToGrey([r, g, b, r, g, b], ColorLayout.Rgb, got);
         Assert.Equal(expected, got[0]);
         CentroidExtractor.ToGrey([r, g, b, 7, r, g, b, 200], ColorLayout.Rgba, got);
         Assert.Equal(expected, got[1]);
+        Assert.Equal((byte)expected, ImageLuma8.Luma(r, g, b, fused: false));
+        Assert.Equal((byte)expected, ImageLuma8.Luma(r, g, b, fused: true));
     }
 
     [Fact]
-    public void Rgb8_TruncatesWhereFloatFormulaRounds()
+    public void Rgb8_MoxcmsCoefficients()
     {
-        // 142.98 truncates to 142, unlike the f32 formula of the 16-bit arm.
-        float[] got = new float[1];
-        CentroidExtractor.ToGrey([100, 150, 200], ColorLayout.Rgb, got);
-        Assert.Equal(142f, got[0]);
-        Assert.NotEqual(142f, CentroidExtractor.Luma(100f, 150f, 200f));
+        // The Y row of the BT.709 / D65 RGB-to-XYZ matrix; image's own test bounds them by 1e-4.
+        Assert.Equal(0x3E59C05Bu, BitConverter.SingleToUInt32Bits(ImageLuma8.Kr));
+        Assert.Equal(0x3F3715FCu, BitConverter.SingleToUInt32Bits(ImageLuma8.Kg));
+        Assert.Equal(0x3D93CF75u, BitConverter.SingleToUInt32Bits(ImageLuma8.Kb));
+        Assert.True(Math.Abs(ImageLuma8.Kr - 0.2126) < 1e-4 && Math.Abs(ImageLuma8.Kg - 0.7152) < 1e-4 && Math.Abs(ImageLuma8.Kb - 0.0722) < 1e-4);
+        Assert.Equal(BitConverter.SingleToUInt32Bits(1f / 255f), BitConverter.SingleToUInt32Bits(ImageLuma8.Reciprocal255));
+    }
+
+    [Fact]
+    public void Rgb8_ClampFromF32_RoundsHalfAwayAndSaturates()
+    {
+        Assert.Equal(1, ImageLuma8.ClampFromF32(0.5f / 255f + 1e-9f));
+        Assert.Equal(3, ImageLuma8.ClampFromF32(2.5f / 255f));
+        Assert.Equal(0, ImageLuma8.ClampFromF32(-1f));
+        Assert.Equal(0, ImageLuma8.ClampFromF32(float.NaN));
+        Assert.Equal(255, ImageLuma8.ClampFromF32(2f));
+    }
+
+    [Fact]
+    public void Rgb8_FusedAndSeparateForms_DifferByAtMostOneLevel()
+    {
+        // Rust fuses the multiply-accumulate on aarch64 only; over every colour the two forms stay
+        // within one grey level of each other.
+        int differ = 0;
+        for (int r = 0; r < 256; r += 3)
+        {
+            for (int g = 0; g < 256; g++)
+            {
+                for (int b = 0; b < 256; b++)
+                {
+                    int a = ImageLuma8.Luma((byte)r, (byte)g, (byte)b, fused: false);
+                    int f = ImageLuma8.Luma((byte)r, (byte)g, (byte)b, fused: true);
+                    Assert.True(Math.Abs(a - f) <= 1);
+                    if (a != f) differ++;
+                }
+            }
+        }
+        Assert.Equal(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64, ImageLuma8.Fused);
+        Assert.True(differ < 1000, $"{differ} colours differ");
     }
 
     [Fact]
