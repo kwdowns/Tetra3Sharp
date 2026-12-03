@@ -96,18 +96,34 @@ whole sky. Convert a database to the mapped format with `db.SaveMapped("stars.t3
 | (Rust) `generate_from_hipparcos` | `SolverDatabase.GenerateFromHipparcos(path, config)` |
 | `save_to_file` / `load_from_file` | `SaveToFile` / `LoadFromFile` (same bytes as tetra3rs) |
 | (none) | `SaveMapped` / `OpenMapped`: the memory-mapped T3M format |
-| `db.solve_from_centroids(centroids, fov_estimate_deg=…, …)` | `db.SolveFromCentroids(ReadOnlySpan<Centroid>, SolveConfig)`, or `db.CreateSolver()` for reuse |
+| `db.solve_from_centroids(centroids, fov_estimate_deg=…, …)` | `db.SolveFromCentroids(ReadOnlySpan<Centroid>, SolveConfig)` with `SolveConfig.CreateDeg(fovDeg, w, h)`, or `db.CreateSolver()` for reuse |
+| `attitude_hint=` (quaternion or 3×3 matrix), `hint_uncertainty_deg=` | `SolveConfig.SetAttitudeHint(...)`, `HintUncertaintyDeg` |
 | `SolveResult` / `SolveFailure` | `SolveResult` (`IsSuccess`, `Status`, `RaDeg`, `DecDeg`, `RollDeg`, `FovDeg`, `NumMatches`, `RmseArcsec`, `Probability`, `MatchedCentroids`, `MatchedCatalogIds`, `Quaternion`, `CameraModel`, `PixelToWorld`, `WorldToPixel`, …) |
-| `extract_centroids(image, sigma_threshold=…, …)` | `CentroidExtractor.ExtractCentroids(image, width, height, CentroidExtractionConfig)` |
+| `extract_centroids(image, sigma_threshold=…, …)` | `CentroidExtractor.ExtractCentroids(image, width, height, CentroidExtractionConfig)` for `byte`, `ushort`, `short`, `float` and `double` images, plus a `ColorLayout` overload for RGB/RGBA |
 | `extract_centroids_fast(...)` | `CentroidExtractor.ExtractCentroidsFast(...)` |
 | `num_stars`, `num_patterns`, `max_fov_deg`, `min_fov_deg`, `parameters` | `NumStars`, `NumPatterns`, `MaxFovDeg`, `MinFovDeg`, `Properties` |
 | `get_star`, `get_star_by_id`, `cone_search` | `GetStar`, `GetStarById`, `ConeSearch` |
-| `CameraModel.from_fov`, `pixel_to_tanplane`, `save_to_file`, … | `CameraModel.FromFov`, `PixelToTanplane`, `SaveToFile`, … |
+| `CameraModel.from_fov`, `pixel_to_tanplane`, `save_to_file`, … | `CameraModel.FromFovDeg` (or `FromFov` in radians), `PixelToTanplane`, `SaveToFile`, `LoadFromFile` (same bytes as tetra3rs) |
 | `RadialDistortion`, `PolynomialDistortion`, `calibrate_camera` | `RadialDistortion`, `PolynomialDistortion`, `SolverDatabase.CalibrateCamera` |
-| `earth_barycentric_velocity` | `Astrometry.EarthBarycentricVelocity` |
+| `earth_barycentric_velocity(datetime)` | `Astrometry.EarthBarycentricVelocity(DateTime)` |
+| `pixel_to_world` / `world_to_pixel` (scalars or arrays) | `result.PixelToWorld` / `WorldToPixel` (scalars or spans) |
+| (Rust) `solver::profiling` | `SolverProfiling.Enabled`, `Snapshot()`, `Reset()` |
+| (Rust) `log` output | `Tetra3Logging.Logger` (any `ILogger`; none by default) |
+| pickling | `System.Text.Json` with `Tetra3JsonContext` (serde_json's shapes) |
 
 Angles are radians unless a name says `Deg`; pixel coordinates have their origin at the image centre,
-+X right and +Y down, as in tetra3rs.
++X right and +Y down, as in tetra3rs. `CentroidExtractor.MaxDegreeOfParallelism` and the
+`maxDegreeOfParallelism` overloads of the database loaders replace tetra3's rayon threads; the
+default is sequential, and the results are identical either way.
+
+### Where results can differ from tetra3rs
+
+The oracle suite compares against the x86-64 Windows build of tetra3rs 0.14.1. A few operations
+follow the platform the way the Rust build does: `f64::powi` (polynomial distortion) and the
+colour-to-grey step for 8-bit RGB images (fused multiply-add on Arm64), so a Linux or Arm64 run can
+differ from it in the last bits there. `hypot` uses .NET's implementation, which can differ from the
+C runtime's in the last bit; it only shows up in multi-image radial calibration, far below a
+micro-pixel.
 
 ## Building and testing
 
