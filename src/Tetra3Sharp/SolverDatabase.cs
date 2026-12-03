@@ -15,7 +15,7 @@ namespace Tetra3Sharp;
 /// <summary>
 /// Complete solver database: a spatial star catalog (brightness-sorted), precomputed unit vectors,
 /// and a pattern hash table for fast geometric matching (<c>solver/mod.rs</c>), plus generation from
-/// a star catalog and the T3DB v2 file codec (<c>solver/database.rs</c>).
+/// a star catalog and the T3DB file codec (<c>solver/database.rs</c>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,10 +33,11 @@ namespace Tetra3Sharp;
 /// <list type="bullet">
 /// <item>The fields are settable, like Rust's <c>pub</c> fields, and the constructor checks nothing
 /// (serde's derived <c>Deserialize</c> doesn't either); <see cref="Validate"/> is the check.</item>
-/// <item>Only file format version 2 is read. Version 1 (tetra3 0.13 and earlier, deprecated in 0.14)
-/// and the headerless legacy payload are rejected as unsupported versions.</item>
-/// <item>Logging (<c>info!</c>/<c>warn!</c>) is not ported.</item>
-/// <item>The Hipparcos loader (feature <c>hipparcos</c>) is not ported.</item>
+/// <item>Logging (<c>info!</c>/<c>warn!</c>) is not ported, including the deprecation warning Rust
+/// logs when it loads a format-1 file (tetra3 0.13 and earlier, or the headerless pre-0.13 payload).
+/// Such files load as in Rust; <see cref="ToBytes"/> and <see cref="SaveToFile"/> write format 2.</item>
+/// <item>The Hipparcos generator (Rust feature <c>hipparcos</c>) is always available
+/// (<see cref="GenerateFromHipparcos"/>).</item>
 /// </list>
 /// </remarks>
 public sealed partial class SolverDatabase : IDisposable
@@ -439,8 +440,10 @@ public sealed partial class SolverDatabase : IDisposable
     }
 
     /// <summary>
-    /// Decode a database produced by <see cref="ToBytes"/> and check its invariants with
-    /// <see cref="Validate"/>. The pattern table's packed section is copied out of
+    /// Decode a database produced by <see cref="ToBytes"/> — the current format or version 1 (tetra3
+    /// 0.13 and earlier; also the bare pre-header payload, detected by the missing magic) — and check
+    /// its invariants with <see cref="Validate"/>. Version 1 is deprecated in tetra3 0.14: it still
+    /// loads; re-save to upgrade. The pattern table's packed section is copied out of
     /// <paramref name="bytes"/>.
     /// </summary>
     /// <exception cref="Tetra3Exception">
@@ -476,7 +479,8 @@ public sealed partial class SolverDatabase : IDisposable
     }
 
     /// <summary>
-    /// Load a database file written by <see cref="SaveToFile"/>. See <see cref="FromBytes"/>. The
+    /// Load a database file written by <see cref="SaveToFile"/> (or by tetra3 0.13 and earlier, including
+    /// a legacy pre-header file). See <see cref="FromBytes"/>. The
     /// decoded database is checked with <see cref="Validate"/>, so a corrupt, truncated, or tampered
     /// file fails here with a descriptive error instead of failing mid-solve.
     /// </summary>
@@ -574,34 +578,44 @@ public sealed partial class SolverDatabase : IDisposable
     /// </summary>
     private static SolverDatabase Decode(ReadOnlySpan<byte> bytes, byte[]? owner)
     {
-        if (!bytes.StartsWith(DbMagic))
+        ushort version;
+        int payloadStart;
+        if (bytes.StartsWith(DbMagic))
         {
-            // Rust reads a headerless buffer as a legacy (version 1) payload; v1 is not ported.
-            throw UnsupportedVersion(1);
+            ReadOnlySpan<byte> rest = bytes[DbMagic.Length..];
+            if (rest.Length < 2)
+            {
+                throw Tetra3Exception.InvalidInput("database header truncated after the magic");
+            }
+            version = BinaryPrimitives.ReadUInt16LittleEndian(rest);
+            payloadStart = 6;
         }
-        ReadOnlySpan<byte> rest = bytes[DbMagic.Length..];
-        if (rest.Length < 2)
+        else
         {
-            throw Tetra3Exception.InvalidInput("database header truncated after the magic");
+            // Legacy (pre-header) file: the whole buffer is a v1 payload. A legacy payload starting
+            // with the magic bytes would need nside = 0x54 followed by n_lat = 0x33, which Validate()
+            // rejects (n_lat must be 3·nside), so misdetection cannot load.
+            version = 1;
+            payloadStart = 0;
         }
-        ushort version = BinaryPrimitives.ReadUInt16LittleEndian(rest);
-        if (version != DbFormatVersion) throw UnsupportedVersion(version);
+        if (version is not (1 or DbFormatVersion))
+        {
+            throw Tetra3Exception.InvalidInput(
+                $"unsupported database format version {version} (this crate reads versions 1 and {DbFormatVersion})");
+        }
 
-        const int payloadStart = 6;
-        SolverDatabase db = DecodeV2(bytes[payloadStart..], owner, payloadStart);
+        SolverDatabase db = DecodePayload(bytes[payloadStart..], version, owner, payloadStart);
         db.Validate();
         return db;
     }
 
-    private static Tetra3Exception UnsupportedVersion(ushort version) =>
-        Tetra3Exception.InvalidInput(
-            $"unsupported database format version {version} (this port reads version {DbFormatVersion} only)");
-
     /// <summary>
     /// The v2 payload (<c>SolverDatabaseV2</c>), with the pattern table's sections borrowed from the
-    /// input. <paramref name="ownerOffset"/> is the payload's offset in <paramref name="owner"/>.
+    /// input, or the v1 payload (<c>SolverDatabaseV1</c>, the same but for the pattern table, see
+    /// <see cref="ReadDensePatternTableV1"/>). <paramref name="ownerOffset"/> is the payload's offset
+    /// in <paramref name="owner"/>.
     /// </summary>
-    private static SolverDatabase DecodeV2(ReadOnlySpan<byte> payload, byte[]? owner, int ownerOffset)
+    private static SolverDatabase DecodePayload(ReadOnlySpan<byte> payload, ushort version, byte[]? owner, int ownerOffset)
     {
         var r = new PostcardReader(payload);
 
@@ -630,10 +644,22 @@ public sealed partial class SolverDatabase : IDisposable
         long[] starCatalogIds = new long[nIds];
         for (int i = 0; i < starCatalogIds.Length; i++) starCatalogIds[i] = r.ReadI64();
 
-        // pattern_catalog: (n_slots, bitmap, packed)
-        ulong nSlots = r.ReadU64();
-        ReadOnlySpan<byte> bitmap = r.ReadBytes();
-        ReadOnlySpan<byte> packed = r.ReadBytes(out int packedOffset);
+        // pattern_catalog: v2 (n_slots, bitmap, packed); v1 a dense Vec<PatternEntry>
+        PatternEntry[]? dense = null;
+        ulong nSlots = 0;
+        ReadOnlySpan<byte> bitmap = default;
+        ReadOnlySpan<byte> packed = default;
+        int packedOffset = 0;
+        if (version == 1)
+        {
+            dense = ReadDensePatternTableV1(ref r);
+        }
+        else
+        {
+            nSlots = r.ReadU64();
+            bitmap = r.ReadBytes();
+            packed = r.ReadBytes(out packedOffset);
+        }
 
         // props
         var props = new DatabaseProperties
@@ -650,6 +676,11 @@ public sealed partial class SolverDatabase : IDisposable
             LatticeFieldOversampling = r.ReadU32(),
             PatternsPerLatticeField = r.ReadU32(),
         };
+
+        if (dense is not null)
+        {
+            return new SolverDatabase(starCatalog, starVectors, starCatalogIds, PatternCatalog.FromDense(dense), props);
+        }
 
         // The pattern table is unpacked after the whole payload decoded, as Rust's into_db does.
         byte[]? copy = owner is null ? packed.ToArray() : null;

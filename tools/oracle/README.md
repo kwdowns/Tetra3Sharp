@@ -28,6 +28,7 @@ uv run --no-project --with tetra3rs==0.14.1 \
 | `cone.py` | `cone.json` | `db.cone_search` over 500 cones on `band-g8.0.t3db` |
 | `extract_sizes.py` | `extract_sizes.json` | Centroid extraction over the `sizes10` set (seven arms) |
 | `owner_frames.py` | `owner_frames.json` | The owner's real sky frames: JPEG to `convert('L')` PNGs in `data/frames/owner`, `local64` extraction (30 brightest kept + counts) and arm-A solves on band-g8.0 (g8.5/g9.0 status as info) |
+| `legacy_db.py` | `legacy_db.json` + `legacy_db_0.12.0.t3db`, `legacy_db_0.13.0.t3db` | Format-1 databases written by tetra3rs 0.12.0 (headerless) and 0.13.0 (`T3DB` v1 header), and the sha256 of each after 0.14.1 loads and re-saves it (format 2) |
 
 ## extract_sizes.py
 
@@ -105,3 +106,17 @@ uv run --no-project --with tetra3rs==0.14.1 \
   the frame's own size). band-g8.5 / band-g9.0 statuses are informational.
 - At generation (2026-11-27, Windows x86-64): 11/51 solve on each of the three databases, against 49/51
   in the import manifest's baseline observation; wall times are printed, not recorded.
+
+## legacy_db.py
+
+`legacy_db.py [--out legacy_db.json] [--force]`
+
+- Runs `tetra3rs==0.12.0` and `==0.13.0` through `uv run --with` in a
+  subprocess (`uv` must be on PATH) to build the same small database with each
+  (`generate_from_gaia`, 40° FOV, stars to G 5.0, nside 8, epoch 2026.0) and
+  saves both as fixtures (~170 KB each) next to the golden.
+- 0.12.0's generation is not deterministic from run to run (its pattern count
+  matches, its bytes don't), so the golden records each fixture's sha256 along
+  with the re-saved hash; regenerate the fixtures and the golden together.
+- The Python binding exposes no Hipparcos function, so `GenerateFromHipparcos`
+  is tested against hand-derived values and `GenerateFromStarList` instead.

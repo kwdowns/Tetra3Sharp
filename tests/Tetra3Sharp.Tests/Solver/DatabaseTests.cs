@@ -8,9 +8,9 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-// The `header_tests` module of database.rs. The two format-1 tests (`version_1_load_warns_...`,
-// `version_1_and_legacy_files_still_load`) are replaced by `Version1AndLegacyPayloadsAreRejected`:
-// this port reads format 2 only.
+// The `header_tests` module of database.rs. `version_1_load_warns_and_version_2_does_not` is not
+// ported: logging is not (the format-1 file still loads). Format-1 images come from the test-only
+// `LegacyDatabaseWriter` (Rust's test-only `Serialize` of `SolverDatabaseV1`).
 public class DatabaseTests
 {
     /// <summary>A small but <c>Validate()</c>-clean database.</summary>
@@ -85,22 +85,23 @@ public class DatabaseTests
     }
 
     [Fact]
-    public void Version1AndLegacyPayloadsAreRejected()
+    public void Version1AndLegacyFilesStillLoad()
     {
         SolverDatabase db = TinyDb();
-        byte[] v2 = db.ToBytes();
+        byte[] payload = LegacyDatabaseWriter.V1Payload(db);
 
-        // Labelled version 1: unsupported here (Rust decodes it as format 1 and fails on the v2 payload).
-        byte[] asV1 = (byte[])v2.Clone();
-        BinaryPrimitives.WriteUInt16LittleEndian(asV1.AsSpan(4), 1);
-        var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(asV1));
-        Assert.Equal(Tetra3ErrorKind.InvalidInput, ex.Kind);
-        Assert.Contains("unsupported database format version 1", ex.Message, StringComparison.Ordinal);
+        byte[] withHeader = LegacyDatabaseWriter.WithHeader(payload, 1);
+        AssertSame(SolverDatabase.FromBytes(withHeader), db);
 
-        // No header: Rust reads a legacy (format 1) payload; a headerless current payload must fail.
-        byte[] bare = db.ToPayloadBytes();
-        Assert.Equal(v2.AsSpan(6).ToArray(), bare);
-        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bare));
+        // Pre-0.13: no header, bare v1 payload.
+        AssertSame(SolverDatabase.FromBytes(payload), db);
+
+        // A v1 payload labelled v2 (or vice versa) is an error, not a panic.
+        BinaryPrimitives.WriteUInt16LittleEndian(withHeader.AsSpan(4), 2);
+        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(withHeader));
+        byte[] v2AsV1 = db.ToBytes();
+        BinaryPrimitives.WriteUInt16LittleEndian(v2AsV1.AsSpan(4), 1);
+        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(v2AsV1));
     }
 
     [Fact]
@@ -122,6 +123,10 @@ public class DatabaseTests
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), SolverDatabase.DbFormatVersion + 1);
         var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
         Assert.Contains("unsupported database format version", ex.Message, StringComparison.Ordinal);
+        Assert.Equal("unsupported database format version 3 (this crate reads versions 1 and 2)", ex.Detail);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), 0);
+        ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
+        Assert.Equal("unsupported database format version 0 (this crate reads versions 1 and 2)", ex.Detail);
 
         ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes("T3DB"u8));
         Assert.Contains("truncated", ex.Message, StringComparison.Ordinal);
@@ -205,6 +210,51 @@ public class DatabaseTests
         // Clean elements until the bytes run out: the end of the buffer.
         byte[] clean = [.. "T3DB"u8, 2, 0, 0, 0, 0, 0x7F, .. new byte[20]];
         ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(clean));
+        Assert.Equal(Tetra3ErrorKind.Postcard, ex.Kind);
+        Assert.Equal(Postcard.UnexpectedEnd, ex.Detail);
+    }
+
+    [Fact]
+    public void EveryTruncationOfAVersion1FileIsRejected()
+    {
+        byte[] payload = LegacyDatabaseWriter.V1Payload(TinyDb());
+        byte[] withHeader = LegacyDatabaseWriter.WithHeader(payload);
+        for (int n = 0; n < payload.Length; n++)
+        {
+            Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(payload.AsSpan(0, n)));
+        }
+        for (int n = 0; n < withHeader.Length; n++)
+        {
+            Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(withHeader.AsSpan(0, n)));
+        }
+    }
+
+    [Fact]
+    public void Version1PadIsDroppedAndEmptySlotsStayEmpty()
+    {
+        SolverDatabase db = TinyDb();
+        SolverDatabase loaded = SolverDatabase.FromArray(LegacyDatabaseWriter.V1Payload(db, pad: 0xBEEF));
+        AssertSame(loaded, db);
+        Assert.False(loaded.PatternCatalog.SharesBuffer);
+        Assert.Equal(101, loaded.PatternCatalog.Length);
+        Assert.Equal(db.ToBytes(), loaded.ToBytes()); // re-saved as format 2
+    }
+
+    [Fact]
+    public void Version1OverlongPatternTableReportsTheElementError()
+    {
+        // A legacy payload whose pattern table claims more entries than the bytes left: postcard
+        // decodes element by element and runs out of buffer.
+        SolverDatabase db = TinyDb();
+        byte[] payload = LegacyDatabaseWriter.V1Payload(db);
+        byte[] tableOnly = LegacyDatabaseWriter.V1Payload(new SolverDatabase(
+            db.StarCatalog, db.StarVectors, db.StarCatalogIds, PatternCatalog.FromDense([]), db.Props));
+        // The empty-table payload differs from the full one only from the table's length byte on;
+        // the prefix up to it is the shared star section.
+        int lenAt = 0;
+        while (payload[lenAt] == tableOnly[lenAt]) lenAt++;
+        byte[] claim = [.. payload.AsSpan(0, lenAt), 0x7F, .. new byte[20]];
+        var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(claim));
         Assert.Equal(Tetra3ErrorKind.Postcard, ex.Kind);
         Assert.Equal(Postcard.UnexpectedEnd, ex.Detail);
     }

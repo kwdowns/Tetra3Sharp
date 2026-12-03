@@ -2,3 +2,4 @@
 *.json -text
 *.png binary
 *.bin binary
+*.t3db binary
