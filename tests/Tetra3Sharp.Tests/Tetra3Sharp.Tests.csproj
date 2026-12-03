@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Oracle/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Oracle/*.t3db" CopyToOutputDirectory="PreserveNewest" />
     <None Include="PublicApi.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
