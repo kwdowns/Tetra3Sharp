@@ -4,7 +4,7 @@ namespace Tetra3Sharp;
 
 /// <summary>
 /// A star from the Hipparcos catalog (new reduction, I/311, <c>hip2.dat</c>), as
-/// <see cref="HipparcosCatalog.LoadHipparcosCatalog"/> reads it.
+/// <see cref="HipparcosCatalog.LoadHipparcosCatalog(string)"/> reads it.
 /// </summary>
 /// <remarks>
 /// Only the fields the solver consumes (position, proper motion, and the magnitude/colour used for

@@ -37,7 +37,7 @@ public sealed partial class SolverDatabase
     /// <summary>Number of occupied pattern slots (equals <see cref="NumPatterns"/> for a valid database).</summary>
     public int NumStoredPatterns => PatternCatalog.NumOccupied;
 
-    /// <summary>The T3M header when this database was opened with <see cref="OpenMapped"/> or <see cref="LoadMapped"/>; otherwise null.</summary>
+    /// <summary>The T3M header when this database was opened with <see cref="OpenMapped(string)"/> or <see cref="LoadMapped(ReadOnlySpan{byte})"/>; otherwise null.</summary>
     public MappedDatabaseHeader? MappedHeader => _mapping?.Header;
 
     /// <summary>
@@ -71,7 +71,7 @@ public sealed partial class SolverDatabase
 
     /// <summary>
     /// Write this database as a T3M file: a little-endian image of 64-byte-aligned sections that
-    /// <see cref="OpenMapped"/> maps and reads in place, with no parsing and no copy. The database is
+    /// <see cref="OpenMapped(string)"/> maps and reads in place, with no parsing and no copy. The database is
     /// validated first. <paramref name="info"/> records the source catalogue's sha256 and the tetra3
     /// version in the header.
     /// </summary>
@@ -122,6 +122,6 @@ public sealed partial class SolverDatabase
 
     internal void AttachMapping(MappedStarDb mapping) => _mapping = mapping;
 
-    /// <summary>Unmaps a database opened with <see cref="OpenMapped"/> or <see cref="LoadMapped"/>; does nothing otherwise.</summary>
+    /// <summary>Unmaps a database opened with <see cref="OpenMapped(string)"/> or <see cref="LoadMapped(ReadOnlySpan{byte})"/>; does nothing otherwise.</summary>
     public void Dispose() => _mapping?.Dispose();
 }

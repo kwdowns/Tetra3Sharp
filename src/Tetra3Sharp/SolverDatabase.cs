@@ -33,7 +33,7 @@ namespace Tetra3Sharp;
 /// </para>
 /// <list type="bullet">
 /// <item>The fields are settable, like Rust's <c>pub</c> fields, and the constructor checks nothing
-/// (serde's derived <c>Deserialize</c> doesn't either); <see cref="Validate"/> is the check.</item>
+/// (serde's derived <c>Deserialize</c> doesn't either); <see cref="Validate()"/> is the check.</item>
 /// <item>Logging goes to <see cref="Tetra3Logging.Logger"/> (none by default), including the deprecation
 /// warning Rust logs when it loads a format-1 file (tetra3 0.13 and earlier, or the headerless pre-0.13
 /// payload). Such files load as in Rust; <see cref="ToBytes"/> and <see cref="SaveToFile"/> write format 2.</item>
@@ -451,7 +451,7 @@ public sealed partial class SolverDatabase : IDisposable
 
     /// <summary>
     /// Serialize the database: a 6-byte header (<c>"T3DB"</c> + format version) followed by the
-    /// postcard payload. See <see cref="FromBytes"/>.
+    /// postcard payload. See <see cref="FromBytes(ReadOnlySpan{byte})"/>.
     /// </summary>
     public byte[] ToBytes()
     {
@@ -474,7 +474,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// <summary>
     /// Decode a database produced by <see cref="ToBytes"/> — the current format or version 1 (tetra3
     /// 0.13 and earlier; also the bare pre-header payload, detected by the missing magic) — and check
-    /// its invariants with <see cref="Validate"/>. Version 1 is deprecated in tetra3 0.14: it still
+    /// its invariants with <see cref="Validate()"/>. Version 1 is deprecated in tetra3 0.14: it still
     /// loads; re-save to upgrade. The pattern table's packed section is copied out of
     /// <paramref name="bytes"/>.
     /// </summary>
@@ -486,7 +486,7 @@ public sealed partial class SolverDatabase : IDisposable
     public static SolverDatabase FromBytes(ReadOnlySpan<byte> bytes) => Decode(bytes, null);
 
     /// <summary>
-    /// <see cref="FromBytes"/>, taking ownership of the buffer (Rust <c>from_vec</c>): a current-format
+    /// <see cref="FromBytes(ReadOnlySpan{byte})"/>, taking ownership of the buffer (Rust <c>from_vec</c>): a current-format
     /// database keeps it as the pattern table's storage rather than copying the table out of it. The
     /// whole buffer stays alive with the database. A format-1 table is always rebuilt (not shared).
     /// </summary>
@@ -514,8 +514,8 @@ public sealed partial class SolverDatabase : IDisposable
 
     /// <summary>
     /// Load a database file written by <see cref="SaveToFile"/> (or by tetra3 0.13 and earlier, including
-    /// a legacy pre-header file). See <see cref="FromBytes"/>. The
-    /// decoded database is checked with <see cref="Validate"/>, so a corrupt, truncated, or tampered
+    /// a legacy pre-header file). See <see cref="FromBytes(ReadOnlySpan{byte})"/>. The
+    /// decoded database is checked with <see cref="Validate()"/>, so a corrupt, truncated, or tampered
     /// file fails here with a descriptive error instead of failing mid-solve.
     /// </summary>
     public static SolverDatabase LoadFromFile(string path)
@@ -539,7 +539,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// Check the cross-field invariants the solver relies on but decoding cannot: every structure
     /// decodes independently, so a file that parses cleanly can still carry pattern entries indexing
     /// past the star table, a spatial index inconsistent with its stars, or properties that blow up
-    /// the key-enumeration bounds. Called by <see cref="LoadFromFile"/> and the other decoders.
+    /// the key-enumeration bounds. Called by <see cref="LoadFromFile(string)"/> and the other decoders.
     /// </summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public void Validate() => Validate(scanPatternIndices: true);

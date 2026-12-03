@@ -326,7 +326,7 @@ public sealed partial class CentroidExtractor
         return null;
     }
 
-    /// <summary>One row of pixels to f32 grey (<paramref name="dst"/> has the image width).</summary>
+    /// <summary>One row of pixels to f32 grey (the destination row has the image width).</summary>
     private interface IRowConverter<T>
     {
         void Convert(ReadOnlySpan<T> src, Span<float> dst);

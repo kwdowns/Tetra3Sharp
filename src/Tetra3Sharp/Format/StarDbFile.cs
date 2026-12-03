@@ -246,10 +246,11 @@ internal static unsafe class StarDbFile
     // ── Loader ──
 
     /// <summary>
-    /// Map an T3M file read-only and validate it. The returned database's star catalog and pattern
+    /// Map a T3M file read-only and validate it. The returned database's star catalog and pattern
     /// table are views over the mapping; dispose the result to unmap (which invalidates them).
     /// </summary>
     /// <param name="path">The file.</param>
+    /// <param name="workers">Threads for the pattern-index scan (1 = sequential).</param>
     /// <exception cref="Tetra3Exception">An I/O error, or a file that fails any check (kind InvalidInput).</exception>
     public static MappedStarDb Open(string path, int workers = 1)
     {
