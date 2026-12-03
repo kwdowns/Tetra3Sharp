@@ -94,10 +94,10 @@ public readonly record struct CameraModel
     /// Check the invariants of a well-formed camera model: finite positive focal length, non-zero
     /// image dimensions and finite CRPIX.
     /// </summary>
-    /// <exception cref="PlateSolveException">Kind <see cref="PlateSolveErrorKind.InvalidInput"/>.</exception>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public void Validate()
     {
-        if (!TryValidate(out string? error)) throw PlateSolveException.InvalidInput(error);
+        if (!TryValidate(out string? error)) throw Tetra3Exception.InvalidInput(error);
     }
 
     internal bool TryValidate([NotNullWhen(false)] out string? error)

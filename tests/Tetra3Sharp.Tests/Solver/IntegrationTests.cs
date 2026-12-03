@@ -24,7 +24,7 @@ public sealed class IntegrationTests
     private static readonly float Orion83Ra = RustMath.ToRadians(83.0f);
     private static readonly float OrionDecM1 = RustMath.ToRadians(-1.0f);
 
-    private static PlateSolver Solver(SolverDatabase db) => new(PlateSolveDatabase.FromSolverDatabase(db));
+    private static PlateSolver Solver(SolverDatabase db) => new((db));
 
     private static SolveConfig Wide(float fovRad, uint w, uint h)
     {

@@ -154,13 +154,13 @@ public sealed class SolveUnitTests
         Good().Validate();
 
         // The unconfigured default placeholder camera must fail.
-        Assert.Throws<PlateSolveException>(() => new SolveConfig().Validate());
+        Assert.Throws<Tetra3Exception>(() => new SolveConfig().Validate());
 
         void Bad(Action<SolveConfig> f)
         {
             SolveConfig c = Good();
             f(c);
-            Assert.Throws<PlateSolveException>(c.Validate);
+            Assert.Throws<Tetra3Exception>(c.Validate);
         }
 
         Bad(c => c.MatchRadius = float.NaN); // silently disables all matching

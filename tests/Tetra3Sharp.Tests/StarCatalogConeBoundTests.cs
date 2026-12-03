@@ -23,7 +23,7 @@ public sealed class StarCatalogConeBoundTests
     [InlineData(120.0, 8)]
     public void QueryBufferSizedToTheBound_NeverGrows(double radiusDeg, int centres)
     {
-        SolverDatabase db = OracleDatabases.Sldb;
+        SolverDatabase db = OracleDatabases.T3m;
         StarCatalog catalog = db.StarCatalog;
         double radius = radiusDeg * Math.PI / 180.0;
         int bound = catalog.ConeCapacityBound(radius);

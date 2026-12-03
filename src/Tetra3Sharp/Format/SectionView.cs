@@ -4,7 +4,7 @@ namespace Tetra3Sharp.Format;
 
 /// <summary>
 /// Read-only typed storage that is either a managed array or a range of memory owned by someone
-/// else (a section of a memory-mapped SLDB file). A span cannot be a field, so this holds
+/// else (a section of a memory-mapped T3M file). A span cannot be a field, so this holds
 /// the pieces and rebuilds the span on access; that costs one predictable branch and allocates
 /// nothing.
 /// </summary>
@@ -69,5 +69,5 @@ internal readonly unsafe struct SectionView<T>
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ThrowDisposed() =>
-        throw new ObjectDisposedException(nameof(MappedStarDb), "The SLDB database this view points into has been disposed.");
+        throw new ObjectDisposedException(nameof(MappedStarDb), "The T3M database this view points into has been disposed.");
 }

@@ -14,14 +14,14 @@ namespace Tetra3Sharp.Tests.Solver;
 /// strict hints (T1: previous L, 1°; T01: the same hint, 0.1°; TC: a tracking-only chain, 0.5°).
 /// Each hinted solve is fed the oracle's recorded hint. Gate: status exactly; on success exact
 /// matched ids and parity, RA/Dec within 1″ (plus the step 9 roll, FOV and prob tolerances), on
-/// both the T3DB import and the memory-mapped SLDB.
+/// both the T3DB import and the memory-mapped T3M.
 /// </summary>
 [Trait("Category", "Slow")]
 public sealed class SolveTrackOracleTests
 {
     private static readonly string[] HintedArms = ["T1", "T01", "TC"];
 
-    public static TheoryData<string> DbKinds => new() { "t3db", "sldb" };
+    public static TheoryData<string> DbKinds => new() { "t3db", "t3m" };
 
     /// <summary>The config a golden frame's hinted arms used (parity sequences pass an explicit camera model).</summary>
     internal static SolveConfig HintedConfig(JsonElement root, JsonElement frame, JsonElement arm)
@@ -49,7 +49,7 @@ public sealed class SolveTrackOracleTests
         using JsonDocument doc = OracleData.Load("solve_track10hz.json");
         JsonElement root = doc.RootElement;
         Assert.Equal((int)db.Props.NumPatterns, root.GetProperty("db_num_patterns").GetInt32());
-        var solver = new PlateSolver(PlateSolveDatabase.FromSolverDatabase(db));
+        var solver = new PlateSolver((db));
         var lis = new SolveGolden.Summary();
         var tracked = new SolveGolden.Summary();
         int chainHintsDiffer = 0, chainHints = 0;

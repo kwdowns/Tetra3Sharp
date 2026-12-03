@@ -1,0 +1,436 @@
+static class Astrometry
+  static Boolean TanProject(Double ra, Double dec, Double crvalRa, Double crvalDec, out Double xi, out Double eta)
+  static ValueTuple<Double, Double> InverseTanProject(Double xi, Double eta, Double crvalRa, Double crvalDec)
+  static Vector3D EarthBarycentricVelocity(Double daysSinceJ2000)
+readonly struct CameraModel : IEquatable<CameraModel>
+  Boolean Equals(CameraModel other)
+  Boolean Equals(Object obj)
+  Boolean ParityFlip { get; init; }
+  Double CrpixX { get; init; }
+  Double CrpixY { get; init; }
+  Double FocalLengthPx { get; init; }
+  Double FovDeg()
+  Double FovRad()
+  Double PixelScale()
+  Int32 GetHashCode()
+  String ToString()
+  UInt32 ImageHeight { get; init; }
+  UInt32 ImageWidth { get; init; }
+  ValueTuple<Double, Double> PixelToTanplane(Double px, Double py)
+  ValueTuple<Double, Double> TanplaneToPixel(Double xi, Double eta)
+  Void Validate()
+  ctor(Double focalLengthPx, UInt32 imageWidth, UInt32 imageHeight)
+  static Boolean op_Equality(CameraModel left, CameraModel right)
+  static Boolean op_Inequality(CameraModel left, CameraModel right)
+  static CameraModel FromFov(Double fovRad, UInt32 imageWidth, UInt32 imageHeight)
+readonly struct CatalogStar : IEquatable<CatalogStar>
+  Boolean Equals(CatalogStar other)
+  Boolean Equals(Object obj)
+  Double DecDeg { get; }
+  Double RaDeg { get; }
+  Int32 GetHashCode()
+  Int64 Id { get; }
+  Single DecRad { get; }
+  Single Mag { get; }
+  Single RaRad { get; }
+  String ToString()
+  ctor(Int64 id, Single raRad, Single decRad, Single mag)
+  static Boolean op_Equality(CatalogStar left, CatalogStar right)
+  static Boolean op_Inequality(CatalogStar left, CatalogStar right)
+readonly struct Centroid : IEquatable<Centroid>
+  Boolean Equals(Centroid other)
+  Boolean Equals(Object obj)
+  Int32 GetHashCode()
+  Matrix2F? Cov { get; }
+  Single X { get; }
+  Single Y { get; }
+  Single? Mass { get; }
+  String ToString()
+  ctor(Single x, Single y, Single? mass = null, Matrix2F? cov = null)
+  ctor(Single x, Single y, Single? mass, Single covXX, Single covXY, Single covYY)
+  static Boolean op_Equality(Centroid left, Centroid right)
+  static Boolean op_Inequality(Centroid left, Centroid right)
+sealed class CentroidExtractionConfig : IEquatable<CentroidExtractionConfig>
+  Boolean Equals(CentroidExtractionConfig other)
+  Boolean Equals(Object obj)
+  DeblendMode Deblend { get; init; }
+  Int32 GetHashCode()
+  Int32 MaxPixels { get; init; }
+  Int32 MinPixels { get; init; }
+  Int32 SigmaClipIterations { get; init; }
+  Int32? MaxCentroids { get; init; }
+  Single SigmaClipFactor { get; init; }
+  Single SigmaThreshold { get; init; }
+  Single? MatchedFilterSigma { get; init; }
+  Single? MaxElongation { get; init; }
+  Single? MaxSharpness { get; init; }
+  Single? SaturationLevel { get; init; }
+  String ToString()
+  UInt32 BorderMargin { get; init; }
+  UInt32? LocalBgBlockSize { get; init; }
+  ctor()
+  static Boolean op_Equality(CentroidExtractionConfig left, CentroidExtractionConfig right)
+  static Boolean op_Inequality(CentroidExtractionConfig left, CentroidExtractionConfig right)
+readonly struct CentroidExtractionStats : IEquatable<CentroidExtractionStats>
+  Boolean Equals(CentroidExtractionStats other)
+  Boolean Equals(Object obj)
+  Int32 Count { get; init; }
+  Int32 GetHashCode()
+  Int32 ImageHeight { get; init; }
+  Int32 ImageWidth { get; init; }
+  Int32 NumBlobsRaw { get; init; }
+  Single BackgroundMean { get; init; }
+  Single BackgroundSigma { get; init; }
+  Single Threshold { get; init; }
+  String ToString()
+  Void Deconstruct(out Int32 ImageWidth, out Int32 ImageHeight, out Single BackgroundMean, out Single BackgroundSigma, out Single Threshold, out Int32 NumBlobsRaw, out Int32 Count)
+  ctor(Int32 ImageWidth, Int32 ImageHeight, Single BackgroundMean, Single BackgroundSigma, Single Threshold, Int32 NumBlobsRaw, Int32 Count)
+  static Boolean op_Equality(CentroidExtractionStats left, CentroidExtractionStats right)
+  static Boolean op_Inequality(CentroidExtractionStats left, CentroidExtractionStats right)
+enum CentroidExtractionStatus : IComparable, IConvertible, IFormattable, ISpanFormattable
+  InvalidInput = 1
+  Ok = 0
+sealed class CentroidExtractor
+  Boolean UseSimd { get; }
+  CentroidExtractionStatus Extract(ReadOnlySpan<Byte> luma, Int32 width, Int32 height, Int32 stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
+  CentroidExtractionStatus ExtractFast(ReadOnlySpan<Byte> luma, Int32 width, Int32 height, Int32 stride, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
+  CentroidExtractionStatus ExtractFast(ReadOnlySpan<Single> pixels, Int32 width, Int32 height, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
+  CentroidExtractionStatus ExtractFromRaw(ReadOnlySpan<Single> pixels, Int32 width, Int32 height, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
+  ExtractionResult Extract(ReadOnlySpan<Byte> luma, Int32 width, Int32 height, Int32 stride, CentroidExtractionConfig config)
+  ExtractionResult ExtractFast(ReadOnlySpan<Byte> luma, Int32 width, Int32 height, Int32 stride, FastCentroidConfig config)
+  ExtractionResult ExtractFast(ReadOnlySpan<Single> pixels, Int32 width, Int32 height, FastCentroidConfig config)
+  ExtractionResult ExtractFromRaw(ReadOnlySpan<Single> pixels, Int32 width, Int32 height, CentroidExtractionConfig config)
+  Int32 MaxHeight { get; }
+  Int32 MaxWidth { get; }
+  String LastError { get; }
+  ctor(Int32 maxWidth = 1280, Int32 maxHeight = 800, Boolean simd = true)
+  static CentroidExtractor Scalar(Int32 maxWidth = 1280, Int32 maxHeight = 800)
+  static ExtractionResult ExtractCentroids(ReadOnlySpan<Byte> image, Int32 width, Int32 height, CentroidExtractionConfig config)
+  static ExtractionResult ExtractCentroids(ReadOnlySpan<Single> image, Int32 width, Int32 height, CentroidExtractionConfig config)
+  static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<Byte> image, Int32 width, Int32 height, FastCentroidConfig config)
+  static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<Single> image, Int32 width, Int32 height, FastCentroidConfig config)
+sealed class DatabaseProperties : IEquatable<DatabaseProperties>
+  Boolean Equals(DatabaseProperties other)
+  Boolean Equals(Object obj)
+  Int32 GetHashCode()
+  Single EpochProperMotionYear { get; init; }
+  Single MaxFovRad { get; init; }
+  Single MinFovRad { get; init; }
+  Single PatternMaxError { get; init; }
+  Single StarMaxMagnitude { get; init; }
+  String ToString()
+  UInt16 EpochEquinox { get; init; }
+  UInt32 LatticeFieldOversampling { get; init; }
+  UInt32 NumPatterns { get; init; }
+  UInt32 PatternBins { get; init; }
+  UInt32 PatternsPerLatticeField { get; init; }
+  UInt32 VerificationStarsPerFov { get; init; }
+  ctor()
+  static Boolean op_Equality(DatabaseProperties left, DatabaseProperties right)
+  static Boolean op_Inequality(DatabaseProperties left, DatabaseProperties right)
+enum DeblendMode : IComparable, IConvertible, IFormattable, ISpanFormattable
+  Off = 0
+  Reject = 1
+sealed class ExtractionResult
+  Int32 ImageHeight { get; }
+  Int32 ImageWidth { get; }
+  Int32 NumBlobsRaw { get; }
+  ReadOnlySpan<Centroid> Centroids { get; }
+  Single BackgroundMean { get; }
+  Single BackgroundSigma { get; }
+  Single Threshold { get; }
+sealed class FastCentroidConfig : IEquatable<FastCentroidConfig>
+  Boolean Equals(FastCentroidConfig other)
+  Boolean Equals(Object obj)
+  Int32 GetHashCode()
+  Int32 MaxPixels { get; init; }
+  Int32 MinPixels { get; init; }
+  Int32? MaxCentroids { get; init; }
+  Single SigmaThreshold { get; init; }
+  Single? MaxElongation { get; init; }
+  Single? MaxSharpness { get; init; }
+  Single? SaturationLevel { get; init; }
+  String ToString()
+  UInt32 BgGrid { get; init; }
+  UInt32 BorderMargin { get; init; }
+  ctor()
+  static Boolean op_Equality(FastCentroidConfig left, FastCentroidConfig right)
+  static Boolean op_Inequality(FastCentroidConfig left, FastCentroidConfig right)
+static class GaiaCatalog
+  static GaiaStar[] LoadGaiaBinary(String path)
+readonly struct GaiaStar
+  Int64 SourceId { get; }
+  Single DecDeg { get; }
+  Single PhotGMeanMag { get; }
+  Single Pmdec { get; }
+  Single Pmra { get; }
+  Single RaDeg { get; }
+  ctor(Int64 sourceId, Single raDeg, Single decDeg, Single photGMeanMag, Single pmra, Single pmdec)
+sealed class GenerateDatabaseConfig : IEquatable<GenerateDatabaseConfig>
+  Boolean Equals(GenerateDatabaseConfig other)
+  Boolean Equals(Object obj)
+  Double? EpochProperMotionYear { get; set; }
+  Int32 GetHashCode()
+  Single MaxFovDeg { get; set; }
+  Single MultiscaleStep { get; set; }
+  Single PatternMaxError { get; set; }
+  Single? MinFovDeg { get; set; }
+  Single? StarMaxMagnitude { get; set; }
+  String ToString()
+  UInt32 CatalogNside { get; set; }
+  UInt32 LatticeFieldOversampling { get; set; }
+  UInt32 PatternsPerLatticeField { get; set; }
+  UInt32 VerificationStarsPerFov { get; set; }
+  Void Validate()
+  ctor()
+  static Boolean op_Equality(GenerateDatabaseConfig left, GenerateDatabaseConfig right)
+  static Boolean op_Inequality(GenerateDatabaseConfig left, GenerateDatabaseConfig right)
+sealed class MappedBuildInfo
+  Byte[] SourceSha256 { get; init; }
+  String Tetra3Version { get; init; }
+  ctor()
+sealed class MappedDatabaseHeader
+  Byte[] SourceSha256 { get; init; }
+  DatabaseProperties Props { get; init; }
+  Int32 NumSlots { get; init; }
+  Int32 NumStars { get; init; }
+  Int64 FileLength { get; init; }
+  String Tetra3Version { get; init; }
+  System.Collections.Generic.IReadOnlyList<ValueTuple<MappedSection, UInt32, Int64, Int64>> Sections { get; init; }
+  UInt32 Flags { get; init; }
+  UInt32 MaxStarIndex { get; init; }
+  UInt32 NLat { get; init; }
+  UInt32 NLon { get; init; }
+  UInt32 Nside { get; init; }
+  UInt32 Version { get; init; }
+  ctor()
+enum MappedSection : IComparable, IConvertible, IFormattable, ISpanFormattable
+  CellOffsets = 8
+  CellStars = 9
+  PatKeyHash = 11
+  PatLargestEdge = 13
+  PatStars = 12
+  PatternRank = 10
+  StarDec = 7
+  StarId = 4
+  StarMag = 5
+  StarRa = 6
+  StarX = 1
+  StarY = 2
+  StarZ = 3
+readonly struct Matrix2D : IEquatable<Matrix2D>
+  Boolean Equals(Matrix2D other)
+  Boolean Equals(Object obj)
+  Double A00 { get; init; }
+  Double A01 { get; init; }
+  Double A10 { get; init; }
+  Double A11 { get; init; }
+  Int32 GetHashCode()
+  String ToString()
+  Void Deconstruct(out Double A00, out Double A01, out Double A10, out Double A11)
+  ctor(Double A00, Double A01, Double A10, Double A11)
+  static Boolean op_Equality(Matrix2D left, Matrix2D right)
+  static Boolean op_Inequality(Matrix2D left, Matrix2D right)
+readonly struct Matrix2F : IEquatable<Matrix2F>
+  Boolean Equals(Matrix2F other)
+  Boolean Equals(Object obj)
+  Int32 GetHashCode()
+  Single Item[Int32 i, Int32 j] { get; }
+  Single M00 { get; }
+  Single M01 { get; }
+  Single M10 { get; }
+  Single M11 { get; }
+  String ToString()
+  ctor(Single m00, Single m01, Single m10, Single m11)
+  static Boolean op_Equality(Matrix2F left, Matrix2F right)
+  static Boolean op_Inequality(Matrix2F left, Matrix2F right)
+readonly struct Matrix3F : IEquatable<Matrix3F>
+  Boolean Equals(Matrix3F other)
+  Boolean Equals(Object obj)
+  Int32 GetHashCode()
+  Single Item[Int32 row, Int32 col] { get; }
+  Single M00 { get; init; }
+  Single M01 { get; init; }
+  Single M02 { get; init; }
+  Single M10 { get; init; }
+  Single M11 { get; init; }
+  Single M12 { get; init; }
+  Single M20 { get; init; }
+  Single M21 { get; init; }
+  Single M22 { get; init; }
+  String ToString()
+  Void Deconstruct(out Single M00, out Single M01, out Single M02, out Single M10, out Single M11, out Single M12, out Single M20, out Single M21, out Single M22)
+  ctor(Single M00, Single M01, Single M02, Single M10, Single M11, Single M12, Single M20, Single M21, Single M22)
+  static Boolean op_Equality(Matrix3F left, Matrix3F right)
+  static Boolean op_Inequality(Matrix3F left, Matrix3F right)
+sealed class PlateSolver
+  Int32 LastFovSweepLength { get; }
+  SolveResult SolveFromCentroids(ReadOnlySpan<Centroid> centroids, SolveConfig config)
+  SolverDatabase Database { get; }
+  UInt64 LastCandidatesTested { get; }
+  UInt64 LastPatternsChecked { get; }
+readonly struct QuaternionF : IEquatable<QuaternionF>
+  Boolean Equals(Object obj)
+  Boolean Equals(QuaternionF other)
+  Int32 GetHashCode()
+  Matrix3F ToRotationMatrix()
+  Single W { get; init; }
+  Single X { get; init; }
+  Single Y { get; init; }
+  Single Z { get; init; }
+  String ToString()
+  Void Deconstruct(out Single W, out Single X, out Single Y, out Single Z)
+  ctor(Single W, Single X, Single Y, Single Z)
+  static Boolean op_Equality(QuaternionF left, QuaternionF right)
+  static Boolean op_Inequality(QuaternionF left, QuaternionF right)
+sealed class Solution
+  Boolean ParityFlip { get; }
+  Boolean WorldToPixel(Double raDeg, Double decDeg, out Double x, out Double y)
+  CameraModel CameraModel { get; }
+  Double AttitudeCovariance(Int32 row, Int32 col)
+  Double AttitudeSigmaRad(Int32 i)
+  Double Cd11 { get; }
+  Double Cd12 { get; }
+  Double Cd21 { get; }
+  Double Cd22 { get; }
+  Double CrvalDecDeg { get; }
+  Double CrvalDecRad { get; }
+  Double CrvalRaDeg { get; }
+  Double CrvalRaRad { get; }
+  Double DecDeg { get; }
+  Double MaxErrArcsec { get; }
+  Double P90eArcsec { get; }
+  Double Prob { get; }
+  Double RaDeg { get; }
+  Double RmseArcsec { get; }
+  Double RollDeg { get; }
+  Double ThetaDeg { get; }
+  Double ThetaRad { get; }
+  Matrix2D CdMatrix { get; }
+  Matrix3F RotationMatrixIcrsToCamera { get; }
+  QuaternionF Quaternion { get; }
+  ReadOnlySpan<Int32> MatchedCentroidIndices { get; }
+  ReadOnlySpan<Int64> MatchedCatalogIds { get; }
+  Single FovDeg { get; }
+  Single FovRad { get; }
+  Single MaxErrRad { get; }
+  Single P90eRad { get; }
+  Single RmseRad { get; }
+  Single SolveTimeMs { get; }
+  UInt32 NumMatches { get; }
+  ValueTuple<Double, Double, Double> RaDecRoll()
+  ValueTuple<Double, Double> PixelToWorld(Double x, Double y)
+  Vector3D? ObserverVelocityKmS { get; }
+sealed class SolveConfig
+  Boolean StrictHint { get; set; }
+  CameraModel CameraModel { get; set; }
+  Double MatchThreshold { get; set; }
+  QuaternionF? AttitudeHint { get; set; }
+  Single FovEstimateRad { get; }
+  Single HintUncertaintyRad { get; set; }
+  Single MatchRadius { get; set; }
+  Single? FovMaxErrorRad { get; set; }
+  Single? MatchMaxError { get; set; }
+  UInt32 ImageHeight { get; }
+  UInt32 ImageWidth { get; }
+  UInt32 PatternCheckingStars { get; set; }
+  UInt64? MaxPatternsChecked { get; set; }
+  UInt64? SolveTimeoutMs { get; set; }
+  Vector3D? ObserverVelocityKmS { get; set; }
+  Void Validate()
+  const UInt32 DefaultPatternCheckingStars
+  const UInt64 DefaultMaxPatternsChecked
+  ctor()
+  static SolveConfig Create(Single fovEstimateRad, UInt32 imageWidth, UInt32 imageHeight)
+  static SolveConfig WithCameraModel(CameraModel cameraModel)
+readonly struct SolveResult : IEquatable<SolveResult>
+  Boolean Equals(Object obj)
+  Boolean Equals(SolveResult other)
+  Boolean IsSuccess { get; }
+  Boolean ParityFlip { get; }
+  Boolean WorldToPixel(Double raDeg, Double decDeg, out Double x, out Double y)
+  CameraModel CameraModel { get; }
+  Double DecDeg { get; }
+  Double FovDeg { get; }
+  Double MaxErrArcsec { get; }
+  Double P90eArcsec { get; }
+  Double Probability { get; }
+  Double RaDeg { get; }
+  Double RmseArcsec { get; }
+  Double RollDeg { get; }
+  Int32 GetHashCode()
+  Matrix2D CdMatrix { get; }
+  Matrix3F RotationMatrixIcrsToCamera { get; }
+  QuaternionF Quaternion { get; }
+  ReadOnlySpan<Int32> MatchedCentroids { get; }
+  ReadOnlySpan<Int64> MatchedCatalogIds { get; }
+  Single SolveTimeMs { get; }
+  Solution Solution { get; }
+  SolveStatus Status { get; }
+  String ToString()
+  UInt32 NumMatches { get; }
+  ValueTuple<Double, Double> PixelToWorld(Double x, Double y)
+  static Boolean op_Equality(SolveResult left, SolveResult right)
+  static Boolean op_Inequality(SolveResult left, SolveResult right)
+enum SolveStatus : IComparable, IConvertible, IFormattable, ISpanFormattable
+  InvalidConfig = 3
+  MatchFound = 4
+  NoMatch = 0
+  Timeout = 1
+  TooFew = 2
+sealed class SolverDatabase : IDisposable
+  Byte[] ToBytes()
+  Byte[] ToMappedBytes(MappedBuildInfo info = null)
+  CatalogStar GetStar(Int32 index)
+  DatabaseProperties Properties { get; }
+  Int32 NumPatternSlots { get; }
+  Int32 NumStars { get; }
+  Int32 NumStoredPatterns { get; }
+  MappedDatabaseHeader MappedHeader { get; }
+  PlateSolver CreateSolver()
+  Single MaxFovDeg { get; }
+  Single MinFovDeg { get; }
+  Single StarMaxMagnitude { get; }
+  SolveResult SolveFromCentroids(ReadOnlySpan<Centroid> centroids, SolveConfig config)
+  UInt32 NumPatterns { get; }
+  UInt32 VerificationStarsPerFov { get; }
+  Void Dispose()
+  Void SaveMapped(String path, MappedBuildInfo info = null)
+  Void SaveToFile(String path)
+  Void Validate()
+  static MappedDatabaseHeader ReadMappedHeader(String path)
+  static SolverDatabase FromArray(Byte[] bytes)
+  static SolverDatabase FromBytes(ReadOnlySpan<Byte> bytes)
+  static SolverDatabase GenerateFromGaia(String catalogPath, GenerateDatabaseConfig config)
+  static SolverDatabase GenerateFromStarList(System.Collections.Generic.IReadOnlyList<CatalogStar> stars, GenerateDatabaseConfig config, Double defaultPmYear = 2016)
+  static SolverDatabase LoadFromFile(String path)
+  static SolverDatabase LoadMapped(ReadOnlySpan<Byte> bytes)
+  static SolverDatabase OpenMapped(String path)
+enum Tetra3ErrorKind : IComparable, IConvertible, IFormattable, ISpanFormattable
+  InvalidCatalog = 2
+  InvalidInput = 3
+  Io = 0
+  Postcard = 1
+sealed class Tetra3Exception : Exception, System.Runtime.Serialization.ISerializable
+  String Detail { get; }
+  Tetra3ErrorKind Kind { get; }
+  ctor()
+  ctor(String message)
+  ctor(String message, Exception innerException)
+  ctor(Tetra3ErrorKind kind, String detail, Exception innerException = null)
+  static Tetra3Exception InvalidCatalog(String detail)
+  static Tetra3Exception InvalidInput(String detail)
+  static Tetra3Exception Io(System.IO.IOException e)
+  static Tetra3Exception Postcard(String detail)
+readonly struct Vector3D : IEquatable<Vector3D>
+  Boolean Equals(Object obj)
+  Boolean Equals(Vector3D other)
+  Double X { get; init; }
+  Double Y { get; init; }
+  Double Z { get; init; }
+  Int32 GetHashCode()
+  String ToString()
+  Void Deconstruct(out Double X, out Double Y, out Double Z)
+  ctor(Double X, Double Y, Double Z)
+  static Boolean op_Equality(Vector3D left, Vector3D right)
+  static Boolean op_Inequality(Vector3D left, Vector3D right)

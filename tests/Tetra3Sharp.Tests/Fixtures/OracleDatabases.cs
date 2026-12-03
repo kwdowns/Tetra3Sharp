@@ -5,7 +5,7 @@ namespace Tetra3Sharp.Tests.Fixtures;
 
 /// <summary>
 /// The oracle database <c>band-g8.0.t3db</c>, loaded once per test run both ways a database can be
-/// opened: T3DB import, and T3DB → temporary SLDB → memory map. It is the Python-built file from
+/// opened: T3DB import, and T3DB → temporary T3M → memory map. It is the Python-built file from
 /// <c>TETRA3_ORACLE_DB_DIR</c> when present; otherwise it is generated here from
 /// <c>TETRA3_GAIA_CATALOG</c> with the same four parameters (the database gate B proves the two are
 /// byte-identical), then round-tripped through the T3DB bytes as a file load would be.
@@ -27,8 +27,8 @@ internal static class OracleDatabases
         }
     }
 
-    /// <summary>The same database converted to SLDB and memory-mapped (skips the caller when absent).</summary>
-    public static SolverDatabase Sldb
+    /// <summary>The same database converted to T3M and memory-mapped (skips the caller when absent).</summary>
+    public static SolverDatabase T3m
     {
         get
         {
@@ -37,20 +37,20 @@ internal static class OracleDatabases
         }
     }
 
-    /// <summary>Path of the temporary SLDB file behind <see cref="Sldb"/>.</summary>
+    /// <summary>Path of the temporary T3M file behind <see cref="T3m"/>.</summary>
     public static string SldbPath
     {
         get
         {
-            _ = Sldb;
+            _ = T3m;
             return _sldbPath!;
         }
     }
 
     private static string? _sldbPath;
 
-    /// <summary><see cref="T3db"/> or <see cref="Sldb"/> by name ("t3db" / "sldb").</summary>
-    public static SolverDatabase Get(string kind) => kind == "sldb" ? Sldb : T3db;
+    /// <summary><see cref="T3db"/> or <see cref="T3m"/> by name ("t3db" / "t3m").</summary>
+    public static SolverDatabase Get(string kind) => kind == "t3m" ? T3m : T3db;
 
     /// <summary>Skips the caller unless the oracle file or the Gaia catalogue is available.</summary>
     public static void Require()
@@ -74,8 +74,8 @@ internal static class OracleDatabases
 
     private static MappedStarDb OpenSldb()
     {
-        string path = Path.Combine(Path.GetTempPath(), $"tetra3sharp-solve-{Environment.ProcessId}-{Guid.NewGuid():N}.sldb");
-        StarDbFile.Write(T3dbLazy.Value, path, new StarDbBuildInfo { SourceSha256 = Convert.FromHexString(PinnedData.GaiaSha256), Tetra3Version = "0.14.1" });
+        string path = Path.Combine(Path.GetTempPath(), $"tetra3sharp-solve-{Environment.ProcessId}-{Guid.NewGuid():N}.t3m");
+        StarDbFile.Write(T3dbLazy.Value, path, new MappedBuildInfo { SourceSha256 = Convert.FromHexString(PinnedData.GaiaSha256), Tetra3Version = "0.14.1" });
         MappedStarDb mapped = StarDbFile.Open(path);
         _sldbPath = path;
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>

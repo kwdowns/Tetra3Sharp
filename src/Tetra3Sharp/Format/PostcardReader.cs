@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace Tetra3Sharp.Format;
 
-/// <summary>Sequential postcard decoder over a byte span. Every failure throws a <see cref="PlateSolveErrorKind.Postcard"/> error.</summary>
+/// <summary>Sequential postcard decoder over a byte span. Every failure throws a <see cref="Tetra3ErrorKind.Postcard"/> error.</summary>
 internal ref struct PostcardReader
 {
     private readonly ReadOnlySpan<byte> _buffer;
@@ -81,12 +81,12 @@ internal ref struct PostcardReader
             output |= (ulong)(val & 0x7F) << (7 * i);
             if ((val & 0x80) == 0)
             {
-                if (i == maxBytes - 1 && val > maxOfLastByte) throw PlateSolveException.Postcard(Postcard.BadVarint);
+                if (i == maxBytes - 1 && val > maxOfLastByte) throw Tetra3Exception.Postcard(Postcard.BadVarint);
                 return output;
             }
         }
-        throw PlateSolveException.Postcard(Postcard.BadVarint);
+        throw Tetra3Exception.Postcard(Postcard.BadVarint);
     }
 
-    private static PlateSolveException End() => PlateSolveException.Postcard(Postcard.UnexpectedEnd);
+    private static Tetra3Exception End() => Tetra3Exception.Postcard(Postcard.UnexpectedEnd);
 }

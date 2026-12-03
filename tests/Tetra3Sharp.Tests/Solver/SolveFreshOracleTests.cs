@@ -12,7 +12,7 @@ namespace Tetra3Sharp.Tests.Solver;
 /// 30 freshly rendered frames — 18 sky frames at seeded random attitudes with varied FOV, parity,
 /// noise, PSF and 1280×720 crops, and 12 unsolvable ones (noise, hot pixels, random dots, fewer than
 /// five stars, overexposed) — solved from the oracle's embedded centroids in arms A, B and arm A at
-/// pattern budgets 1, 50, 1000 and 20000, through T3DB and SLDB. Also records the give-up times of
+/// pattern budgets 1, 50, 1000 and 20000, through T3DB and T3M. Also records the give-up times of
 /// the unsolvable frames.
 /// </summary>
 [Trait("Category", "Slow")]
@@ -20,7 +20,7 @@ public sealed class SolveFreshOracleTests
 {
     private static readonly Lazy<JsonDocument> Golden = new(() => OracleData.Load("solve_fresh30.json"));
 
-    public static TheoryData<string> DbKinds => new() { "t3db", "sldb" };
+    public static TheoryData<string> DbKinds => new() { "t3db", "t3m" };
 
     [Theory]
     [MemberData(nameof(DbKinds))]
@@ -31,7 +31,7 @@ public sealed class SolveFreshOracleTests
         Assert.Equal((int)db.Props.NumPatterns, root.GetProperty("db_num_patterns").GetInt32());
         JsonElement kwargs = root.GetProperty("solve_kwargs");
         ulong[] budgets = [.. root.GetProperty("budgets").EnumerateArray().Select(b => b.GetUInt64())];
-        PlateSolver solver = PlateSolveDatabase.FromSolverDatabase(db).CreateSolver();
+        PlateSolver solver = (db).CreateSolver();
         var sum = new SolveGolden.Summary();
         var timing = new StringBuilder();
         int frames = 0, statuses = 0, maxSweep = 0;

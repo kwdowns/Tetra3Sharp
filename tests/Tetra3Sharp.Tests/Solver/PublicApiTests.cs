@@ -5,22 +5,22 @@ using Xunit;
 namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
-/// The public, tetra3-shaped surface: open by <see cref="PlateSolveDatabase.LoadT3db"/> and
-/// <see cref="PlateSolveDatabase.OpenSldb"/>, solve <see cref="ImageCentroid"/>s and read the
+/// The public, tetra3-shaped surface: open by <see cref="SolverDatabase.LoadT3db"/> and
+/// <see cref="SolverDatabase.OpenSldb"/>, solve <see cref="Centroid"/>s and read the
 /// binding-style RA/Dec/roll; the wall-clock timeout; tracking (strict, and the fall-back).
 /// </summary>
 [Trait("Category", "Slow")]
 public sealed class PublicApiTests
 {
-    private static (ImageCentroid[] Centroids, SolveConfig Config, JsonElement Golden, JsonDocument Doc) Frame(string name, string arm = "A")
+    private static (Centroid[] Centroids, SolveConfig Config, JsonElement Golden, JsonDocument Doc) Frame(string name, string arm = "A")
     {
         JsonDocument doc = OracleData.Load("solve_fresh30.json");
         JsonElement frame = doc.RootElement.GetProperty("frames").EnumerateArray().First(f => f.GetProperty("name").GetString() == name);
-        var list = new List<ImageCentroid>();
+        var list = new List<Centroid>();
         foreach (JsonElement r in frame.GetProperty("centroids").EnumerateArray())
         {
             float x = OracleData.F32(r[0].GetString()!), y = OracleData.F32(r[1].GetString()!), b = OracleData.F32(r[2].GetString()!);
-            list.Add(new ImageCentroid(x, y, b, OracleData.F32(r[3].GetString()!), OracleData.F32(r[4].GetString()!), OracleData.F32(r[5].GetString()!)));
+            list.Add(new Centroid(x, y, b, OracleData.F32(r[3].GetString()!), OracleData.F32(r[4].GetString()!), OracleData.F32(r[5].GetString()!)));
         }
         SolveConfig config = SolveGolden.OracleConfig(doc.RootElement.GetProperty("solve_kwargs"), frame.GetProperty("width").GetUInt32(), frame.GetProperty("height").GetUInt32());
         return ([.. list], config, frame.GetProperty("arms").GetProperty(arm), doc);
@@ -32,10 +32,10 @@ public sealed class PublicApiTests
     [MemberData(nameof(Opens))]
     public void PublicOpenAndSolve_MatchesTheOracle(string open)
     {
-        using PlateSolveDatabase db = open == "LoadT3db"
-            ? PlateSolveDatabase.FromSolverDatabase(OracleDatabases.T3db)
-            : PlateSolveDatabase.OpenSldb(OracleDatabases.SldbPath);
-        (ImageCentroid[] centroids, SolveConfig config, JsonElement golden, JsonDocument doc) = Frame("f08_sky");
+        using SolverDatabase db = open == "LoadT3db"
+            ? (OracleDatabases.T3db)
+            : SolverDatabase.OpenMapped(OracleDatabases.SldbPath);
+        (Centroid[] centroids, SolveConfig config, JsonElement golden, JsonDocument doc) = Frame("f08_sky");
         using (doc)
         {
             Assert.Equal(doc.RootElement.GetProperty("db_num_stars").GetInt32(), db.NumStars);
@@ -56,7 +56,7 @@ public sealed class PublicApiTests
             float[] q = [.. golden.GetProperty("quaternion_wxyz").EnumerateArray().Select(e => (float)e.GetDouble())];
             Assert.Equal(new QuaternionF(q[0], q[1], q[2], q[3]), s.Quaternion);
             // pixel_to_world / world_to_pixel round-trip on a matched centroid.
-            ImageCentroid c = centroids[s.MatchedCentroidIndices[0]];
+            Centroid c = centroids[s.MatchedCentroidIndices[0]];
             (double ra, double dec) = s.PixelToWorld(c.X, c.Y);
             Assert.True(s.WorldToPixel(ra, dec, out double x, out double y));
             Assert.Equal(c.X, x, 1e-6);
@@ -67,10 +67,10 @@ public sealed class PublicApiTests
     [Fact]
     public void WallClockTimeout_StopsAtAClockSample()
     {
-        (ImageCentroid[] centroids, SolveConfig config, _, JsonDocument doc) = Frame("g06_dots60");
+        (Centroid[] centroids, SolveConfig config, _, JsonDocument doc) = Frame("g06_dots60");
         using (doc)
         {
-            PlateSolver solver = PlateSolveDatabase.FromSolverDatabase(OracleDatabases.Sldb).CreateSolver();
+            PlateSolver solver = (OracleDatabases.T3m).CreateSolver();
             config.SolveTimeoutMs = 1;
             config.MaxPatternsChecked = null;
             SolveResult r = solver.SolveFromCentroids(centroids, config);
@@ -86,10 +86,10 @@ public sealed class PublicApiTests
     [Fact]
     public void AttitudeHint_TracksStrictlyAndFallsBack()
     {
-        (ImageCentroid[] centroids, SolveConfig config, JsonElement golden, JsonDocument doc) = Frame("f01_sky");
+        (Centroid[] centroids, SolveConfig config, JsonElement golden, JsonDocument doc) = Frame("f01_sky");
         using (doc)
         {
-            PlateSolver solver = PlateSolveDatabase.FromSolverDatabase(OracleDatabases.Sldb).CreateSolver();
+            PlateSolver solver = (OracleDatabases.T3m).CreateSolver();
             float[] q = [.. golden.GetProperty("quaternion_wxyz").EnumerateArray().Select(e => (float)e.GetDouble())];
             var lisQuat = new QuaternionF(q[0], q[1], q[2], q[3]);
             double lisRa = golden.GetProperty("ra_deg").GetDouble(), lisDec = golden.GetProperty("dec_deg").GetDouble();

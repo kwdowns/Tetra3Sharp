@@ -80,8 +80,8 @@ public sealed class CentroidOracleTests
                 JsonElement def = root.GetProperty("arms").GetProperty(arm.Name);
                 string fn = def.GetProperty("function").GetString()!;
                 JsonElement kw = def.GetProperty("kwargs");
-                CentroidExtractionResult fresh, again;
-                CentroidExtractionResult? scalar = null;
+                ExtractionResult fresh, again;
+                ExtractionResult? scalar = null;
                 var ex = new CentroidExtractor(w, h, simd);
                 if (fn == "extract_centroids_fast")
                 {
@@ -132,7 +132,7 @@ public sealed class CentroidOracleTests
         Assert.True(failures.Count == 0, sb + string.Join("\n", failures.Take(40)));
     }
 
-    private static void Compare(string frame, string arm, JsonElement golden, CentroidExtractionResult got, ArmStats st, List<string> failures)
+    private static void Compare(string frame, string arm, JsonElement golden, ExtractionResult got, ArmStats st, List<string> failures)
     {
         st.Frames++;
         int n = golden.GetProperty("n").GetInt32();
@@ -170,7 +170,7 @@ public sealed class CentroidOracleTests
                 st.MaxMassRel = Math.Max(st.MaxMassRel, RelErr(mass, om));
                 if (BitEq(mass, om)) st.MassBitEqual++;
             }
-            if (row[3].ValueKind == JsonValueKind.String && c.Cov is Tetra3Sharp.Numerics.Mat2f cov
+            if (row[3].ValueKind == JsonValueKind.String && c.Cov is Matrix2F cov
                 && BitEq(cov.M00, OracleData.F32(row[3].GetString()!))
                 && BitEq(cov.M01, OracleData.F32(row[4].GetString()!))
                 && BitEq(cov.M11, OracleData.F32(row[5].GetString()!)))
@@ -180,7 +180,7 @@ public sealed class CentroidOracleTests
         }
     }
 
-    internal static bool BitIdentical(CentroidExtractionResult a, CentroidExtractionResult b)
+    internal static bool BitIdentical(ExtractionResult a, ExtractionResult b)
     {
         if (a.Centroids.Length != b.Centroids.Length || a.NumBlobsRaw != b.NumBlobsRaw) return false;
         if (!BitEq(a.BackgroundMean, b.BackgroundMean) || !BitEq(a.BackgroundSigma, b.BackgroundSigma) || !BitEq(a.Threshold, b.Threshold)) return false;
@@ -192,7 +192,7 @@ public sealed class CentroidOracleTests
         return true;
     }
 
-    private static bool CovBitEq(Tetra3Sharp.Numerics.Mat2f? a, Tetra3Sharp.Numerics.Mat2f? b)
+    private static bool CovBitEq(Matrix2F? a, Matrix2F? b)
     {
         if (a is not { } p || b is not { } q) return a.HasValue == b.HasValue;
         return BitEq(p.M00, q.M00) && BitEq(p.M01, q.M01) && BitEq(p.M10, q.M10) && BitEq(p.M11, q.M11);

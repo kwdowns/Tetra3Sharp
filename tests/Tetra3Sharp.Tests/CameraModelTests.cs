@@ -95,8 +95,8 @@ public sealed class CameraModelTests
     {
         CameraModel cam = CameraModel.FromFov(RustMath.ToRadians(10.0), 1024, 768);
         cam.Validate();
-        Assert.Throws<PlateSolveException>(() => (cam with { FocalLengthPx = 0.0 }).Validate());
-        Assert.Throws<PlateSolveException>(() => (cam with { FocalLengthPx = 5000.0, CrpixX = double.NaN }).Validate());
-        Assert.Throws<PlateSolveException>(() => (cam with { ImageHeight = 0 }).Validate());
+        Assert.Throws<Tetra3Exception>(() => (cam with { FocalLengthPx = 0.0 }).Validate());
+        Assert.Throws<Tetra3Exception>(() => (cam with { FocalLengthPx = 5000.0, CrpixX = double.NaN }).Validate());
+        Assert.Throws<Tetra3Exception>(() => (cam with { ImageHeight = 0 }).Validate());
     }
 }

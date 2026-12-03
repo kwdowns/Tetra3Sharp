@@ -2,10 +2,16 @@
 
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>The fast single-pass star-tracker path (Rust <c>extract_centroids_fast</c>).</summary>
-internal sealed partial class CentroidExtractor
+public sealed partial class CentroidExtractor
 {
     /// <summary>
     /// Coarse subsampled background grid, one thresholding pass into the packed bit mask, a run

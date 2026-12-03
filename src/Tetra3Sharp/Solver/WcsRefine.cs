@@ -66,7 +66,7 @@ internal static class WcsRefine
     }
 
     /// <summary><c>cd_inverse</c> (kept for tests in tetra3): the inverse of a 2×2 matrix, false if |det| &lt; 1e-30.</summary>
-    internal static bool CdInverse(in Mat2d cd, out Mat2d inv)
+    internal static bool CdInverse(in Matrix2D cd, out Matrix2D inv)
     {
         double det = (cd.A00 * cd.A11) - (cd.A01 * cd.A10);
         if (Math.Abs(det) < 1e-30)
@@ -75,7 +75,7 @@ internal static class WcsRefine
             return false;
         }
         double invDet = 1.0 / det;
-        inv = new Mat2d(cd.A11 * invDet, -cd.A01 * invDet, -cd.A10 * invDet, cd.A00 * invDet);
+        inv = new Matrix2D(cd.A11 * invDet, -cd.A01 * invDet, -cd.A10 * invDet, cd.A00 * invDet);
         return true;
     }
 
@@ -83,14 +83,14 @@ internal static class WcsRefine
     /// <c>cd_from_theta</c>: <c>ps·R(θ)</c>, or <c>ps·R(θ)·diag(−1, 1)</c> with parity (the CD matrix
     /// maps observed pixel offsets).
     /// </summary>
-    public static Mat2d CdFromTheta(double theta, double pixelScale, bool parityFlip)
+    public static Matrix2D CdFromTheta(double theta, double pixelScale, bool parityFlip)
     {
         double cosT = Math.Cos(theta);
         double sinT = Math.Sin(theta);
         double ps = pixelScale;
         return parityFlip
-            ? new Mat2d(-ps * cosT, -ps * sinT, -ps * sinT, ps * cosT)
-            : new Mat2d(ps * cosT, -ps * sinT, ps * sinT, ps * cosT);
+            ? new Matrix2D(-ps * cosT, -ps * sinT, -ps * sinT, ps * cosT)
+            : new Matrix2D(ps * cosT, -ps * sinT, ps * sinT, ps * cosT);
     }
 
     // ── 3×3 linear solve ──
@@ -613,7 +613,7 @@ internal static class WcsRefine
     /// <c>wcs_to_rotation</c>: the ICRS→camera rotation, FOV and parity from a CD matrix and CRVAL.
     /// For <c>det(CD) &lt; 0</c> the observed +X column is negated so the rows stay right-handed.
     /// </summary>
-    public static (Mat3f Rotation, float FovRad, bool ParityFlip) WcsToRotation(in Mat2d cd, double crvalRa, double crvalDec, uint imageWidth)
+    public static (Mat3f Rotation, float FovRad, bool ParityFlip) WcsToRotation(in Matrix2D cd, double crvalRa, double crvalDec, uint imageWidth)
     {
         double sinA = Math.Sin(crvalRa);
         double cosA = Math.Cos(crvalRa);

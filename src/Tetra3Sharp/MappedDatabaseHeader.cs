@@ -7,10 +7,15 @@ using System.Text;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 
-namespace Tetra3Sharp.Format;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
 
-/// <summary>The decoded fixed header of an SLDB file.</summary>
-internal sealed class StarDbHeader
+namespace Tetra3Sharp;
+
+/// <summary>The decoded fixed header of an T3M file.</summary>
+public sealed class MappedDatabaseHeader
 {
     public uint Version { get; init; }
 
@@ -38,5 +43,5 @@ internal sealed class StarDbHeader
     public DatabaseProperties Props { get; init; } = new();
 
     /// <summary>The section table: (id, element size, offset, count), in file order of the table.</summary>
-    public IReadOnlyList<(StarDbSection Id, uint ElementSize, long Offset, long Count)> Sections { get; init; } = [];
+    public IReadOnlyList<(MappedSection Id, uint ElementSize, long Offset, long Count)> Sections { get; init; } = [];
 }

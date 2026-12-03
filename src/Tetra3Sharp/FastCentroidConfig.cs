@@ -2,7 +2,13 @@
 
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>Configuration for the fast single-pass path (Rust <c>FastCentroidConfig</c>).</summary>
 public sealed record FastCentroidConfig

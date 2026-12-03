@@ -13,9 +13,9 @@ namespace Tetra3Sharp;
 /// Equality is Rust's derived <c>PartialEq</c>: fields compared with <c>==</c> (NaN never equal,
 /// −0 equals +0).
 /// </remarks>
-internal readonly struct Star : IEquatable<Star>
+public readonly struct CatalogStar : IEquatable<CatalogStar>
 {
-    public Star(long id, float raRad, float decRad, float mag)
+    public CatalogStar(long id, float raRad, float decRad, float mag)
     {
         Id = id;
         RaRad = raRad;
@@ -35,20 +35,26 @@ internal readonly struct Star : IEquatable<Star>
     /// <summary>Catalog-dependent magnitude (Gaia G for Gaia stars).</summary>
     public float Mag { get; }
 
-    /// <summary>Unit vector pointing to the star's position on the celestial sphere.</summary>
-    public Vec3f UVec() => StarCatalogMath.RadecToUvec(RaRad, DecRad);
+    /// <summary>Right ascension in degrees (<see cref="RaRad"/> widened to f64, not wrapped).</summary>
+    public double RaDeg => double.RadiansToDegrees(RaRad);
 
-    public bool Equals(Star other) =>
+    /// <summary>Declination in degrees.</summary>
+    public double DecDeg => double.RadiansToDegrees(DecRad);
+
+    /// <summary>Unit vector pointing to the star's position on the celestial sphere.</summary>
+    internal Vec3f UVec() => StarCatalogMath.RadecToUvec(RaRad, DecRad);
+
+    public bool Equals(CatalogStar other) =>
         Id == other.Id && RaRad == other.RaRad && DecRad == other.DecRad && Mag == other.Mag;
 
-    public override bool Equals(object? obj) => obj is Star s && Equals(s);
+    public override bool Equals(object? obj) => obj is CatalogStar s && Equals(s);
 
     // + 0f folds -0 into +0 so values that compare equal hash equal.
     public override int GetHashCode() => HashCode.Combine(Id, RaRad + 0f, DecRad + 0f, Mag + 0f);
 
-    public static bool operator ==(Star left, Star right) => left.Equals(right);
+    public static bool operator ==(CatalogStar left, CatalogStar right) => left.Equals(right);
 
-    public static bool operator !=(Star left, Star right) => !left.Equals(right);
+    public static bool operator !=(CatalogStar left, CatalogStar right) => !left.Equals(right);
 
-    public override string ToString() => $"Star {{ id: {Id}, ra_rad: {RaRad}, dec_rad: {DecRad}, mag: {Mag} }}";
+    public override string ToString() => $"CatalogStar {{ id: {Id}, ra_rad: {RaRad}, dec_rad: {DecRad}, mag: {Mag} }}";
 }

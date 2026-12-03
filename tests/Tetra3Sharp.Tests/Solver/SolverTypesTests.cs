@@ -52,8 +52,8 @@ public class SolverTypesTests
             case "epoch_proper_motion_year = Some(NaN)": c.EpochProperMotionYear = double.NaN; break;
             default: throw new ArgumentOutOfRangeException(nameof(change), change, null);
         }
-        var ex = Assert.Throws<PlateSolveException>(c.Validate);
-        Assert.Equal(PlateSolveErrorKind.InvalidInput, ex.Kind);
+        var ex = Assert.Throws<Tetra3Exception>(c.Validate);
+        Assert.Equal(Tetra3ErrorKind.InvalidInput, ex.Kind);
     }
 
     [Fact]

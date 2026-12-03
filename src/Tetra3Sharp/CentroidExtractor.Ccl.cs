@@ -5,10 +5,16 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>The default connected-component-labeling path (Rust <c>ccl::extract_from_gray</c>).</summary>
-internal sealed partial class CentroidExtractor
+public sealed partial class CentroidExtractor
 {
     /// <summary>
     /// The Gaussian kernel spans 2·⌈3σ⌉+1 taps, so an absurd σ is a huge allocation, not a blur.

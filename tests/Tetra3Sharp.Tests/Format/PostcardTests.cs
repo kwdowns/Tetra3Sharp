@@ -104,8 +104,8 @@ public class PostcardTests
 
     private static void AssertPostcardError<T>(string message, Func<T> action)
     {
-        var ex = Assert.Throws<PlateSolveException>(() => action());
-        Assert.Equal(PlateSolveErrorKind.Postcard, ex.Kind);
+        var ex = Assert.Throws<Tetra3Exception>(() => action());
+        Assert.Equal(Tetra3ErrorKind.Postcard, ex.Kind);
         Assert.Equal(message, ex.Detail);
     }
 }

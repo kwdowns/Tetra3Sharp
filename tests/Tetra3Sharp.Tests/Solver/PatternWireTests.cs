@@ -118,8 +118,8 @@ public class PatternWireTests
         ];
         foreach ((string what, byte[] bytes) in cases)
         {
-            var ex = Assert.Throws<PlateSolveException>(() => Deserialize(bytes));
-            Assert.True(ex.Kind == PlateSolveErrorKind.Postcard, what + " should fail with a postcard error");
+            var ex = Assert.Throws<Tetra3Exception>(() => Deserialize(bytes));
+            Assert.True(ex.Kind == Tetra3ErrorKind.Postcard, what + " should fail with a postcard error");
         }
     }
 

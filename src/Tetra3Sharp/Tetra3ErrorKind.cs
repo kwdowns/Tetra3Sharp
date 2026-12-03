@@ -3,7 +3,7 @@
 namespace Tetra3Sharp;
 
 /// <summary>The variants of tetra3's <c>Error</c> enum.</summary>
-public enum PlateSolveErrorKind
+public enum Tetra3ErrorKind
 {
     /// <summary>File I/O failure (opening or reading a database/catalog file).</summary>
     Io,

@@ -106,8 +106,8 @@ public sealed class GaiaTests : IDisposable
     public void Load_RejectsBadMagic()
     {
         string p = Write("magic.bin", "GDR2"u8, 1, 0, []);
-        var e = Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(p));
-        Assert.Equal(PlateSolveErrorKind.InvalidCatalog, e.Kind);
+        var e = Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(p));
+        Assert.Equal(Tetra3ErrorKind.InvalidCatalog, e.Kind);
         Assert.Equal("invalid catalog: Gaia binary: expected magic 'GDR3'", e.Message);
     }
 
@@ -115,7 +115,7 @@ public sealed class GaiaTests : IDisposable
     public void Load_RejectsBadVersion()
     {
         string p = Write("ver.bin", "GDR3"u8, 2, 0, []);
-        var e = Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(p));
+        var e = Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(p));
         Assert.Equal("Gaia binary: unsupported version 2, expected 1", e.Detail);
     }
 
@@ -123,8 +123,8 @@ public sealed class GaiaTests : IDisposable
     public void Load_RejectsTruncatedStarBlock()
     {
         string p = Write("short.bin", "GDR3"u8, 1, 3, Two);
-        var e = Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(p));
-        Assert.Equal(PlateSolveErrorKind.InvalidCatalog, e.Kind);
+        var e = Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(p));
+        Assert.Equal(Tetra3ErrorKind.InvalidCatalog, e.Kind);
         Assert.Equal("Gaia binary: header claims 3 stars (108 bytes) but file has only 72 data bytes", e.Detail);
     }
 
@@ -134,12 +134,12 @@ public sealed class GaiaTests : IDisposable
         string huge = Write("huge.bin", "GDR3"u8, 1, 1UL << 40, Two);
         Assert.StartsWith(
             "Gaia binary: header claims 1099511627776 stars",
-            Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(huge)).Detail);
+            Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(huge)).Detail);
 
         string ovf = Write("ovf.bin", "GDR3"u8, 1, ulong.MaxValue / 8, Two);
         Assert.Equal(
             "Gaia binary: num_stars * record_size overflows",
-            Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(ovf)).Detail);
+            Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(ovf)).Detail);
     }
 
     [Fact]
@@ -147,10 +147,10 @@ public sealed class GaiaTests : IDisposable
     {
         string p = Path.Combine(_dir, "tiny.bin");
         File.WriteAllBytes(p, "GDR3"u8.ToArray());
-        Assert.Equal(PlateSolveErrorKind.Io, Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(p)).Kind);
+        Assert.Equal(Tetra3ErrorKind.Io, Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(p)).Kind);
         Assert.Equal(
-            PlateSolveErrorKind.Io,
-            Assert.Throws<PlateSolveException>(() => GaiaCatalog.LoadGaiaBinary(Path.Combine(_dir, "absent.bin"))).Kind);
+            Tetra3ErrorKind.Io,
+            Assert.Throws<Tetra3Exception>(() => GaiaCatalog.LoadGaiaBinary(Path.Combine(_dir, "absent.bin"))).Kind);
     }
 
     [Fact]

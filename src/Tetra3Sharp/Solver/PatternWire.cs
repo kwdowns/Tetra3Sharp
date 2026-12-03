@@ -121,6 +121,6 @@ internal static class PatternWire
         ReadOnlySpan<byte> packed = reader.ReadBytes();
         byte[] copy = packed.ToArray();
         return Unpack(nSlots, bitmap, copy, () => PackedStore.Owned(copy), out _)
-            ?? throw PlateSolveException.Postcard(Postcard.SerdeDeCustom);
+            ?? throw Tetra3Exception.Postcard(Postcard.SerdeDeCustom);
     }
 }

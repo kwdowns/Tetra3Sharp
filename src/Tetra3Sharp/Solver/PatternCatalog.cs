@@ -50,7 +50,7 @@ internal sealed class PatternCatalog : IEquatable<PatternCatalog>
     private readonly SectionView<RankBlock> _blocks;
 
     // Entry storage, one of two forms. Managed: `_packed`, the 22-byte wire records (as Rust).
-    // Sections (SLDB): structure-of-arrays views in rank order, `_soa` set.
+    // Sections (T3M): structure-of-arrays views in rank order, `_soa` set.
     private readonly PackedStore _packed;
     private readonly bool _soa;
     private readonly SectionView<ushort> _keyHash;
@@ -89,7 +89,7 @@ internal sealed class PatternCatalog : IEquatable<PatternCatalog>
     }
 
     /// <summary>
-    /// A table over SLDB sections (our own; not in Rust): the precomputed rank directory and
+    /// A table over T3M sections (our own; not in Rust): the precomputed rank directory and
     /// the occupied entries in rank order as structure-of-arrays (<paramref name="starIndices"/> holds
     /// four per entry). Nothing is copied. The caller (<see cref="StarDbFile"/>) has checked every
     /// relation the probe relies on; <paramref name="owner"/> keeps the memory alive.
@@ -107,7 +107,7 @@ internal sealed class PatternCatalog : IEquatable<PatternCatalog>
         return new PatternCatalog(nSlots, blocks, keyHash, starIndices, largestEdge, owner);
     }
 
-    /// <summary>The entries in rank order as structure-of-arrays (the SLDB pattern sections).</summary>
+    /// <summary>The entries in rank order as structure-of-arrays (the T3M pattern sections).</summary>
     internal void CopySoA(Span<ushort> keyHash, Span<uint> starIndices, Span<float> largestEdge)
     {
         int n = NumOccupied;
@@ -246,7 +246,7 @@ internal sealed class PatternCatalog : IEquatable<PatternCatalog>
 
     /// <summary>
     /// Heap bytes held by the table (for a table sharing the database file's buffer, its packed range
-    /// of that buffer). A table over native sections (a mapped SLDB file) holds none.
+    /// of that buffer). A table over native sections (a mapped T3M file) holds none.
     /// </summary>
     public long HeapBytes =>
         (_blocks.IsNative ? 0 : (long)_blocks.Length * Unsafe.SizeOf<RankBlock>())
@@ -328,13 +328,13 @@ internal sealed class PatternCatalog : IEquatable<PatternCatalog>
         return max;
     }
 
-    /// <summary>Test hook: whether the entries live in a shared buffer (a range of the T3DB buffer, or the sections of a mapped SLDB file).</summary>
+    /// <summary>Test hook: whether the entries live in a shared buffer (a range of the T3DB buffer, or the sections of a mapped T3M file).</summary>
     internal bool SharesBuffer => _soa ? _keyHash.IsNative : _packed.IsShared;
 
     /// <summary>What keeps a section-backed table's memory alive (the mapped file); null otherwise.</summary>
     internal object? Owner => _owner;
 
-    /// <summary>True for a table over SLDB sections (<see cref="FromSections"/>).</summary>
+    /// <summary>True for a table over T3M sections (<see cref="FromSections"/>).</summary>
     internal bool IsSectionBacked => _soa;
 
     /// <summary>

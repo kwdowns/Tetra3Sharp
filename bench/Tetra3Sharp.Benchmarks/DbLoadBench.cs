@@ -5,7 +5,7 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp.Benchmarks;
 
 /// <summary>
-/// SLDB star database (category PlateSolve): open + validate a mapped file (target ≤ 50 ms
+/// T3M star database (category PlateSolve): open + validate a mapped file (target ≤ 50 ms
 /// on the Pi at 1200 MHz, baseline 420 ms), and pattern-table lookups (0 B allocated per
 /// <c>Get</c>). The file is converted in setup from the oracle database <c>data/db/band-g8.0.t3db</c>
 /// (or <c>TETRA3_BENCH_T3DB</c>), found by walking up from the benchmark's folder.
@@ -25,8 +25,8 @@ public class DbLoadBench
     public void Setup()
     {
         string t3db = Environment.GetEnvironmentVariable("TETRA3_BENCH_T3DB") ?? FindOracleDb("band-g8.0.t3db");
-        _path = Path.Combine(Path.GetTempPath(), $"tetra3sharp-bench-{Environment.ProcessId}.sldb");
-        StarDbFile.Write(SolverDatabase.LoadFromFile(t3db), _path, new StarDbBuildInfo());
+        _path = Path.Combine(Path.GetTempPath(), $"tetra3sharp-bench-{Environment.ProcessId}.t3m");
+        StarDbFile.Write(SolverDatabase.LoadFromFile(t3db), _path, new MappedBuildInfo());
         _db = StarDbFile.Open(_path);
         _patterns = _db.Database.PatternCatalog;
 

@@ -7,10 +7,15 @@ using System.Text;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 
-namespace Tetra3Sharp.Format;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
 
-/// <summary>Provenance written into an SLDB header.</summary>
-internal sealed class StarDbBuildInfo
+namespace Tetra3Sharp;
+
+/// <summary>Provenance written into an T3M header.</summary>
+public sealed class MappedBuildInfo
 {
     /// <summary>sha256 of the source star catalog (32 bytes; all zero when unknown).</summary>
     public byte[] SourceSha256 { get; init; } = new byte[32];

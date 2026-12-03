@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
 /// A warm <see cref="PlateSolver"/> allocates nothing per solve (CLAUDE.md hot-path rule), through
-/// the internal and the public (<see cref="ImageCentroid"/>) entry points, on every path: success,
+/// the internal and the public (<see cref="Centroid"/>) entry points, on every path: success,
 /// no-match exhaustion, too-few, the pattern-budget and wall-clock timeouts, and tracking with and
 /// without the lost-in-space fall-back. The measured solves run repeatedly, idle and under
 /// synthetic CPU contention (<see cref="Contention"/>), so a wall-clock limit trips at different
@@ -29,7 +29,7 @@ public sealed class SolveAllocationTests
     ];
 
     /// <summary>One solve: the centroids in both entry-point forms, the config, and the expected status (null: timing-dependent).</summary>
-    private sealed record Case(string Name, Centroid[] Internal, ImageCentroid[] Public, SolveConfig Config, string? Status);
+    private sealed record Case(string Name, Centroid[] Internal, Centroid[] Public, SolveConfig Config, string? Status);
 
     [Fact]
     public void WarmSolver_AllocatesNothingPerSolve()
@@ -44,7 +44,7 @@ public sealed class SolveAllocationTests
             string name = f.GetProperty("name").GetString()!;
             if (!Frames.Contains(name)) continue;
             Centroid[] c = SolveGolden.Centroids(f.GetProperty("arms").GetProperty("local64").GetProperty("centroids"), withCov: true);
-            ImageCentroid[] pub = Public(c);
+            Centroid[] pub = Public(c);
             uint w = f.GetProperty("width").GetUInt32(), h = f.GetProperty("height").GetUInt32();
             JsonElement golden = solveDoc.RootElement.GetProperty("frames").EnumerateArray().First(g => g.GetProperty("name").GetString() == name);
             string status = golden.GetProperty("arms").GetProperty("A").GetProperty("status").GetString()!;
@@ -62,7 +62,7 @@ public sealed class SolveAllocationTests
         }
         Assert.Equal(3 * Frames.Length, measured.Count);
 
-        PlateSolver solver = PlateSolveDatabase.FromSolverDatabase(OracleDatabases.Sldb).CreateSolver();
+        PlateSolver solver = (OracleDatabases.T3m).CreateSolver();
         AssertWarmSolvesAllocateNothing(solver, warm, measured);
     }
 
@@ -95,7 +95,7 @@ public sealed class SolveAllocationTests
             JsonElement arm = frame.GetProperty("arms").GetProperty(armName);
             if (strict) Assert.Equal(status, arm.GetProperty("result").GetProperty("status").GetString());
             Centroid[] c = SolveGolden.Centroids(frame.GetProperty("centroids"), withCov: true);
-            ImageCentroid[] pub = Public(c);
+            Centroid[] pub = Public(c);
             SolveConfig Hinted(ulong? budget, ulong? timeoutMs)
             {
                 SolveConfig config = SolveTrackOracleTests.HintedConfig(root, frame, arm);
@@ -117,7 +117,7 @@ public sealed class SolveAllocationTests
             }
         }
 
-        PlateSolver solver = PlateSolveDatabase.FromSolverDatabase(OracleDatabases.Sldb).CreateSolver();
+        PlateSolver solver = (OracleDatabases.T3m).CreateSolver();
         AssertWarmSolvesAllocateNothing(solver, warm, measured);
     }
 
@@ -130,14 +130,14 @@ public sealed class SolveAllocationTests
         return c;
     }
 
-    private static ImageCentroid[] Public(Centroid[] c)
+    private static Centroid[] Public(Centroid[] c)
     {
-        var pub = new ImageCentroid[c.Length];
+        var pub = new Centroid[c.Length];
         for (int i = 0; i < c.Length; i++)
         {
             pub[i] = c[i].Cov is { } cov
-                ? new ImageCentroid(c[i].X, c[i].Y, c[i].Mass, cov.M00, cov.M01, cov.M11)
-                : new ImageCentroid(c[i].X, c[i].Y) { Brightness = c[i].Mass };
+                ? new Centroid(c[i].X, c[i].Y, c[i].Mass, cov.M00, cov.M01, cov.M11)
+                : new Centroid(c[i].X, c[i].Y, c[i].Mass);
         }
         return pub;
     }

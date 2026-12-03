@@ -5,7 +5,13 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>
 /// Deblending policy for blobs containing more than one distinct intensity peak (a blended star

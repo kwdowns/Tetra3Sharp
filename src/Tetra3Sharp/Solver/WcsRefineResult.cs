@@ -13,7 +13,7 @@ namespace Tetra3Sharp.Solver;
 internal readonly ref struct WcsRefineResult
 {
     /// <summary>CD matrix <c>[[CD11, CD12], [CD21, CD22]]</c>, tangent-plane radians per pixel.</summary>
-    public Mat2d CdMatrix { get; init; }
+    public Matrix2D CdMatrix { get; init; }
 
     public double CrvalRa { get; init; }
 

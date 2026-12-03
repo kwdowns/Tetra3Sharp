@@ -14,7 +14,7 @@ namespace Tetra3Sharp.Benchmarks;
 /// End-to-end per-frame pipeline timing (perf-bench): not a BenchmarkDotNet suite.
 /// For every frame of a rendered frame set (<c>manifest.json</c> + PNG luma, e.g.
 /// <c>data/frames/owner</c>) it times, per iteration and after warm-up, the stages of one frame
-/// through the real components: SIMD CCL centroid extraction (<see cref="ImageCentroidExtractor"/>
+/// through the real components: SIMD CCL centroid extraction (<see cref="CentroidExtractor"/>
 /// with the golden's CCL kwargs, all centroids), the lost-in-space solve on the memory-mapped
 /// database, and, for frames that solve, the tracking re-solve (strict hint 0.1° off the solution,
 /// camera model refined by the lost-in-space solve, as <see cref="TrackSolveBench"/>). Frames that do
@@ -71,15 +71,15 @@ internal static class PipelineTimer
         }
         CentroidExtractionConfig cfg = ParseCcl(golden.RootElement.GetProperty("extract_arm").GetProperty("kwargs"));
 
-        string sldb = Path.Combine(Path.GetTempPath(), $"tetra3sharp-pipeline-{Environment.ProcessId}.sldb");
-        StarDbFile.Write(SolverDatabase.LoadFromFile(t3db), sldb, new StarDbBuildInfo());
+        string sldb = Path.Combine(Path.GetTempPath(), $"tetra3sharp-pipeline-{Environment.ProcessId}.t3m");
+        StarDbFile.Write(SolverDatabase.LoadFromFile(t3db), sldb, new MappedBuildInfo());
         var runs = new List<FrameRun>();
         try
         {
-            using PlateSolveDatabase db = PlateSolveDatabase.OpenSldb(sldb);
+            using SolverDatabase db = SolverDatabase.OpenMapped(sldb);
             PlateSolver solver = db.CreateSolver();
-            var extractor = new ImageCentroidExtractor(1280, 800, MaxCentroids, simd: true);
-            var cent = new ImageCentroid[MaxCentroids];
+            var extractor = new CentroidExtractor(1280, 800, simd: true);
+            var cent = new Centroid[MaxCentroids];
 
             using JsonDocument man = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(framesDir, "manifest.json")));
             foreach (JsonElement e in man.RootElement.GetProperty("frames").EnumerateArray())

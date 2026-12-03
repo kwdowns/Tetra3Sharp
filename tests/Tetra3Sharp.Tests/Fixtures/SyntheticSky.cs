@@ -38,15 +38,15 @@ internal static class SyntheticSky
     /// <c>uniform_sky</c>: <paramref name="n"/> stars uniform on the sphere (z then RA drawn per star),
     /// ids 0..n−1, magnitude 5.
     /// </summary>
-    public static Star[] UniformSky(int n, ulong seed)
+    public static CatalogStar[] UniformSky(int n, ulong seed)
     {
         var rng = new Rng(seed);
-        var stars = new Star[n];
+        var stars = new CatalogStar[n];
         for (int i = 0; i < n; i++)
         {
             float z = (2f * rng.Unit()) - 1f;
             float ra = rng.Unit() * MathF.Tau;
-            stars[i] = new Star(i, ra, MathF.Asin(z), 5f);
+            stars[i] = new CatalogStar(i, ra, MathF.Asin(z), 5f);
         }
         return stars;
     }

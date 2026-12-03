@@ -116,10 +116,10 @@ public sealed class SolveConfig
         CameraModel.ImageWidth > 0 && CameraModel.FocalLengthPx > 0.0 ? (float)CameraModel.PixelScale() : 0.0f;
 
     /// <summary>Check that this configuration can produce a meaningful solve (tetra3's rules).</summary>
-    /// <exception cref="PlateSolveException">Kind <see cref="PlateSolveErrorKind.InvalidInput"/>, naming the first offending field.</exception>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>, naming the first offending field.</exception>
     public void Validate()
     {
-        if (!TryValidate(out string? error)) throw PlateSolveException.InvalidInput(error);
+        if (!TryValidate(out string? error)) throw Tetra3Exception.InvalidInput(error);
     }
 
     /// <summary><see cref="Validate"/> without the exception (allocation-free when the config is valid).</summary>

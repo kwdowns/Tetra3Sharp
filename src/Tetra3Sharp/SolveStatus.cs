@@ -29,4 +29,7 @@ public enum SolveStatus
     /// <see cref="SolveConfig.Validate"/>).
     /// </summary>
     InvalidConfig = 3,
+
+    /// <summary>A solution was found (<see cref="SolveResult.IsSuccess"/>); not a tetra3 failure variant.</summary>
+    MatchFound = 4,
 }

@@ -44,13 +44,13 @@ public sealed class SampleFrameOracleTests
         JsonElement root = doc.RootElement;
         SolverDatabase db = OracleDatabases.T3db;
         Assert.Equal((int)db.Props.NumPatterns, root.GetProperty("db_num_patterns").GetInt32());
-        PlateSolver solver = PlateSolveDatabase.FromSolverDatabase(db).CreateSolver();
+        PlateSolver solver = (db).CreateSolver();
         // The other magnitude limits are informational: a missing one is logged, the gate still runs.
         var others = new List<(string Name, PlateSolver Solver)>();
         var missingOthers = new List<string>();
         foreach (string n in OtherDbs)
         {
-            if (PinnedData.FindOracleDb(n) is string otherPath) others.Add((n, PlateSolveDatabase.FromSolverDatabase(SolverDatabase.LoadFromFile(otherPath)).CreateSolver()));
+            if (PinnedData.FindOracleDb(n) is string otherPath) others.Add((n, (SolverDatabase.LoadFromFile(otherPath)).CreateSolver()));
             else missingOthers.Add(n);
         }
 
@@ -84,7 +84,7 @@ public sealed class SampleFrameOracleTests
             if (f.GetProperty("manifest_solves").GetBoolean()) manifestSolves++;
 
             // Extraction gate.
-            CentroidExtractionResult ex = extractor.Extract(frame.Pixels, w, h, w, cfg);
+            ExtractionResult ex = extractor.Extract(frame.Pixels, w, h, w, cfg);
             JsonElement ge = f.GetProperty("extract");
             int n = ge.GetProperty("n").GetInt32();
             if (ex.Centroids.Length != n) failures.Add($"{name}: {ex.Centroids.Length} centroids, oracle {n}");

@@ -275,7 +275,7 @@ public sealed class SimdEquivalenceTests
             Check($"{i} {w}x{h} fast[{i % FastConfigs.Length}] u8", scalar.ExtractFast(luma, w, h, stride, fast), simd.ExtractFast(luma, w, h, stride, fast));
         }
 
-        void Check(string what, CentroidExtractionResult a, CentroidExtractionResult b)
+        void Check(string what, ExtractionResult a, ExtractionResult b)
         {
             compared++;
             centroids += a.Centroids.Length;
@@ -289,10 +289,10 @@ public sealed class SimdEquivalenceTests
 
     /// <summary>
     /// Bit equality of everything an extraction reports. Floats are compared by their bits, except that
-    /// any NaN equals any NaN (see <see cref="Bits"/>); <see cref="Centroid"/> and <see cref="Mat2f"/>
+    /// any NaN equals any NaN (see <see cref="Bits"/>); <see cref="Centroid"/> and <see cref="Matrix2F"/>
     /// equality would call NaN unequal to itself.
     /// </summary>
-    private static bool Same(CentroidExtractionResult a, CentroidExtractionResult b)
+    private static bool Same(ExtractionResult a, ExtractionResult b)
     {
         if (a.Centroids.Length != b.Centroids.Length || a.NumBlobsRaw != b.NumBlobsRaw || a.ImageWidth != b.ImageWidth || a.ImageHeight != b.ImageHeight) return false;
         if (Bits(a.BackgroundMean) != Bits(b.BackgroundMean) || Bits(a.BackgroundSigma) != Bits(b.BackgroundSigma) || Bits(a.Threshold) != Bits(b.Threshold)) return false;
@@ -302,7 +302,7 @@ public sealed class SimdEquivalenceTests
             if (Bits(x.X) != Bits(y.X) || Bits(x.Y) != Bits(y.Y)) return false;
             if (x.Mass.HasValue != y.Mass.HasValue || Bits(x.Mass ?? 0f) != Bits(y.Mass ?? 0f)) return false;
             if (x.Cov.HasValue != y.Cov.HasValue) return false;
-            if (x.Cov is Mat2f p && y.Cov is Mat2f q && !(Bits(p.M00) == Bits(q.M00) && Bits(p.M01) == Bits(q.M01) && Bits(p.M10) == Bits(q.M10) && Bits(p.M11) == Bits(q.M11))) return false;
+            if (x.Cov is Matrix2F p && y.Cov is Matrix2F q && !(Bits(p.M00) == Bits(q.M00) && Bits(p.M01) == Bits(q.M01) && Bits(p.M10) == Bits(q.M10) && Bits(p.M11) == Bits(q.M11))) return false;
         }
         return true;
     }

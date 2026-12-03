@@ -3,10 +3,17 @@
 using System.Buffers;
 using System.Buffers.Binary;
 
-namespace Tetra3Sharp.Catalogs;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>The <c>GDR3</c> binary Gaia catalog reader (<c>catalogs/gaia.rs</c>).</summary>
-internal static class GaiaCatalog
+public static class GaiaCatalog
 {
     private const int HeaderSize = 16;
     private const int RecordSize = 36;
@@ -27,8 +34,8 @@ internal static class GaiaCatalog
     /// The file must hold at least the claimed star block; trailing bytes are ignored. Records with a
     /// non-finite ra, dec, mag, pmra or pmdec are skipped and counted.
     /// </summary>
-    /// <exception cref="PlateSolveException"><see cref="PlateSolveErrorKind.Io"/> or <see cref="PlateSolveErrorKind.InvalidCatalog"/>.</exception>
-    public static GaiaStar[] LoadGaiaBinary(string path, out GaiaLoadInfo info)
+    /// <exception cref="Tetra3Exception"><see cref="Tetra3ErrorKind.Io"/> or <see cref="Tetra3ErrorKind.InvalidCatalog"/>.</exception>
+    internal static GaiaStar[] LoadGaiaBinary(string path, out GaiaLoadInfo info)
     {
         ArgumentNullException.ThrowIfNull(path);
         try
@@ -38,11 +45,11 @@ internal static class GaiaCatalog
         }
         catch (IOException e)
         {
-            throw PlateSolveException.Io(e);
+            throw Tetra3Exception.Io(e);
         }
         catch (UnauthorizedAccessException e)
         {
-            throw PlateSolveException.Io(new IOException(e.Message, e));
+            throw Tetra3Exception.Io(new IOException(e.Message, e));
         }
     }
 
@@ -54,14 +61,14 @@ internal static class GaiaCatalog
         // Validate magic
         if (!header[..4].SequenceEqual("GDR3"u8))
         {
-            throw PlateSolveException.InvalidCatalog("Gaia binary: expected magic 'GDR3'");
+            throw Tetra3Exception.InvalidCatalog("Gaia binary: expected magic 'GDR3'");
         }
 
         // Validate version
         uint version = BinaryPrimitives.ReadUInt32LittleEndian(header[4..8]);
         if (version != 1)
         {
-            throw PlateSolveException.InvalidCatalog($"Gaia binary: unsupported version {version}, expected 1");
+            throw Tetra3Exception.InvalidCatalog($"Gaia binary: unsupported version {version}, expected 1");
         }
 
         ulong numStars = BinaryPrimitives.ReadUInt64LittleEndian(header[8..16]);
@@ -75,20 +82,20 @@ internal static class GaiaCatalog
         }
         catch (OverflowException)
         {
-            throw PlateSolveException.InvalidCatalog("Gaia binary: num_stars * record_size overflows");
+            throw Tetra3Exception.InvalidCatalog("Gaia binary: num_stars * record_size overflows");
         }
         long len = file.Length;
         ulong dataBytes = len > HeaderSize ? (ulong)(len - HeaderSize) : 0UL;
         if (dataBytes < expectedBytes)
         {
-            throw PlateSolveException.InvalidCatalog(
+            throw Tetra3Exception.InvalidCatalog(
                 $"Gaia binary: header claims {numStars} stars ({expectedBytes} bytes) but file has only {dataBytes} data bytes");
         }
         if (numStars > (ulong)Array.MaxLength)
         {
             // Rust converts the count to usize first; on a 64-bit target that cannot fail, but a
             // .NET array cannot hold more than Array.MaxLength elements.
-            throw PlateSolveException.InvalidCatalog("Gaia binary: num_stars exceeds addressable memory");
+            throw Tetra3Exception.InvalidCatalog("Gaia binary: num_stars exceeds addressable memory");
         }
 
         int n = (int)numStars;

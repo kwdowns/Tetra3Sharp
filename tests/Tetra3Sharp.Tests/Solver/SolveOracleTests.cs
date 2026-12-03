@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Tests.Solver;
 /// The solve gate on <c>Oracle/solve_synth.json</c>: the oracle's own centroids
 /// (<c>extract_synth.json</c> arm <c>local64</c>, so independent of the C# extractor) solved on the
 /// oracle database <c>band-g8.0.t3db</c>, arms A (with covariance) and B (Nx3, no covariance), through
-/// both the T3DB import and the memory-mapped SLDB; and arm T: a strict hinted solve seeded
+/// both the T3DB import and the memory-mapped T3M; and arm T: a strict hinted solve seeded
 /// with arm A's quaternion.
 /// </summary>
 [Trait("Category", "Slow")]
@@ -24,7 +24,7 @@ public sealed class SolveOracleTests
         return (solve, byName);
     });
 
-    public static TheoryData<string> DbKinds => new() { "t3db", "sldb" };
+    public static TheoryData<string> DbKinds => new() { "t3db", "t3m" };
 
     [Theory]
     [MemberData(nameof(DbKinds))]
@@ -35,7 +35,7 @@ public sealed class SolveOracleTests
         JsonElement root = solveDoc.RootElement;
         Assert.Equal((int)db.Props.NumPatterns, root.GetProperty("db_num_patterns").GetInt32());
         JsonElement kwargs = root.GetProperty("solve_kwargs");
-        var solver = new PlateSolver(PlateSolveDatabase.FromSolverDatabase(db));
+        var solver = new PlateSolver((db));
         var sum = new SolveGolden.Summary();
 
         foreach (JsonElement frame in root.GetProperty("frames").EnumerateArray())
@@ -69,7 +69,7 @@ public sealed class SolveOracleTests
         JsonElement root = solveDoc.RootElement;
         JsonElement kwargs = root.GetProperty("solve_kwargs");
         JsonElement trackKw = root.GetProperty("tracking_kwargs");
-        var solver = new PlateSolver(PlateSolveDatabase.FromSolverDatabase(db));
+        var solver = new PlateSolver((db));
         var sum = new SolveGolden.Summary();
 
         foreach (JsonElement frame in root.GetProperty("frames").EnumerateArray())

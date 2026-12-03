@@ -10,14 +10,14 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp.Format;
 
 /// <summary>
-/// SLDB v1, our own star-database format: a little-endian file of 64-byte-aligned
-/// sections that the engine maps and reads in place, with no parsing and no copy. The T3DB v2 codec
-/// (<see cref="SolverDatabase.ToBytes"/>) stays for oracle import and export only.
+/// T3M v1, the memory-mapped star-database format (not part of tetra3): a little-endian file of 64-byte-aligned
+/// sections that are mapped and read in place, with no parsing and no copy. The T3DB v2 codec
+/// (<see cref="SolverDatabase.ToBytes"/>) is the format tetra3rs reads and writes.
 /// </summary>
 /// <remarks>
 /// <para>Header (192 bytes), then the section table (13 entries of 24 bytes), then the sections:</para>
 /// <code>
-///   0  "SLDB"            4  u32 version (1)      8  u32 flags (0)       12 u32 header bytes (192)
+///   0  "T3MD"           4  u32 version (1)      8  u32 flags (0)       12 u32 header bytes (192)
 ///  16  u64 file length  24  sha256 of the source catalog (32 bytes)
 ///  56  u32 n_stars      60  u32 nside           64  u32 n_lat          68 u32 n_lon
 ///  72  u64 n_slots      80  u32 max star index (u32::MAX without patterns)  84 u32 section count (13)
@@ -54,7 +54,7 @@ internal static unsafe class StarDbFile
     /// <summary>Byte offset of the first section in a file this writer produces.</summary>
     internal const int FirstSectionOffset = 512;
 
-    internal static ReadOnlySpan<byte> Magic => "SLDB"u8;
+    internal static ReadOnlySpan<byte> Magic => "T3MD"u8;
 
     // Header field offsets.
     internal const int OffVersion = 4;
@@ -77,35 +77,35 @@ internal static unsafe class StarDbFile
 
     // Layout order of the sections in a written file: the pattern table first (probe order), then
     // the hot star vectors and grid, then the cold star fields.
-    private static readonly StarDbSection[] LayoutOrder =
+    private static readonly MappedSection[] LayoutOrder =
     [
-        StarDbSection.PatternRank, StarDbSection.PatKeyHash, StarDbSection.PatStars, StarDbSection.PatLargestEdge,
-        StarDbSection.StarX, StarDbSection.StarY, StarDbSection.StarZ,
-        StarDbSection.CellOffsets, StarDbSection.CellStars,
-        StarDbSection.StarId, StarDbSection.StarMag, StarDbSection.StarRa, StarDbSection.StarDec,
+        MappedSection.PatternRank, MappedSection.PatKeyHash, MappedSection.PatStars, MappedSection.PatLargestEdge,
+        MappedSection.StarX, MappedSection.StarY, MappedSection.StarZ,
+        MappedSection.CellOffsets, MappedSection.CellStars,
+        MappedSection.StarId, MappedSection.StarMag, MappedSection.StarRa, MappedSection.StarDec,
     ];
 
     /// <summary>Element size in bytes of each section id.</summary>
-    internal static uint ElementSize(StarDbSection id) => id switch
+    internal static uint ElementSize(MappedSection id) => id switch
     {
-        StarDbSection.StarId => 8,
-        StarDbSection.PatternRank => 64,
-        StarDbSection.PatKeyHash => 2,
-        StarDbSection.PatStars => 16,
-        StarDbSection.StarX or StarDbSection.StarY or StarDbSection.StarZ or StarDbSection.StarMag
-            or StarDbSection.StarRa or StarDbSection.StarDec or StarDbSection.CellOffsets
-            or StarDbSection.CellStars or StarDbSection.PatLargestEdge => 4,
+        MappedSection.StarId => 8,
+        MappedSection.PatternRank => 64,
+        MappedSection.PatKeyHash => 2,
+        MappedSection.PatStars => 16,
+        MappedSection.StarX or MappedSection.StarY or MappedSection.StarZ or MappedSection.StarMag
+            or MappedSection.StarRa or MappedSection.StarDec or MappedSection.CellOffsets
+            or MappedSection.CellStars or MappedSection.PatLargestEdge => 4,
         _ => 0,
     };
 
     // ── Writer ──
 
     /// <summary>
-    /// Encode <paramref name="db"/> as SLDB v1. The database is validated first; its
+    /// Encode <paramref name="db"/> as T3M v1. The database is validated first; its
     /// <see cref="SolverDatabase.StarCatalogIds"/> must equal the catalog's star ids (true of every
     /// generated or imported database), because the file stores the ids once.
     /// </summary>
-    public static byte[] ToBytes(SolverDatabase db, StarDbBuildInfo info)
+    public static byte[] ToBytes(SolverDatabase db, MappedBuildInfo info)
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(info);
@@ -131,40 +131,40 @@ internal static unsafe class StarDbFile
         {
             if (ids[i] != cat.GetStar(i).Id)
             {
-                throw PlateSolveException.InvalidInput(
-                    $"SLDB: star_catalog_ids[{i}] ({ids[i]}) differs from the catalog's star id ({cat.GetStar(i).Id}); the format stores ids once");
+                throw Tetra3Exception.InvalidInput(
+                    $"T3M: star_catalog_ids[{i}] ({ids[i]}) differs from the catalog's star id ({cat.GetStar(i).Id}); the format stores ids once");
             }
         }
 
         // Section counts and layout.
         Span<long> counts = stackalloc long[SectionCount + 1];
-        counts[(int)StarDbSection.StarX] = nStars;
-        counts[(int)StarDbSection.StarY] = nStars;
-        counts[(int)StarDbSection.StarZ] = nStars;
-        counts[(int)StarDbSection.StarId] = nStars;
-        counts[(int)StarDbSection.StarMag] = nStars;
-        counts[(int)StarDbSection.StarRa] = nStars;
-        counts[(int)StarDbSection.StarDec] = nStars;
-        counts[(int)StarDbSection.CellOffsets] = cat.CellOffsets.Length;
-        counts[(int)StarDbSection.CellStars] = cat.StarIndices.Length;
-        counts[(int)StarDbSection.PatternRank] = pc.Blocks.Length;
-        counts[(int)StarDbSection.PatKeyHash] = nPatterns;
-        counts[(int)StarDbSection.PatStars] = nPatterns;
-        counts[(int)StarDbSection.PatLargestEdge] = nPatterns;
+        counts[(int)MappedSection.StarX] = nStars;
+        counts[(int)MappedSection.StarY] = nStars;
+        counts[(int)MappedSection.StarZ] = nStars;
+        counts[(int)MappedSection.StarId] = nStars;
+        counts[(int)MappedSection.StarMag] = nStars;
+        counts[(int)MappedSection.StarRa] = nStars;
+        counts[(int)MappedSection.StarDec] = nStars;
+        counts[(int)MappedSection.CellOffsets] = cat.CellOffsets.Length;
+        counts[(int)MappedSection.CellStars] = cat.StarIndices.Length;
+        counts[(int)MappedSection.PatternRank] = pc.Blocks.Length;
+        counts[(int)MappedSection.PatKeyHash] = nPatterns;
+        counts[(int)MappedSection.PatStars] = nPatterns;
+        counts[(int)MappedSection.PatLargestEdge] = nPatterns;
 
         Span<long> offsets = stackalloc long[SectionCount + 1];
         long pos = FirstSectionOffset;
-        foreach (StarDbSection id in LayoutOrder)
+        foreach (MappedSection id in LayoutOrder)
         {
             offsets[(int)id] = pos;
             pos = AlignUp(pos + (counts[(int)id] * ElementSize(id)), SectionAlignment);
         }
         // The file ends where the last section ends (no trailing pad).
-        StarDbSection last = LayoutOrder[^1];
+        MappedSection last = LayoutOrder[^1];
         long fileLength = offsets[(int)last] + (counts[(int)last] * ElementSize(last));
         if (fileLength > Array.MaxLength)
         {
-            throw PlateSolveException.InvalidInput($"SLDB: {fileLength} bytes do not fit in one buffer");
+            throw Tetra3Exception.InvalidInput($"T3M: {fileLength} bytes do not fit in one buffer");
         }
 
         byte[] file = new byte[fileLength];
@@ -191,7 +191,7 @@ internal static unsafe class StarDbFile
         // Section table, in id order.
         for (int k = 0; k < SectionCount; k++)
         {
-            var id = (StarDbSection)(k + 1);
+            var id = (MappedSection)(k + 1);
             Span<byte> e = f.Slice(HeaderBytes + (k * SectionEntryBytes), SectionEntryBytes);
             BinaryPrimitives.WriteUInt32LittleEndian(e, (uint)id);
             BinaryPrimitives.WriteUInt32LittleEndian(e[4..], ElementSize(id));
@@ -201,36 +201,36 @@ internal static unsafe class StarDbFile
 
         // Sections.
         ReadOnlySpan<Vec3f> vectors = db.StarVectors;
-        Span<float> x = Section<float>(f, offsets, counts, StarDbSection.StarX);
-        Span<float> y = Section<float>(f, offsets, counts, StarDbSection.StarY);
-        Span<float> z = Section<float>(f, offsets, counts, StarDbSection.StarZ);
-        Span<long> idOut = Section<long>(f, offsets, counts, StarDbSection.StarId);
-        Span<float> mag = Section<float>(f, offsets, counts, StarDbSection.StarMag);
-        Span<float> ra = Section<float>(f, offsets, counts, StarDbSection.StarRa);
-        Span<float> dec = Section<float>(f, offsets, counts, StarDbSection.StarDec);
+        Span<float> x = Section<float>(f, offsets, counts, MappedSection.StarX);
+        Span<float> y = Section<float>(f, offsets, counts, MappedSection.StarY);
+        Span<float> z = Section<float>(f, offsets, counts, MappedSection.StarZ);
+        Span<long> idOut = Section<long>(f, offsets, counts, MappedSection.StarId);
+        Span<float> mag = Section<float>(f, offsets, counts, MappedSection.StarMag);
+        Span<float> ra = Section<float>(f, offsets, counts, MappedSection.StarRa);
+        Span<float> dec = Section<float>(f, offsets, counts, MappedSection.StarDec);
         for (int i = 0; i < nStars; i++)
         {
             x[i] = vectors[i].X;
             y[i] = vectors[i].Y;
             z[i] = vectors[i].Z;
-            Star s = cat.GetStar(i);
+            CatalogStar s = cat.GetStar(i);
             idOut[i] = s.Id;
             mag[i] = s.Mag;
             ra[i] = s.RaRad;
             dec[i] = s.DecRad;
         }
-        cat.CellOffsets.CopyTo(Section<uint>(f, offsets, counts, StarDbSection.CellOffsets));
-        cat.StarIndices.CopyTo(Section<uint>(f, offsets, counts, StarDbSection.CellStars));
-        pc.Blocks.CopyTo(Section<RankBlock>(f, offsets, counts, StarDbSection.PatternRank));
+        cat.CellOffsets.CopyTo(Section<uint>(f, offsets, counts, MappedSection.CellOffsets));
+        cat.StarIndices.CopyTo(Section<uint>(f, offsets, counts, MappedSection.CellStars));
+        pc.Blocks.CopyTo(Section<RankBlock>(f, offsets, counts, MappedSection.PatternRank));
         pc.CopySoA(
-            Section<ushort>(f, offsets, counts, StarDbSection.PatKeyHash),
-            MemoryMarshal.Cast<byte, uint>(SectionBytes(f, offsets, counts, StarDbSection.PatStars)),
-            Section<float>(f, offsets, counts, StarDbSection.PatLargestEdge));
+            Section<ushort>(f, offsets, counts, MappedSection.PatKeyHash),
+            MemoryMarshal.Cast<byte, uint>(SectionBytes(f, offsets, counts, MappedSection.PatStars)),
+            Section<float>(f, offsets, counts, MappedSection.PatLargestEdge));
         return file;
     }
 
-    /// <summary>Write <paramref name="db"/> to <paramref name="path"/> as SLDB v1 (<see cref="ToBytes"/>).</summary>
-    public static void Write(SolverDatabase db, string path, StarDbBuildInfo info)
+    /// <summary>Write <paramref name="db"/> to <paramref name="path"/> as T3M v1 (<see cref="ToBytes"/>).</summary>
+    public static void Write(SolverDatabase db, string path, MappedBuildInfo info)
     {
         byte[] bytes = ToBytes(db, info);
         try
@@ -239,18 +239,18 @@ internal static unsafe class StarDbFile
         }
         catch (IOException e)
         {
-            throw PlateSolveException.Io(e);
+            throw Tetra3Exception.Io(e);
         }
     }
 
     // ── Loader ──
 
     /// <summary>
-    /// Map an SLDB file read-only and validate it. The returned database's star catalog and pattern
+    /// Map an T3M file read-only and validate it. The returned database's star catalog and pattern
     /// table are views over the mapping; dispose the result to unmap (which invalidates them).
     /// </summary>
     /// <param name="path">The file.</param>
-    /// <exception cref="PlateSolveException">An I/O error, or a file that fails any check (kind InvalidInput).</exception>
+    /// <exception cref="Tetra3Exception">An I/O error, or a file that fails any check (kind InvalidInput).</exception>
     public static MappedStarDb Open(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -279,7 +279,7 @@ internal static unsafe class StarDbFile
         catch (IOException e)
         {
             Cleanup();
-            throw PlateSolveException.Io(e);
+            throw Tetra3Exception.Io(e);
         }
         catch
         {
@@ -297,8 +297,8 @@ internal static unsafe class StarDbFile
     }
 
     /// <summary>
-    /// Load an SLDB image from memory: the bytes are copied once into a pinned, 64-byte-aligned buffer
-    /// that the database's views point into (tests and tools; the engine maps with <see cref="Open"/>).
+    /// Load an T3M image from memory: the bytes are copied once into a pinned, 64-byte-aligned buffer
+    /// that the database's views point into (<see cref="Open"/> maps a file instead).
     /// </summary>
     public static MappedStarDb Load(ReadOnlySpan<byte> bytes)
     {
@@ -313,8 +313,8 @@ internal static unsafe class StarDbFile
         return owner;
     }
 
-    /// <summary>Decode and check the header of an SLDB file without the section checks (the tool's <c>info</c>).</summary>
-    public static StarDbHeader ReadHeader(ReadOnlySpan<byte> bytes, long fileLength)
+    /// <summary>Decode and check the header of an T3M file without the section checks (the tool's <c>info</c>).</summary>
+    public static MappedDatabaseHeader ReadHeader(ReadOnlySpan<byte> bytes, long fileLength)
     {
         fixed (byte* p = bytes)
         {
@@ -322,45 +322,45 @@ internal static unsafe class StarDbFile
         }
     }
 
-    private static StarDbHeader ParseHeader(byte* p, long available, long fileLength)
+    private static MappedDatabaseHeader ParseHeader(byte* p, long available, long fileLength)
     {
         if (fileLength < HeaderBytes || available < HeaderBytes) throw Truncated(fileLength);
         var h = new ReadOnlySpan<byte>(p, HeaderBytes);
-        if (!h.StartsWith(Magic)) throw Invalid("not an SLDB file (bad magic)");
+        if (!h.StartsWith(Magic)) throw Invalid("not an T3M file (bad magic)");
         uint version = BinaryPrimitives.ReadUInt32LittleEndian(h[OffVersion..]);
         if (version != FormatVersion)
         {
-            throw Invalid($"unsupported SLDB version {version} (this build reads version {FormatVersion})");
+            throw Invalid($"unsupported T3M version {version} (this build reads version {FormatVersion})");
         }
         uint flags = BinaryPrimitives.ReadUInt32LittleEndian(h[OffFlags..]);
-        if (flags != 0) throw Invalid($"unsupported SLDB flags 0x{flags:x8}");
+        if (flags != 0) throw Invalid($"unsupported T3M flags 0x{flags:x8}");
         uint headerBytes = BinaryPrimitives.ReadUInt32LittleEndian(h[OffHeaderBytes..]);
-        if (headerBytes != HeaderBytes) throw Invalid($"SLDB header size {headerBytes}, expected {HeaderBytes}");
+        if (headerBytes != HeaderBytes) throw Invalid($"T3M header size {headerBytes}, expected {HeaderBytes}");
         ulong declared = BinaryPrimitives.ReadUInt64LittleEndian(h[OffFileLength..]);
         if (declared != (ulong)fileLength)
         {
-            throw Invalid($"SLDB file is {fileLength} bytes but its header says {declared} (truncated or extended)");
+            throw Invalid($"T3M file is {fileLength} bytes but its header says {declared} (truncated or extended)");
         }
         if (BinaryPrimitives.ReadUInt16LittleEndian(h[OffEquinoxPad..]) != 0 || h[OffReserved..].ContainsAnyExcept((byte)0))
         {
-            throw Invalid("SLDB header reserved bytes are not zero");
+            throw Invalid("T3M header reserved bytes are not zero");
         }
         int vlen = h[OffTetra3Version];
         ReadOnlySpan<byte> vfield = h.Slice(OffTetra3Version + 1, Tetra3VersionMaxBytes);
         if (vlen > Tetra3VersionMaxBytes || vfield[vlen..].ContainsAnyExcept((byte)0))
         {
-            throw Invalid("SLDB tetra3 version field is malformed");
+            throw Invalid("T3M tetra3 version field is malformed");
         }
         uint nStars = BinaryPrimitives.ReadUInt32LittleEndian(h[OffNumStars..]);
         ulong nSlots = BinaryPrimitives.ReadUInt64LittleEndian(h[OffNumSlots..]);
-        if (nStars > int.MaxValue) throw Invalid($"SLDB: {nStars} stars do not fit in memory");
-        if (nSlots > int.MaxValue) throw Invalid($"SLDB: pattern table of {nSlots} slots does not fit in memory");
+        if (nStars > int.MaxValue) throw Invalid($"T3M: {nStars} stars do not fit in memory");
+        if (nSlots > int.MaxValue) throw Invalid($"T3M: pattern table of {nSlots} slots does not fit in memory");
         uint sectionCount = BinaryPrimitives.ReadUInt32LittleEndian(h[OffSectionCount..]);
-        if (sectionCount != SectionCount) throw Invalid($"SLDB section count {sectionCount}, expected {SectionCount}");
+        if (sectionCount != SectionCount) throw Invalid($"T3M section count {sectionCount}, expected {SectionCount}");
         long tableEnd = HeaderBytes + ((long)SectionCount * SectionEntryBytes);
-        if (fileLength < tableEnd || available < tableEnd) throw Invalid("SLDB section table runs past the end of the file");
+        if (fileLength < tableEnd || available < tableEnd) throw Invalid("T3M section table runs past the end of the file");
 
-        var sections = new (StarDbSection Id, uint ElementSize, long Offset, long Count)[SectionCount];
+        var sections = new (MappedSection Id, uint ElementSize, long Offset, long Count)[SectionCount];
         var table = new ReadOnlySpan<byte>(p + HeaderBytes, SectionCount * SectionEntryBytes);
         for (int k = 0; k < SectionCount; k++)
         {
@@ -369,10 +369,10 @@ internal static unsafe class StarDbFile
             uint elem = BinaryPrimitives.ReadUInt32LittleEndian(e[4..]);
             ulong offset = BinaryPrimitives.ReadUInt64LittleEndian(e[8..]);
             ulong count = BinaryPrimitives.ReadUInt64LittleEndian(e[16..]);
-            sections[k] = ((StarDbSection)id, elem, offset > long.MaxValue ? -1 : (long)offset, count > long.MaxValue ? -1 : (long)count);
+            sections[k] = ((MappedSection)id, elem, offset > long.MaxValue ? -1 : (long)offset, count > long.MaxValue ? -1 : (long)count);
         }
 
-        return new StarDbHeader
+        return new MappedDatabaseHeader
         {
             Version = version,
             Flags = flags,
@@ -392,7 +392,7 @@ internal static unsafe class StarDbFile
 
     private static SolverDatabase Parse(byte* p, long length, MappedStarDb owner)
     {
-        StarDbHeader header = ParseHeader(p, length, length);
+        MappedDatabaseHeader header = ParseHeader(p, length, length);
         owner.Header = header;
         long tableEnd = HeaderBytes + ((long)SectionCount * SectionEntryBytes);
 
@@ -402,19 +402,19 @@ internal static unsafe class StarDbFile
         Span<long> sorted = stackalloc long[SectionCount];
         Span<long> ends = stackalloc long[SectionCount];
         int k = 0; // non-empty sections entered in sorted/ends
-        foreach ((StarDbSection id, uint elem, long offset, long count) in header.Sections)
+        foreach ((MappedSection id, uint elem, long offset, long count) in header.Sections)
         {
             uint n = (uint)id;
-            if (n < 1 || n > SectionCount) throw Invalid($"SLDB: unknown section id {n}");
-            if (offsets[(int)n] != 0) throw Invalid($"SLDB: section {id} appears twice");
-            if (elem != ElementSize(id)) throw Invalid($"SLDB: section {id} has element size {elem}, expected {ElementSize(id)}");
+            if (n < 1 || n > SectionCount) throw Invalid($"T3M: unknown section id {n}");
+            if (offsets[(int)n] != 0) throw Invalid($"T3M: section {id} appears twice");
+            if (elem != ElementSize(id)) throw Invalid($"T3M: section {id} has element size {elem}, expected {ElementSize(id)}");
             if (offset < tableEnd || offset % SectionAlignment != 0)
             {
-                throw Invalid($"SLDB: section {id} offset {offset} is not a {SectionAlignment}-byte boundary after the section table");
+                throw Invalid($"T3M: section {id} offset {offset} is not a {SectionAlignment}-byte boundary after the section table");
             }
             if (count < 0 || count > int.MaxValue || offset > length || count > (length - offset) / elem)
             {
-                throw Invalid($"SLDB: section {id} ({count} × {elem} bytes at {offset}) runs past the end of the {length}-byte file");
+                throw Invalid($"T3M: section {id} ({count} × {elem} bytes at {offset}) runs past the end of the {length}-byte file");
             }
             offsets[(int)n] = offset;
             counts[(int)n] = count;
@@ -442,51 +442,51 @@ internal static unsafe class StarDbFile
         }
         for (int i = 1; i < k; i++)
         {
-            if (ends[i - 1] > sorted[i]) throw Invalid("SLDB: sections overlap");
+            if (ends[i - 1] > sorted[i]) throw Invalid("T3M: sections overlap");
         }
 
         // Count relations.
         int nStars = header.NumStars;
         int nSlots = header.NumSlots;
         DatabaseProperties props = header.Props;
-        int nPatterns = (int)counts[(int)StarDbSection.PatKeyHash];
-        foreach (StarDbSection id in (ReadOnlySpan<StarDbSection>)
-                 [StarDbSection.StarX, StarDbSection.StarY, StarDbSection.StarZ, StarDbSection.StarId,
-                  StarDbSection.StarMag, StarDbSection.StarRa, StarDbSection.StarDec, StarDbSection.CellStars])
+        int nPatterns = (int)counts[(int)MappedSection.PatKeyHash];
+        foreach (MappedSection id in (ReadOnlySpan<MappedSection>)
+                 [MappedSection.StarX, MappedSection.StarY, MappedSection.StarZ, MappedSection.StarId,
+                  MappedSection.StarMag, MappedSection.StarRa, MappedSection.StarDec, MappedSection.CellStars])
         {
-            if (counts[(int)id] != nStars) throw Invalid($"SLDB: section {id} has {counts[(int)id]} entries for {nStars} stars");
+            if (counts[(int)id] != nStars) throw Invalid($"T3M: section {id} has {counts[(int)id]} entries for {nStars} stars");
         }
-        if (counts[(int)StarDbSection.CellOffsets] != ((long)header.NLat * header.NLon) + 1)
+        if (counts[(int)MappedSection.CellOffsets] != ((long)header.NLat * header.NLon) + 1)
         {
-            throw Invalid($"SLDB: CellOffsets has {counts[(int)StarDbSection.CellOffsets]} entries for a {header.NLat}×{header.NLon} grid");
+            throw Invalid($"T3M: CellOffsets has {counts[(int)MappedSection.CellOffsets]} entries for a {header.NLat}×{header.NLon} grid");
         }
-        if (counts[(int)StarDbSection.PatStars] != nPatterns || counts[(int)StarDbSection.PatLargestEdge] != nPatterns)
+        if (counts[(int)MappedSection.PatStars] != nPatterns || counts[(int)MappedSection.PatLargestEdge] != nPatterns)
         {
-            throw Invalid("SLDB: the pattern sections have different lengths");
+            throw Invalid("T3M: the pattern sections have different lengths");
         }
         // props.num_patterns is a build statistic: tetra3's validate only bounds it by the table size
         // (database.rs:687), so it need not equal the occupied-slot count; SolverDatabase.Validate
         // below checks that bound.
-        if (nPatterns > nSlots) throw Invalid($"SLDB: {nPatterns} pattern entries exceed the pattern table size ({nSlots})");
-        if ((long)nPatterns * 4 > int.MaxValue) throw Invalid($"SLDB: {nPatterns} pattern entries do not fit in memory");
+        if (nPatterns > nSlots) throw Invalid($"T3M: {nPatterns} pattern entries exceed the pattern table size ({nSlots})");
+        if ((long)nPatterns * 4 > int.MaxValue) throw Invalid($"T3M: {nPatterns} pattern entries do not fit in memory");
         long nBlocks = ((long)nSlots + PatternCatalog.SlotsPerBlock - 1) / PatternCatalog.SlotsPerBlock;
-        if (counts[(int)StarDbSection.PatternRank] != nBlocks)
+        if (counts[(int)MappedSection.PatternRank] != nBlocks)
         {
-            throw Invalid($"SLDB: PatternRank has {counts[(int)StarDbSection.PatternRank]} blocks, expected {nBlocks} for {nSlots} slots");
+            throw Invalid($"T3M: PatternRank has {counts[(int)MappedSection.PatternRank]} blocks, expected {nBlocks} for {nSlots} slots");
         }
         if (nPatterns > 0 ? header.MaxStarIndex >= (uint)nStars : header.MaxStarIndex != uint.MaxValue)
         {
-            throw Invalid($"SLDB: stored largest pattern star index {header.MaxStarIndex} is out of range for {nStars} stars");
+            throw Invalid($"T3M: stored largest pattern star index {header.MaxStarIndex} is out of range for {nStars} stars");
         }
 
         // Views.
-        SectionView<float> x = View<float>(p, offsets, counts, StarDbSection.StarX, owner);
-        SectionView<float> y = View<float>(p, offsets, counts, StarDbSection.StarY, owner);
-        SectionView<float> z = View<float>(p, offsets, counts, StarDbSection.StarZ, owner);
-        SectionView<RankBlock> blocks = View<RankBlock>(p, offsets, counts, StarDbSection.PatternRank, owner);
-        SectionView<ushort> keyHash = View<ushort>(p, offsets, counts, StarDbSection.PatKeyHash, owner);
-        var patStars = SectionView<uint>.Native((uint*)(p + offsets[(int)StarDbSection.PatStars]), nPatterns * 4, owner);
-        SectionView<float> edges = View<float>(p, offsets, counts, StarDbSection.PatLargestEdge, owner);
+        SectionView<float> x = View<float>(p, offsets, counts, MappedSection.StarX, owner);
+        SectionView<float> y = View<float>(p, offsets, counts, MappedSection.StarY, owner);
+        SectionView<float> z = View<float>(p, offsets, counts, MappedSection.StarZ, owner);
+        SectionView<RankBlock> blocks = View<RankBlock>(p, offsets, counts, MappedSection.PatternRank, owner);
+        SectionView<ushort> keyHash = View<ushort>(p, offsets, counts, MappedSection.PatKeyHash, owner);
+        var patStars = SectionView<uint>.Native((uint*)(p + offsets[(int)MappedSection.PatStars]), nPatterns * 4, owner);
+        SectionView<float> edges = View<float>(p, offsets, counts, MappedSection.PatLargestEdge, owner);
 
         ValidateRankDirectory(blocks.Span, nSlots, nPatterns);
 
@@ -498,11 +498,11 @@ internal static unsafe class StarDbFile
             uint max = MaxIndex(patStars.Span);
             if (max >= (uint)nStars)
             {
-                throw Invalid($"SLDB: pattern entry references star index {max} past the {nStars}-star table");
+                throw Invalid($"T3M: pattern entry references star index {max} past the {nStars}-star table");
             }
             if (max != header.MaxStarIndex)
             {
-                throw Invalid($"SLDB: largest pattern star index is {max} but the header says {header.MaxStarIndex}");
+                throw Invalid($"T3M: largest pattern star index is {max} but the header says {header.MaxStarIndex}");
             }
         }
 
@@ -510,12 +510,12 @@ internal static unsafe class StarDbFile
             header.Nside,
             header.NLat,
             header.NLon,
-            View<long>(p, offsets, counts, StarDbSection.StarId, owner),
-            View<float>(p, offsets, counts, StarDbSection.StarRa, owner),
-            View<float>(p, offsets, counts, StarDbSection.StarDec, owner),
-            View<float>(p, offsets, counts, StarDbSection.StarMag, owner),
-            View<uint>(p, offsets, counts, StarDbSection.CellOffsets, owner),
-            View<uint>(p, offsets, counts, StarDbSection.CellStars, owner),
+            View<long>(p, offsets, counts, MappedSection.StarId, owner),
+            View<float>(p, offsets, counts, MappedSection.StarRa, owner),
+            View<float>(p, offsets, counts, MappedSection.StarDec, owner),
+            View<float>(p, offsets, counts, MappedSection.StarMag, owner),
+            View<uint>(p, offsets, counts, MappedSection.CellOffsets, owner),
+            View<uint>(p, offsets, counts, MappedSection.CellStars, owner),
             owner);
         PatternCatalog patterns = PatternCatalog.FromSections(nSlots, blocks, keyHash, patStars, edges, owner);
 
@@ -545,7 +545,7 @@ internal static unsafe class StarDbFile
         for (int bi = 0; bi < blocks.Length; bi++)
         {
             ref readonly RankBlock blk = ref blocks[bi];
-            if (blk.Rank != acc) throw Invalid($"SLDB: rank block {bi} has prefix {blk.Rank}, expected {acc}");
+            if (blk.Rank != acc) throw Invalid($"T3M: rank block {bi} has prefix {blk.Rank}, expected {acc}");
             for (int w = 0; w < PatternCatalog.WordsPerBlock; w++)
             {
                 ulong word = blk.Bits[w];
@@ -553,20 +553,20 @@ internal static unsafe class StarDbFile
                 long valid = Math.Clamp(nSlots - firstSlot, 0, 64);
                 if (valid < 64 && (word >> (int)valid) != 0)
                 {
-                    throw Invalid("SLDB: occupancy bit set past the end of the table");
+                    throw Invalid("T3M: occupancy bit set past the end of the table");
                 }
                 acc += (ulong)BitOperations.PopCount(word);
             }
         }
         if (acc != (ulong)nPatterns)
         {
-            throw Invalid($"SLDB: rank directory counts {acc} occupied slots but {nPatterns} entries are stored");
+            throw Invalid($"T3M: rank directory counts {acc} occupied slots but {nPatterns} entries are stored");
         }
     }
 
     // ── Helpers ──
 
-    private static SectionView<T> View<T>(byte* p, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, StarDbSection id, MappedStarDb owner)
+    private static SectionView<T> View<T>(byte* p, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, MappedSection id, MappedStarDb owner)
         where T : unmanaged =>
         SectionView<T>.Native((T*)(p + offsets[(int)id]), (int)counts[(int)id], owner);
 
@@ -586,10 +586,10 @@ internal static unsafe class StarDbFile
         return Math.Max(Math.Max(m0, m1), Math.Max(m2, m3));
     }
 
-    private static Span<byte> SectionBytes(Span<byte> file, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, StarDbSection id) =>
+    private static Span<byte> SectionBytes(Span<byte> file, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, MappedSection id) =>
         file.Slice((int)offsets[(int)id], (int)(counts[(int)id] * ElementSize(id)));
 
-    private static Span<T> Section<T>(Span<byte> file, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, StarDbSection id)
+    private static Span<T> Section<T>(Span<byte> file, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, MappedSection id)
         where T : struct =>
         MemoryMarshal.Cast<byte, T>(SectionBytes(file, offsets, counts, id));
 
@@ -628,11 +628,11 @@ internal static unsafe class StarDbFile
 
     private static void RequireLittleEndian()
     {
-        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("SLDB is read in place and needs a little-endian host");
+        if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("T3M is read in place and needs a little-endian host");
     }
 
-    private static PlateSolveException Truncated(long length) =>
-        Invalid($"SLDB file truncated: {length} bytes, the header alone needs {HeaderBytes}");
+    private static Tetra3Exception Truncated(long length) =>
+        Invalid($"T3M file truncated: {length} bytes, the header alone needs {HeaderBytes}");
 
-    private static PlateSolveException Invalid(string detail) => PlateSolveException.InvalidInput(detail);
+    private static Tetra3Exception Invalid(string detail) => Tetra3Exception.InvalidInput(detail);
 }

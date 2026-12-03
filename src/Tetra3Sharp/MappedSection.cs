@@ -7,10 +7,15 @@ using System.Text;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 
-namespace Tetra3Sharp.Format;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
 
-/// <summary>Section ids of an SLDB v1 file.</summary>
-internal enum StarDbSection : uint
+namespace Tetra3Sharp;
+
+/// <summary>Section ids of an T3M v1 file.</summary>
+public enum MappedSection : uint
 {
     /// <summary>Star unit vector X (f32[n_stars]).</summary>
     StarX = 1,

@@ -20,9 +20,9 @@ namespace Tetra3Sharp.Benchmarks;
 public class TrackSolveBench
 {
     private string _path = null!;
-    private PlateSolveDatabase _db = null!;
+    private SolverDatabase _db = null!;
     private PlateSolver _solver = null!;
-    private ImageCentroid[] _centroids = null!;
+    private Centroid[] _centroids = null!;
     private SolveConfig _config = null!;
 
     [Params("f01_sky", "f08_sky", "f15_sky")]

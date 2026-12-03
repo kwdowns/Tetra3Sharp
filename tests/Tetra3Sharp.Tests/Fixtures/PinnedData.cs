@@ -22,7 +22,7 @@ internal static class PinnedData
     public const int GaiaRecords = 482_176;
 
     private static readonly Lazy<GaiaStar[]> GaiaLazy = new(LoadVerifiedGaia);
-    private static readonly Lazy<Star[]> BandG80Lazy = new(() => BuildBandStarList(GaiaLazy.Value, 2026.0, 8.0f));
+    private static readonly Lazy<CatalogStar[]> BandG80Lazy = new(() => BuildBandStarList(GaiaLazy.Value, 2026.0, 8.0f));
 
     /// <summary>The environment variable naming the Gaia catalogue file.</summary>
     public const string GaiaVariable = "TETRA3_GAIA_CATALOG";
@@ -80,7 +80,7 @@ internal static class PinnedData
     /// <c>star_from_gaia</c> at epoch 2026.0, stable sort by magnitude
     /// (<c>partial_cmp(..).unwrap_or(Equal)</c>), keep <c>mag &lt;= 8.0</c>.
     /// </summary>
-    public static Star[] BandG80
+    public static CatalogStar[] BandG80
     {
         get
         {
@@ -89,9 +89,9 @@ internal static class PinnedData
         }
     }
 
-    public static Star[] BuildBandStarList(GaiaStar[] gaia, double epochYear, float starMaxMagnitude)
+    public static CatalogStar[] BuildBandStarList(GaiaStar[] gaia, double epochYear, float starMaxMagnitude)
     {
-        var stars = new Star[gaia.Length];
+        var stars = new CatalogStar[gaia.Length];
         for (int i = 0; i < gaia.Length; i++) stars[i] = StarConversions.FromGaia(gaia[i], epochYear);
         StableSort.Sort(stars.AsSpan(), new ByMag());
         int kept = 0;
@@ -103,9 +103,9 @@ internal static class PinnedData
         return stars;
     }
 
-    private readonly struct ByMag : IComparer<Star>
+    private readonly struct ByMag : IComparer<CatalogStar>
     {
-        public int Compare(Star x, Star y) => new PartialOrderF32().Compare(x.Mag, y.Mag);
+        public int Compare(CatalogStar x, CatalogStar y) => new PartialOrderF32().Compare(x.Mag, y.Mag);
     }
 
     private static GaiaStar[] LoadVerifiedGaia()

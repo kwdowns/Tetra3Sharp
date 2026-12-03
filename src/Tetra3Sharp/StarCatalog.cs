@@ -47,9 +47,9 @@ internal sealed class StarCatalog
     private readonly SectionView<uint> _cellOffsets;
     private readonly SectionView<uint> _starIndices;
 
-    // Star storage, one of two forms. Managed: `_stars` (as Rust). Sections (SLDB):
+    // Star storage, one of two forms. Managed: `_stars` (as Rust). Sections (T3M):
     // structure-of-arrays views, `_stars` null and `_soa` set.
-    private readonly Star[]? _stars;
+    private readonly CatalogStar[]? _stars;
     private readonly bool _soa;
     private readonly SectionView<long> _ids;
     private readonly SectionView<float> _ra;
@@ -59,14 +59,14 @@ internal sealed class StarCatalog
 
     // Keeps the memory the section views point into alive (the mapped file); null for managed storage.
     private readonly object? _owner;
-    private Star[]? _starsCache;
+    private CatalogStar[]? _starsCache;
 
     /// <summary>
     /// <c>StarCatalog::new</c>: builds a catalog and spatial index, taking ownership of
     /// <paramref name="stars"/> (stored in the given order, not reordered).
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Unless <c>1 ≤ nside ≤ MaxNside</c> (Rust panics).</exception>
-    public StarCatalog(uint nside, Star[] stars)
+    public StarCatalog(uint nside, CatalogStar[] stars)
     {
         ArgumentNullException.ThrowIfNull(stars);
         if (nside == 0 || nside > MaxNside)
@@ -110,7 +110,7 @@ internal sealed class StarCatalog
         _count = stars.Length;
     }
 
-    private StarCatalog(uint nside, uint nLat, uint nLon, Star[] stars, uint[] cellOffsets, uint[] starIndices)
+    private StarCatalog(uint nside, uint nLat, uint nLon, CatalogStar[] stars, uint[] cellOffsets, uint[] starIndices)
     {
         _nside = nside;
         _nLat = nLat;
@@ -125,7 +125,7 @@ internal sealed class StarCatalog
     /// Assembles a catalog from raw fields without checking them — what serde deserialization does
     /// in Rust. Callers decoding a file must call <see cref="Validate"/> before querying.
     /// </summary>
-    internal static StarCatalog FromRawParts(uint nside, uint nLat, uint nLon, Star[] stars, uint[] cellOffsets, uint[] starIndices)
+    internal static StarCatalog FromRawParts(uint nside, uint nLat, uint nLon, CatalogStar[] stars, uint[] cellOffsets, uint[] starIndices)
     {
         ArgumentNullException.ThrowIfNull(stars);
         ArgumentNullException.ThrowIfNull(cellOffsets);
@@ -160,7 +160,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// A catalog over SLDB sections (our own; not in Rust): the star fields as
+    /// A catalog over T3M sections (our own; not in Rust): the star fields as
     /// structure-of-arrays and the CSR grid, none of it copied. Like <see cref="FromRawParts"/>, this
     /// checks nothing else; callers must call <see cref="Validate"/>. <paramref name="owner"/> keeps
     /// the memory alive.
@@ -179,12 +179,12 @@ internal sealed class StarCatalog
     {
         if (ra.Length != ids.Length || dec.Length != ids.Length || mag.Length != ids.Length)
         {
-            throw PlateSolveException.InvalidInput("StarCatalog: star sections have different lengths");
+            throw Tetra3Exception.InvalidInput("StarCatalog: star sections have different lengths");
         }
         return new StarCatalog(nside, nLat, nLon, ids, ra, dec, mag, cellOffsets, starIndices, owner);
     }
 
-    /// <summary>True for a catalog over SLDB sections (<see cref="FromSections"/>).</summary>
+    /// <summary>True for a catalog over T3M sections (<see cref="FromSections"/>).</summary>
     internal bool IsSectionBacked => _soa;
 
     /// <summary>What keeps a section-backed catalog's memory alive (the mapped file); null otherwise.</summary>
@@ -192,8 +192,8 @@ internal sealed class StarCatalog
 
     /// <summary>Star <paramref name="i"/>, in storage order.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Star GetStar(int i) =>
-        _stars is not null ? _stars[i] : new Star(_ids.Span[i], _ra.Span[i], _dec.Span[i], _mag.Span[i]);
+    public CatalogStar GetStar(int i) =>
+        _stars is not null ? _stars[i] : new CatalogStar(_ids.Span[i], _ra.Span[i], _dec.Span[i], _mag.Span[i]);
 
     /// <summary>The index resolution parameter.</summary>
     public uint Nside => _nside;
@@ -214,14 +214,14 @@ internal sealed class StarCatalog
     /// All catalog stars, in storage order. A section-backed catalog builds this array on first use
     /// and keeps it (cold data: diagnostics, export, tests); use <see cref="GetStar"/> there instead.
     /// </summary>
-    public ReadOnlySpan<Star> Stars
+    public ReadOnlySpan<CatalogStar> Stars
     {
         get
         {
             if (_stars is not null) return _stars;
             if (_starsCache is null)
             {
-                var all = new Star[_count];
+                var all = new CatalogStar[_count];
                 for (int i = 0; i < all.Length; i++) all[i] = GetStar(i);
                 _starsCache = all;
             }
@@ -244,16 +244,16 @@ internal sealed class StarCatalog
     /// values derived from these fields, so a catalog decoded from a corrupt or tampered file must
     /// pass this check before use.
     /// </summary>
-    /// <exception cref="PlateSolveException">Kind <see cref="PlateSolveErrorKind.InvalidInput"/>.</exception>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public void Validate()
     {
         if (_nside == 0 || _nside > MaxNside)
         {
-            throw PlateSolveException.InvalidInput($"StarCatalog: nside must be in [1, {MaxNside}], got {_nside}");
+            throw Tetra3Exception.InvalidInput($"StarCatalog: nside must be in [1, {MaxNside}], got {_nside}");
         }
         if (_nLat != 3 * _nside || _nLon != 4 * _nside)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"StarCatalog: n_lat/n_lon ({_nLat}/{_nLon}) inconsistent with nside {_nside}");
         }
         long nCells = (long)_nLat * _nLon;
@@ -261,7 +261,7 @@ internal sealed class StarCatalog
         ReadOnlySpan<uint> starIndices = _starIndices.Span;
         if (cellOffsets.Length != nCells + 1)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"StarCatalog: cell_offsets has {cellOffsets.Length} entries, expected {nCells + 1} (12*nside²+1)");
         }
         bool monotonic = cellOffsets[0] == 0;
@@ -271,20 +271,20 @@ internal sealed class StarCatalog
         }
         if (!monotonic || cellOffsets[(int)nCells] != (ulong)starIndices.Length)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 "StarCatalog: cell_offsets must rise monotonically from 0 to star_indices.len()");
         }
         int nStars = _count;
         if (starIndices.Length != nStars)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"StarCatalog: star_indices has {starIndices.Length} entries for {nStars} stars");
         }
         foreach (uint i in starIndices)
         {
             if (i >= (uint)nStars)
             {
-                throw PlateSolveException.InvalidInput("StarCatalog: star_indices contains an index past the star table");
+                throw Tetra3Exception.InvalidInput("StarCatalog: star_indices contains an index past the star table");
             }
         }
     }
@@ -322,7 +322,7 @@ internal sealed class StarCatalog
 
     /// <summary>
     /// <see cref="QueryIndicesFromUvecCached(Vec3f, float, ReadOnlySpan{Vec3f}, StarIndexBuffer)"/>
-    /// with the unit vectors as structure-of-arrays (the SLDB <c>StarX/Y/Z</c> sections), each
+    /// with the unit vectors as structure-of-arrays (the T3M <c>StarX/Y/Z</c> sections), each
     /// index-aligned with <see cref="Stars"/>. Our own overload: the dot product is formed exactly as
     /// <see cref="Vec3f.Dot"/> forms it, so the result is identical.
     /// </summary>
@@ -369,7 +369,7 @@ internal sealed class StarCatalog
         public readonly CandidateMode Mode;
         public readonly ReadOnlySpan<uint> CellOffsets;
         public readonly ReadOnlySpan<uint> StarIndices;
-        public readonly ReadOnlySpan<Star> Stars;
+        public readonly ReadOnlySpan<CatalogStar> Stars;
         public readonly ReadOnlySpan<float> Ra;
         public readonly ReadOnlySpan<float> Dec;
         public ReadOnlySpan<Vec3f> Vectors;

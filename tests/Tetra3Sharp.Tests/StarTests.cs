@@ -36,7 +36,7 @@ public class StarTests
                 bool pole = r[9].GetInt32() != 0;
 
                 var g = new GaiaStar(id, (float)raDeg, (float)decDeg, BitConverter.UInt32BitsToSingle(magBits), pmra, pmdec);
-                Star s = StarConversions.FromGaia(g, epoch);
+                CatalogStar s = StarConversions.FromGaia(g, epoch);
 
                 // Pole branch as star.rs decides it: |cos dec| > 0.05 applies proper motion.
                 bool ourPole = !(Math.Abs(Math.Cos(Tetra3Sharp.Numerics.RustMath.ToRadians((double)g.DecDeg))) > 0.05);
@@ -67,7 +67,7 @@ public class StarTests
     public void FromGaia_NoEpochKeepsJ2016Position()
     {
         var g = new GaiaStar(-42, 123.25f, -33.5f, 4.5f, 1000f, -2000f);
-        Star s = StarConversions.FromGaia(g, null);
+        CatalogStar s = StarConversions.FromGaia(g, null);
         Assert.Equal(-42, s.Id);
         Assert.Equal((float)(123.25 * (Math.PI / 180.0)), s.RaRad);
         Assert.Equal((float)(-33.5 * (Math.PI / 180.0)), s.DecRad);
@@ -79,8 +79,8 @@ public class StarTests
     {
         // cos(88°) ≈ 0.035 ≤ 0.05: proper motion is ignored even with a large pm and dt.
         var g = new GaiaStar(7, 10f, 88f, 1f, 5e5f, 5e5f);
-        Star withEpoch = StarConversions.FromGaia(g, 2100.0);
-        Star noEpoch = StarConversions.FromGaia(g, null);
+        CatalogStar withEpoch = StarConversions.FromGaia(g, 2100.0);
+        CatalogStar noEpoch = StarConversions.FromGaia(g, null);
         Assert.Equal(noEpoch.RaRad, withEpoch.RaRad);
         Assert.Equal(noEpoch.DecRad, withEpoch.DecRad);
     }
@@ -88,21 +88,21 @@ public class StarTests
     [Fact]
     public void UVec_IsRadecToUvec()
     {
-        var s = new Star(1, 0.7f, -0.3f, 5f);
+        var s = new CatalogStar(1, 0.7f, -0.3f, 5f);
         var u = s.UVec();
         Assert.Equal(MathF.Cos(-0.3f) * MathF.Cos(0.7f), u.X);
         Assert.Equal(MathF.Cos(-0.3f) * MathF.Sin(0.7f), u.Y);
         Assert.Equal(MathF.Sin(-0.3f), u.Z);
 
-        var x = new Star(2, 0f, 0f, 0f).UVec();
+        var x = new CatalogStar(2, 0f, 0f, 0f).UVec();
         Assert.Equal((1f, 0f, 0f), (x.X, x.Y, x.Z));
     }
 
     [Fact]
     public void Equality_IsPartialEq()
     {
-        Assert.Equal(new Star(1, 0f, 1f, 2f), new Star(1, -0f, 1f, 2f));
-        Assert.NotEqual(new Star(1, float.NaN, 1f, 2f), new Star(1, float.NaN, 1f, 2f));
-        Assert.True(new Star(1, 0f, 1f, 2f) != new Star(2, 0f, 1f, 2f));
+        Assert.Equal(new CatalogStar(1, 0f, 1f, 2f), new CatalogStar(1, -0f, 1f, 2f));
+        Assert.NotEqual(new CatalogStar(1, float.NaN, 1f, 2f), new CatalogStar(1, float.NaN, 1f, 2f));
+        Assert.True(new CatalogStar(1, 0f, 1f, 2f) != new CatalogStar(2, 0f, 1f, 2f));
     }
 }

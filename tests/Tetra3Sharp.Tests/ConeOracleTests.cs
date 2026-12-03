@@ -20,7 +20,7 @@ public class ConeOracleTests
     [Fact]
     public void ConeQuery_MatchesOracleExactly()
     {
-        Star[] stars = PinnedData.BandG80;
+        CatalogStar[] stars = PinnedData.BandG80;
         using JsonDocument doc = OracleData.Load("cone.json");
         JsonElement root = doc.RootElement;
         Assert.Equal(root.GetProperty("db_num_stars").GetInt32(), stars.Length);

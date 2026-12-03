@@ -84,8 +84,8 @@ public sealed class WcsRefineTests
     [Fact]
     public void CdInverseRoundtrip()
     {
-        var cd = new Mat2d(1.2e-5, -3.0e-6, 2.5e-6, 1.1e-5);
-        Assert.True(WcsRefine.CdInverse(cd, out Mat2d inv));
+        var cd = new Matrix2D(1.2e-5, -3.0e-6, 2.5e-6, 1.1e-5);
+        Assert.True(WcsRefine.CdInverse(cd, out Matrix2D inv));
         double i00 = (cd.A00 * inv.A00) + (cd.A01 * inv.A10);
         double i01 = (cd.A00 * inv.A01) + (cd.A01 * inv.A11);
         double i10 = (cd.A10 * inv.A00) + (cd.A11 * inv.A10);
@@ -100,20 +100,20 @@ public sealed class WcsRefineTests
     public void CdFromThetaNoParity()
     {
         const double theta = 0.3, ps = 1.7e-5;
-        Mat2d cd = WcsRefine.CdFromTheta(theta, ps, false);
+        Matrix2D cd = WcsRefine.CdFromTheta(theta, ps, false);
         Assert.True((cd.A00 * cd.A11) - (cd.A01 * cd.A10) > 0.0);
         (double c, double s) = (Math.Cos(theta), Math.Sin(theta));
-        AssertCd(cd, new Mat2d(ps * c, -ps * s, ps * s, ps * c));
+        AssertCd(cd, new Matrix2D(ps * c, -ps * s, ps * s, ps * c));
     }
 
     [Fact]
     public void CdFromThetaWithParity()
     {
         const double theta = -0.5, ps = 2.0e-5;
-        Mat2d cd = WcsRefine.CdFromTheta(theta, ps, true);
+        Matrix2D cd = WcsRefine.CdFromTheta(theta, ps, true);
         Assert.True((cd.A00 * cd.A11) - (cd.A01 * cd.A10) < 0.0);
         (double c, double s) = (Math.Cos(theta), Math.Sin(theta));
-        AssertCd(cd, new Mat2d(-ps * c, -ps * s, -ps * s, ps * c));
+        AssertCd(cd, new Matrix2D(-ps * c, -ps * s, -ps * s, ps * c));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class WcsRefineTests
         const uint width = 1000;
         double f = (width / 2.0) / Math.Tan(RustMath.ToRadians(10.0) / 2.0);
         double ps = 1.0 / f;
-        (Mat3f rot, float fov, bool parity) = WcsRefine.WcsToRotation(new Mat2d(ps, 0.0, 0.0, ps), crvalRa, crvalDec, width);
+        (Mat3f rot, float fov, bool parity) = WcsRefine.WcsToRotation(new Matrix2D(ps, 0.0, 0.0, ps), crvalRa, crvalDec, width);
         Assert.False(parity);
         Assert.True(MathF.Abs(RustMath.ToDegrees(fov) - 10.0f) < 0.01f, $"FOV: {RustMath.ToDegrees(fov)}");
         Vec3f boreCam = rot * new Vec3f(0.0f, 1.0f, 0.0f);
@@ -175,7 +175,7 @@ public sealed class WcsRefineTests
 
             // The CD matrix applies to observed pixels (x mirrored back).
             (double xObs, double yObs) = (-px, py);
-            Mat2d cd = WcsRefine.CdFromTheta(theta, ps, true);
+            Matrix2D cd = WcsRefine.CdFromTheta(theta, ps, true);
             double xiCd = (cd.A00 * xObs) + (cd.A01 * yObs);
             double etaCd = (cd.A10 * xObs) + (cd.A11 * yObs);
             Assert.True(Math.Abs(xiCd - xiFit) < 1e-12 && Math.Abs(etaCd - etaFit) < 1e-12, $"CD/fit mismatch at ({px}, {py})");
@@ -196,7 +196,7 @@ public sealed class WcsRefineTests
         return Math.Acos(Math.Clamp((trace - 1.0) / 2.0, -1.0, 1.0));
     }
 
-    private static void AssertCd(in Mat2d got, in Mat2d want)
+    private static void AssertCd(in Matrix2D got, in Matrix2D want)
     {
         Assert.True(Math.Abs(got.A00 - want.A00) < 1e-18);
         Assert.True(Math.Abs(got.A01 - want.A01) < 1e-18);

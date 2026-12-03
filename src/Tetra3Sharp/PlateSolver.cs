@@ -6,23 +6,23 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Solves frames against one <see cref="PlateSolveDatabase"/> (tetra3 <c>solve_from_centroids</c>).
+/// Solves frames against one <see cref="SolverDatabase"/> (tetra3 <c>solve_from_centroids</c>).
 /// Owns all working memory: after the first few solves, a solve allocates nothing. Not thread-safe;
-/// use one per thread. The returned <see cref="Solution"/> is reused by the next solve.
+/// use one per thread (create them with <see cref="SolverDatabase.CreateSolver"/>). The returned
+/// <see cref="Solution"/> is reused by the next solve on this solver.
 /// </summary>
 public sealed class PlateSolver
 {
     private readonly SolveScratch _scratch = new();
-    private Centroid[] _input = new Centroid[256];
 
-    internal PlateSolver(PlateSolveDatabase database)
+    internal PlateSolver(SolverDatabase database)
     {
         Database = database;
-        _scratch.ReserveForDatabase(database.Inner);
+        _scratch.ReserveForDatabase(database);
     }
 
     /// <summary>The database this solver searches.</summary>
-    public PlateSolveDatabase Database { get; }
+    public SolverDatabase Database { get; }
 
     /// <summary>Image patterns the last lost-in-space search enumerated (summed over its FOV sweep).</summary>
     public ulong LastPatternsChecked => _scratch.LastPatternsChecked;
@@ -38,17 +38,11 @@ public sealed class PlateSolver
     /// centroids; with <see cref="SolveConfig.AttitudeHint"/> set, tracking is tried first (at least
     /// 3) and falls back to lost-in-space unless <see cref="SolveConfig.StrictHint"/> is set.
     /// Non-finite centroids are dropped, and <see cref="Solution.MatchedCentroidIndices"/> index
-    /// <paramref name="centroids"/>.
+    /// <paramref name="centroids"/>. After warm-up a solve allocates nothing.
     /// </summary>
-    public SolveResult SolveFromCentroids(ReadOnlySpan<ImageCentroid> centroids, SolveConfig config)
+    public SolveResult SolveFromCentroids(ReadOnlySpan<Centroid> centroids, SolveConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        Centroid[] input = ScratchArray.Ensure(ref _input, centroids.Length);
-        for (int i = 0; i < centroids.Length; i++) input[i] = centroids[i].ToCentroid();
-        return Solve.SolveFromCentroids(Database.Inner, input.AsSpan(0, centroids.Length), config, _scratch);
+        return Solve.SolveFromCentroids(Database, centroids, config, _scratch);
     }
-
-    /// <summary>The internal entry point (tests): solve from tetra3-shaped centroids.</summary>
-    internal SolveResult SolveFromCentroids(ReadOnlySpan<Centroid> centroids, SolveConfig config) =>
-        Solve.SolveFromCentroids(Database.Inner, centroids, config, _scratch);
 }

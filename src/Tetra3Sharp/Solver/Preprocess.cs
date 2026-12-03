@@ -56,7 +56,7 @@ internal static class Preprocess
         {
             ref readonly Centroid c = ref centroids[sortedIndices[k]];
             float s = 0.0f;
-            if (c.Cov is Mat2f cov)
+            if (c.Cov is Matrix2F cov)
             {
                 float v = 0.5f * (cov.M00 + cov.M11);
                 if (float.IsFinite(v) && v > 0.0f) s = MathF.Sqrt(v);

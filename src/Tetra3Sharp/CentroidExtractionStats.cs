@@ -5,10 +5,16 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>
-/// The scalar fields of Rust's <c>CentroidExtractionResult</c>, plus the centroid count.
+/// The scalar fields of Rust's <c>ExtractionResult</c>, plus the centroid count.
 /// <see cref="Count"/> is <c>centroids.len()</c> (after <c>max_centroids</c>); the number written
 /// to a caller's span is <c>min(Count, span.Length)</c>, brightest first.
 /// </summary>

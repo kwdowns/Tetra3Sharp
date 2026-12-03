@@ -14,17 +14,15 @@ namespace Tetra3Sharp.CentroidExtraction;
 /// </summary>
 internal static class CentroidExtractionFunctions
 {
-    /// <summary><c>extract_centroids_from_raw</c>; throws <see cref="PlateSolveException"/> on invalid input.</summary>
-    public static CentroidExtractionResult ExtractCentroidsFromRaw(ReadOnlySpan<float> pixels, int width, int height, CentroidExtractionConfig config)
+    /// <summary><c>extract_centroids_from_raw</c>; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    public static ExtractionResult ExtractCentroidsFromRaw(ReadOnlySpan<float> pixels, int width, int height, CentroidExtractionConfig config)
     {
-        var ex = new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1));
-        return ex.ExtractFromRaw(pixels, width, height, config);
+        return CentroidExtractor.ExtractCentroids(pixels, width, height, config);
     }
 
-    /// <summary><c>extract_centroids_fast</c>; throws <see cref="PlateSolveException"/> on invalid input.</summary>
-    public static CentroidExtractionResult ExtractCentroidsFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config)
+    /// <summary><c>extract_centroids_fast</c>; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    public static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config)
     {
-        var ex = new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1));
-        return ex.ExtractFast(pixels, width, height, config);
+        return CentroidExtractor.ExtractCentroidsFast(pixels, width, height, config);
     }
 }

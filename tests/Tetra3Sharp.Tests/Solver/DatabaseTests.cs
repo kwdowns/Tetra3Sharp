@@ -16,10 +16,10 @@ public class DatabaseTests
     /// <summary>A small but <c>Validate()</c>-clean database.</summary>
     internal static SolverDatabase TinyDb()
     {
-        var stars = new Star[5];
+        var stars = new CatalogStar[5];
         for (int i = 0; i < 5; i++)
         {
-            stars[i] = new Star(100 + i, 0.3f * i, (0.1f * i) - 0.2f, 3.0f + i);
+            stars[i] = new CatalogStar(100 + i, 0.3f * i, (0.1f * i) - 0.2f, 3.0f + i);
         }
         var starVectors = new Vec3f[5];
         long[] ids = new long[5];
@@ -93,14 +93,14 @@ public class DatabaseTests
         // Labelled version 1: unsupported here (Rust decodes it as format 1 and fails on the v2 payload).
         byte[] asV1 = (byte[])v2.Clone();
         BinaryPrimitives.WriteUInt16LittleEndian(asV1.AsSpan(4), 1);
-        var ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(asV1));
-        Assert.Equal(PlateSolveErrorKind.InvalidInput, ex.Kind);
+        var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(asV1));
+        Assert.Equal(Tetra3ErrorKind.InvalidInput, ex.Kind);
         Assert.Contains("unsupported database format version 1", ex.Message, StringComparison.Ordinal);
 
         // No header: Rust reads a legacy (format 1) payload; a headerless current payload must fail.
         byte[] bare = db.ToPayloadBytes();
         Assert.Equal(v2.AsSpan(6).ToArray(), bare);
-        Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(bare));
+        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bare));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class DatabaseTests
         PatternEntry[] dense = db.PatternCatalog.ToDense();
         dense[50] = new PatternEntry(0, 0, 0, 5, 0.05f, 1);
         db.PatternCatalog = PatternCatalog.FromDense(dense);
-        var ex = Assert.Throws<PlateSolveException>(db.Validate);
+        var ex = Assert.Throws<Tetra3Exception>(db.Validate);
         Assert.Contains("past the 5-star table", ex.Message, StringComparison.Ordinal);
     }
 
@@ -120,12 +120,12 @@ public class DatabaseTests
     {
         byte[] bytes = [.. "T3DB"u8, 0, 0, .. new byte[32]];
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), SolverDatabase.DbFormatVersion + 1);
-        var ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(bytes));
+        var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
         Assert.Contains("unsupported database format version", ex.Message, StringComparison.Ordinal);
 
-        ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes("T3DB"u8));
+        ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes("T3DB"u8));
         Assert.Contains("truncated", ex.Message, StringComparison.Ordinal);
-        ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(bytes.AsSpan(0, 5)));
+        ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes.AsSpan(0, 5)));
         Assert.Contains("truncated", ex.Message, StringComparison.Ordinal);
     }
 
@@ -133,10 +133,10 @@ public class DatabaseTests
     public void GarbagePayloadIsAnErrorNotAPanic()
     {
         byte[] bytes = [.. "T3DB"u8, 2, 0, .. Enumerable.Repeat((byte)0xFF, 40)];
-        Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(bytes));
+        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
         // Legacy path (no magic): also an error, never a panic.
-        Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes([.. Enumerable.Repeat((byte)0xFF, 40)]));
-        Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes([]));
+        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes([.. Enumerable.Repeat((byte)0xFF, 40)]));
+        Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes([]));
     }
 
     // ── Ours ──
@@ -152,8 +152,8 @@ public class DatabaseTests
     [Fact]
     public void MagnitudeCutoffIsTheMagnitudeOfTheNeededStar()
     {
-        var stars = new Star[10];
-        for (int i = 0; i < stars.Length; i++) stars[i] = new Star(i, 0f, 0f, i);
+        var stars = new CatalogStar[10];
+        for (int i = 0; i < stars.Length; i++) stars[i] = new CatalogStar(i, 0f, 0f, i);
 
         Assert.Equal(10.0f, SolverDatabase.ComputeMagnitudeCutoff([], 2.0f, 1));
         // 5 fields × 1 star × 0.7 → 3 stars needed: the cutoff is star 3's magnitude.
@@ -170,8 +170,8 @@ public class DatabaseTests
     {
         // 40 stars spread over the sky, magnitudes 0,0,1,1,2,2,...; cutoff = mag of star 3 = 1,
         // and both stars of magnitude 1 are kept (retain mag <= cutoff).
-        var stars = new Star[40];
-        for (int i = 0; i < stars.Length; i++) stars[i] = new Star(1000 + i, 0.15f * i, (0.07f * (i % 20)) - 0.7f, i / 2);
+        var stars = new CatalogStar[40];
+        for (int i = 0; i < stars.Length; i++) stars[i] = new CatalogStar(1000 + i, 0.15f * i, (0.07f * (i % 20)) - 0.7f, i / 2);
         var config = new GenerateDatabaseConfig { MaxFovDeg = 115.0f, VerificationStarsPerFov = 1, PatternsPerLatticeField = 5, LatticeFieldOversampling = 2 };
         Assert.Equal(5, SolverDatabase.NumFieldsForSky(RustMath.ToRadians(115.0f)));
         SolverDatabase db = SolverDatabase.GenerateFromStarList(stars, config, 2016.0);
@@ -188,7 +188,7 @@ public class DatabaseTests
         byte[] bytes = TinyDb().ToBytes();
         for (int n = 0; n < bytes.Length; n++)
         {
-            Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(bytes.AsSpan(0, n)));
+            Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes.AsSpan(0, n)));
         }
     }
 
@@ -198,14 +198,14 @@ public class DatabaseTests
         // nside, n_lat, n_lon = 0; the star count claims 127 with 20 bytes left. Postcard decodes
         // element by element, so a first star id that never terminates is a bad varint, not an end.
         byte[] badId = [.. "T3DB"u8, 2, 0, 0, 0, 0, 0x7F, .. Enumerable.Repeat((byte)0xFF, 20)];
-        var ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(badId));
-        Assert.Equal(PlateSolveErrorKind.Postcard, ex.Kind);
+        var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(badId));
+        Assert.Equal(Tetra3ErrorKind.Postcard, ex.Kind);
         Assert.Equal(Postcard.BadVarint, ex.Detail);
 
         // Clean elements until the bytes run out: the end of the buffer.
         byte[] clean = [.. "T3DB"u8, 2, 0, 0, 0, 0, 0x7F, .. new byte[20]];
-        ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(clean));
-        Assert.Equal(PlateSolveErrorKind.Postcard, ex.Kind);
+        ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(clean));
+        Assert.Equal(Tetra3ErrorKind.Postcard, ex.Kind);
         Assert.Equal(Postcard.UnexpectedEnd, ex.Detail);
     }
 

@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Benchmarks;
 
 /// <summary>
 /// Lost-in-space solve from centroids (category PlateSolve) on the
-/// memory-mapped oracle database <c>band-g8.0</c> (converted to SLDB in setup), with the oracle's
+/// memory-mapped oracle database <c>band-g8.0</c> (converted to T3M in setup), with the oracle's
 /// centroids for frames of <c>tests/Tetra3Sharp.Tests/Oracle/solve_fresh30.json</c>: clean
 /// sky (<c>f01_sky</c>), parity-flipped (<c>f08_sky</c>), and two unsolvable random-dot fields that
 /// exhaust the search (<c>g05_dots20</c>: C(22,4) patterns; <c>g06_dots60</c>: C(24,4) = 10 626) — the
@@ -22,9 +22,9 @@ namespace Tetra3Sharp.Benchmarks;
 public class SolveBench
 {
     private string _path = null!;
-    private PlateSolveDatabase _db = null!;
+    private SolverDatabase _db = null!;
     private PlateSolver _solver = null!;
-    private ImageCentroid[] _centroids = null!;
+    private Centroid[] _centroids = null!;
     private SolveConfig _config = null!;
 
     [Params("f01_sky", "f08_sky", "g05_dots20", "g06_dots60")]

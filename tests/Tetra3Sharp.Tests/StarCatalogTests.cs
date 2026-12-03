@@ -11,16 +11,16 @@ public class StarCatalogTests
     private static float Deg2Rad(float d) => RustMath.ToRadians(d);
 
     /// <summary>The test-only <c>query_stars</c>: matching stars, in index order.</summary>
-    private static Star[] QueryStars(StarCatalog catalog, float ra, float dec, float radius)
+    private static CatalogStar[] QueryStars(StarCatalog catalog, float ra, float dec, float radius)
     {
         var buf = new StarIndexBuffer();
         catalog.QueryIndices(ra, dec, radius, buf);
-        var result = new Star[buf.Count];
+        var result = new CatalogStar[buf.Count];
         for (int i = 0; i < buf.Count; i++) result[i] = catalog.Stars[buf[i]];
         return result;
     }
 
-    private static long[] SortedIds(Star[] hits)
+    private static long[] SortedIds(CatalogStar[] hits)
     {
         var ids = new long[hits.Length];
         for (int i = 0; i < hits.Length; i++) ids[i] = hits[i].Id;
@@ -34,8 +34,8 @@ public class StarCatalogTests
     [Fact]
     public void Validate_AcceptsConstructedAndRejectsTampered()
     {
-        Star[] stars = [new Star(1, 0.5f, 0.2f, 3f)];
-        var catalog = new StarCatalog(2, (Star[])stars.Clone());
+        CatalogStar[] stars = [new CatalogStar(1, 0.5f, 0.2f, 3f)];
+        var catalog = new StarCatalog(2, (CatalogStar[])stars.Clone());
         catalog.Validate();
 
         // Raw parts copied from a constructed catalog stay valid.
@@ -58,48 +58,48 @@ public class StarCatalogTests
         ];
         for (int i = 0; i < cases.Length; i++)
         {
-            var e = Assert.Throws<PlateSolveException>(cases[i].Validate);
-            Assert.Equal(PlateSolveErrorKind.InvalidInput, e.Kind);
+            var e = Assert.Throws<Tetra3Exception>(cases[i].Validate);
+            Assert.Equal(Tetra3ErrorKind.InvalidInput, e.Kind);
         }
     }
 
     [Fact]
     public void ConeQuery_FindsNearbyStars()
     {
-        Star[] stars =
+        CatalogStar[] stars =
         [
-            new Star(1, Deg2Rad(0f), Deg2Rad(0f), 2f),
-            new Star(2, Deg2Rad(2f), Deg2Rad(1f), 2.5f),
-            new Star(3, Deg2Rad(40f), Deg2Rad(-10f), 5f),
+            new CatalogStar(1, Deg2Rad(0f), Deg2Rad(0f), 2f),
+            new CatalogStar(2, Deg2Rad(2f), Deg2Rad(1f), 2.5f),
+            new CatalogStar(3, Deg2Rad(40f), Deg2Rad(-10f), 5f),
         ];
 
         var index = new StarCatalog(8, stars);
-        Star[] hits = QueryStars(index, Deg2Rad(0.5f), Deg2Rad(0.25f), Deg2Rad(3f));
+        CatalogStar[] hits = QueryStars(index, Deg2Rad(0.5f), Deg2Rad(0.25f), Deg2Rad(3f));
         Assert.Equal([1L, 2L], SortedIds(hits));
     }
 
     [Fact]
     public void ConeQuery_HandlesRaWraparound()
     {
-        Star[] stars =
+        CatalogStar[] stars =
         [
-            new Star(10, Deg2Rad(359f), Deg2Rad(0f), 3f),
-            new Star(11, Deg2Rad(1f), Deg2Rad(0f), 3f),
-            new Star(12, Deg2Rad(180f), Deg2Rad(0f), 3f),
+            new CatalogStar(10, Deg2Rad(359f), Deg2Rad(0f), 3f),
+            new CatalogStar(11, Deg2Rad(1f), Deg2Rad(0f), 3f),
+            new CatalogStar(12, Deg2Rad(180f), Deg2Rad(0f), 3f),
         ];
 
         var index = new StarCatalog(8, stars);
-        Star[] hits = QueryStars(index, Deg2Rad(0f), Deg2Rad(0f), Deg2Rad(3f));
+        CatalogStar[] hits = QueryStars(index, Deg2Rad(0f), Deg2Rad(0f), Deg2Rad(3f));
         Assert.Equal([10L, 11L], SortedIds(hits));
     }
 
     [Fact]
     public void QueryFromUvec_MatchesRadecQuery()
     {
-        Star[] stars =
+        CatalogStar[] stars =
         [
-            new Star(20, Deg2Rad(120f), Deg2Rad(30f), 2f),
-            new Star(21, Deg2Rad(124f), Deg2Rad(30.5f), 2.1f),
+            new CatalogStar(20, Deg2Rad(120f), Deg2Rad(30f), 2f),
+            new CatalogStar(21, Deg2Rad(124f), Deg2Rad(30.5f), 2.1f),
         ];
 
         var index = new StarCatalog(4, stars);
@@ -119,12 +119,12 @@ public class StarCatalogTests
     {
         // Deterministic xorshift64* (same stream as the Rust test's inline closure).
         var rng = new Rng(0x9E37_79B9_7F4A_7C15UL);
-        var stars = new Star[50_000];
+        var stars = new CatalogStar[50_000];
         for (int i = 0; i < stars.Length; i++)
         {
             float z = (2f * rng.Unit()) - 1f;
             float ra = rng.Unit() * MathF.Tau;
-            stars[i] = new Star(i, ra, MathF.Asin(z), 5f);
+            stars[i] = new CatalogStar(i, ra, MathF.Asin(z), 5f);
         }
         var catalog = new StarCatalog(16, stars);
         var got = new StarIndexBuffer();
@@ -141,7 +141,7 @@ public class StarCatalogTests
                     catalog.QueryIndicesFromUvec(dir, radius, got);
                     float cosR = MathF.Cos(radius);
                     expected.Clear();
-                    ReadOnlySpan<Star> all = catalog.Stars;
+                    ReadOnlySpan<CatalogStar> all = catalog.Stars;
                     for (int i = 0; i < all.Length; i++)
                     {
                         if (dir.Dot(all[i].UVec()) >= cosR) expected.Add(i);
@@ -167,7 +167,7 @@ public class StarCatalogTests
     [Fact]
     public void Build_CsrMatchesPerCellBinsInInputOrder()
     {
-        Star[] stars = SyntheticSky.UniformSky(5000, 0x1234_5678_9ABC_DEF0UL);
+        CatalogStar[] stars = SyntheticSky.UniformSky(5000, 0x1234_5678_9ABC_DEF0UL);
         var catalog = new StarCatalog(4, stars);
         catalog.Validate();
 
@@ -193,7 +193,7 @@ public class StarCatalogTests
     [Fact]
     public void CachedQuery_MatchesUncachedQuery()
     {
-        Star[] stars = SyntheticSky.UniformSky(20_000, 0xABCD_EF01_2345_6789UL);
+        CatalogStar[] stars = SyntheticSky.UniformSky(20_000, 0xABCD_EF01_2345_6789UL);
         var catalog = new StarCatalog(16, stars);
         var cache = new Vec3f[stars.Length];
         for (int i = 0; i < stars.Length; i++) cache[i] = stars[i].UVec();
@@ -218,7 +218,7 @@ public class StarCatalogTests
         var buf = new StarIndexBuffer(0);
         Assert.Equal(0, empty.QueryIndices(0f, 0f, 1f, buf));
 
-        Star[] stars = [new Star(1, 0f, 0f, 1f), new Star(2, MathF.PI, 0f, 1f)];
+        CatalogStar[] stars = [new CatalogStar(1, 0f, 0f, 1f), new CatalogStar(2, MathF.PI, 0f, 1f)];
         var catalog = new StarCatalog(4, stars);
 
         // Zero direction falls back to +X; radius clamps to [0, π].
@@ -235,7 +235,7 @@ public class StarCatalogTests
     [Fact]
     public void Query_ReusedBufferDoesNotAllocate()
     {
-        Star[] stars = SyntheticSky.UniformSky(50_000, 0x5EED_1234_ABCD_0001UL);
+        CatalogStar[] stars = SyntheticSky.UniformSky(50_000, 0x5EED_1234_ABCD_0001UL);
         var catalog = new StarCatalog(16, stars);
         var buf = new StarIndexBuffer(stars.Length);
         var rng = new Rng(42);
@@ -260,7 +260,7 @@ public class StarCatalogTests
     [Fact]
     public void Buffer_GrowsWhenUndersized()
     {
-        Star[] stars = SyntheticSky.UniformSky(2000, 7);
+        CatalogStar[] stars = SyntheticSky.UniformSky(2000, 7);
         var catalog = new StarCatalog(4, stars);
         var small = new StarIndexBuffer(1);
         int n = catalog.QueryIndices(0f, 0f, 1.2f, small);

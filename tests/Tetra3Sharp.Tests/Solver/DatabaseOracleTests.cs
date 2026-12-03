@@ -87,15 +87,15 @@ public class DatabaseOracleTests
         // End to end: a tampered database serializes, but the file is rejected at load.
         db.StarVectors = vectors[..3];
         byte[] bytes = db.ToBytes();
-        var ex = Assert.Throws<PlateSolveException>(() => SolverDatabase.FromArray(bytes));
+        var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromArray(bytes));
         Assert.Contains("must both match", ex.Message, StringComparison.Ordinal);
         db.StarVectors = vectors;
     }
 
     private static void AssertRejected(SolverDatabase db, string fragment)
     {
-        var ex = Assert.Throws<PlateSolveException>(db.Validate);
-        Assert.Equal(PlateSolveErrorKind.InvalidInput, ex.Kind);
+        var ex = Assert.Throws<Tetra3Exception>(db.Validate);
+        Assert.Equal(Tetra3ErrorKind.InvalidInput, ex.Kind);
         Assert.Contains(fragment, ex.Message, StringComparison.Ordinal);
     }
 
@@ -164,8 +164,8 @@ public class DatabaseOracleTests
 
     private static void CompareStars(SolverDatabase ours, SolverDatabase oracle, StringBuilder report)
     {
-        ReadOnlySpan<Star> a = ours.StarCatalog.Stars;
-        ReadOnlySpan<Star> b = oracle.StarCatalog.Stars;
+        ReadOnlySpan<CatalogStar> a = ours.StarCatalog.Stars;
+        ReadOnlySpan<CatalogStar> b = oracle.StarCatalog.Stars;
         if (a.Length != b.Length)
         {
             report.Append(CultureInfo.InvariantCulture, $"stars: ours {a.Length}, oracle {b.Length}\n");
@@ -266,7 +266,7 @@ public class DatabaseOracleTests
         w.WriteU32(db.StarCatalog.NLat);
         w.WriteU32(db.StarCatalog.NLon);
         w.WriteUsize(db.StarCatalog.Count);
-        foreach (Star s in db.StarCatalog.Stars)
+        foreach (CatalogStar s in db.StarCatalog.Stars)
         {
             w.WriteI64(s.Id);
             w.WriteF32(s.RaRad);

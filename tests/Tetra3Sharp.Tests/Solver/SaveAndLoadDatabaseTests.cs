@@ -51,18 +51,18 @@ public class SaveAndLoadDatabaseTests
             SolverDatabase fromHeader = SolverDatabase.FromBytes(bytes);
             Assert.Equal(db.PatternCatalog.Length, fromHeader.PatternCatalog.Length);
             byte[] bare = db.ToPayloadBytes();
-            Assert.Throws<PlateSolveException>(() => SolverDatabase.FromBytes(bare));
+            Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bare));
 
             // ── Corruption is rejected at load, not deferred to a mid-solve failure ──
             uint nStars = (uint)db.StarCatalog.Count;
 
             SolverDatabase tampered = Clone(db);
             tampered.StarVectors = db.StarVectors[..(db.StarVectors.Length / 2)];
-            Assert.Throws<PlateSolveException>(tampered.Validate); // truncated star_vectors must fail validation
+            Assert.Throws<Tetra3Exception>(tampered.Validate); // truncated star_vectors must fail validation
 
             tampered = Clone(db);
             tampered.StarCatalogIds = [.. db.StarCatalogIds, 0];
-            Assert.Throws<PlateSolveException>(tampered.Validate); // over-long star_catalog_ids must fail validation
+            Assert.Throws<Tetra3Exception>(tampered.Validate); // over-long star_catalog_ids must fail validation
 
             tampered = Clone(db);
             PatternEntry[] dense = tampered.PatternCatalog.ToDense();
@@ -70,18 +70,18 @@ public class SaveAndLoadDatabaseTests
             Assert.True(slot >= 0, "generated database has at least one pattern");
             dense[slot] = new PatternEntry(nStars, 0, 0, 0, dense[slot].LargestEdge, dense[slot].KeyHash);
             tampered.PatternCatalog = PatternCatalog.FromDense(dense);
-            Assert.Throws<PlateSolveException>(tampered.Validate); // pattern entry indexing past the star table
+            Assert.Throws<Tetra3Exception>(tampered.Validate); // pattern entry indexing past the star table
 
             SolverDatabase binsTampered = Clone(db);
             binsTampered.Props = db.Props with { PatternBins = uint.MaxValue }; // would explode key enumeration
-            Assert.Throws<PlateSolveException>(binsTampered.Validate);
+            Assert.Throws<Tetra3Exception>(binsTampered.Validate);
 
             // And end-to-end: a corrupt file either fails to decode or fails validation — it must
             // never load successfully with corrupt indices.
             string badPath = Path.Combine(dir, "temp_db_corrupt.bin");
             tampered.StarVectors = tampered.StarVectors[..3];
             File.WriteAllBytes(badPath, tampered.ToBytes());
-            Assert.Throws<PlateSolveException>(() => SolverDatabase.LoadFromFile(badPath));
+            Assert.Throws<Tetra3Exception>(() => SolverDatabase.LoadFromFile(badPath));
         }
         finally
         {

@@ -93,7 +93,7 @@ public sealed class ExtractorBehaviourTests
     {
         float[] px = Scene();
         var ex = new CentroidExtractor(256, 200);
-        CentroidExtractionResult all = ex.ExtractFromRaw(px, 256, 200, new CentroidExtractionConfig());
+        ExtractionResult all = ex.ExtractFromRaw(px, 256, 200, new CentroidExtractionConfig());
         Assert.Equal(5, all.Centroids.Length);
         var two = new Centroid[2];
         Assert.Equal(CentroidExtractionStatus.Ok, ex.ExtractFromRaw(px, 256, 200, new CentroidExtractionConfig(), two, out CentroidExtractionStats st));

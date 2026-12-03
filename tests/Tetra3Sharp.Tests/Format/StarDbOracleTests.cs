@@ -9,7 +9,7 @@ using Xunit;
 namespace Tetra3Sharp.Tests.Format;
 
 /// <summary>
-/// Gate on the oracle databases in <c>data/db/</c>: T3DB → SLDB → mapped
+/// Gate on the oracle databases in <c>data/db/</c>: T3DB → T3M → mapped
 /// <see cref="PatternCatalog"/> equals the T3DB dense table in every slot, the star SoA sections
 /// equal the T3DB stars and vectors bit for bit, the views answer cone queries identically, and a
 /// pattern lookup allocates nothing.
@@ -19,7 +19,7 @@ public sealed class StarDbOracleTests
 {
     public static TheoryData<string> OracleDbs => new() { "band-g8.0.t3db", "band-g8.5.t3db", "band-g9.0.t3db", "ms-g7.0.t3db" };
 
-    /// <summary>Converts the oracle database to a temporary SLDB file and maps it.</summary>
+    /// <summary>Converts the oracle database to a temporary T3M file and maps it.</summary>
     private sealed class Converted : IDisposable
     {
         public Converted(string name)
@@ -27,8 +27,8 @@ public sealed class StarDbOracleTests
             string src = PinnedData.RequireOracleDb(name);
             Original = File.ReadAllBytes(src);
             T3db = SolverDatabase.FromBytes(Original);
-            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"tetra3sharp-{name}-{Guid.NewGuid():N}.sldb");
-            StarDbFile.Write(T3db, Path, new StarDbBuildInfo { SourceSha256 = Convert.FromHexString(PinnedData.GaiaSha256), Tetra3Version = "0.14.1" });
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"tetra3sharp-{name}-{Guid.NewGuid():N}.t3m");
+            StarDbFile.Write(T3db, Path, new MappedBuildInfo { SourceSha256 = Convert.FromHexString(PinnedData.GaiaSha256), Tetra3Version = "0.14.1" });
             Mapped = StarDbFile.Open(Path);
         }
 
@@ -59,7 +59,7 @@ public sealed class StarDbOracleTests
         Assert.True(sl.StarCatalog.IsSectionBacked);
 
         // Header.
-        StarDbHeader h = c.Mapped.Header;
+        MappedDatabaseHeader h = c.Mapped.Header;
         Assert.Equal(PinnedData.GaiaSha256, Convert.ToHexString(h.SourceSha256).ToLowerInvariant());
         Assert.Equal("0.14.1", h.Tetra3Version);
         Assert.Equal(t3.Props, sl.Props);
@@ -93,13 +93,13 @@ public sealed class StarDbOracleTests
         // Star SoA sections equal the T3DB stars and vectors, bit for bit.
         int n = t3.StarCatalog.Count;
         Assert.Equal(n, sl.StarCatalog.Count);
-        ReadOnlySpan<Star> stars = t3.StarCatalog.Stars;
+        ReadOnlySpan<CatalogStar> stars = t3.StarCatalog.Stars;
         int starBad = 0;
         for (int i = 0; i < n; i++)
         {
             Vec3f v = t3.StarVectors[i];
-            Star s = stars[i];
-            Star g = sl.StarCatalog.GetStar(i);
+            CatalogStar s = stars[i];
+            CatalogStar g = sl.StarCatalog.GetStar(i);
             if (Bits(c.Mapped.StarX[i]) != Bits(v.X) || Bits(c.Mapped.StarY[i]) != Bits(v.Y) || Bits(c.Mapped.StarZ[i]) != Bits(v.Z)
                 || g.Id != s.Id || Bits(g.RaRad) != Bits(s.RaRad) || Bits(g.DecRad) != Bits(s.DecRad) || Bits(g.Mag) != Bits(s.Mag)
                 || sl.StarCatalogIds[i] != t3.StarCatalogIds[i]
@@ -115,11 +115,11 @@ public sealed class StarDbOracleTests
 
         // Whole-database equality, and the round trip back to the oracle's T3DB bytes.
         Assert.Equal(t3.PatternCatalog, pc);
-        Assert.True(c.Original.AsSpan().SequenceEqual(sl.ToBytes()), "SLDB → T3DB re-export differs from the oracle file");
+        Assert.True(c.Original.AsSpan().SequenceEqual(sl.ToBytes()), "T3M → T3DB re-export differs from the oracle file");
 
-        // Re-encoding from the views reproduces the SLDB file.
+        // Re-encoding from the views reproduces the T3M file.
         Assert.True(File.ReadAllBytes(c.Path).AsSpan().SequenceEqual(
-            StarDbFile.ToBytes(sl, new StarDbBuildInfo { SourceSha256 = h.SourceSha256, Tetra3Version = h.Tetra3Version })));
+            StarDbFile.ToBytes(sl, new MappedBuildInfo { SourceSha256 = h.SourceSha256, Tetra3Version = h.Tetra3Version })));
     }
 
     [Fact]

@@ -4,7 +4,14 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace Tetra3Sharp.Solver;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 // ── Database properties ──
 
@@ -13,7 +20,7 @@ namespace Tetra3Sharp.Solver;
 /// Field order is the postcard wire order. Equality is Rust's derived <c>PartialEq</c> (floats
 /// compared with <c>==</c>); tests tamper with a copy through <c>with</c>.
 /// </remarks>
-internal sealed record DatabaseProperties
+public sealed record DatabaseProperties
 {
     /// <summary>Number of quantization bins per edge-ratio dimension. Computed as <c>round(0.25 / pattern_max_error)</c>.</summary>
     public uint PatternBins { get; init; }

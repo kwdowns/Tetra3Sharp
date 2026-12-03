@@ -20,8 +20,8 @@ public sealed class CentroidExtractionTests
     public void TestCclRejectsDegenerateGeometry()
     {
         // Zero-size and 1-wide images used to panic rather than return an error.
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFromRaw([], 0, 0, Default));
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFromRaw([1.0f], 1, 1, Default));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFromRaw([], 0, 0, Default));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFromRaw([1.0f], 1, 1, Default));
     }
 
     /// <summary>
@@ -79,9 +79,9 @@ public sealed class CentroidExtractionTests
         {
             (int w, int h, CentroidExtractionConfig cfg) = frames[i];
             float[] pixels = Scene(w, h, (uint)i + 1);
-            CentroidExtractionResult fresh = ExtractCentroidsFromRaw(pixels, w, h, cfg);
+            ExtractionResult fresh = ExtractCentroidsFromRaw(pixels, w, h, cfg);
             Assert.True(fresh.Centroids.Length >= 3, $"frame {i}: {fresh.Centroids.Length} stars");
-            CentroidExtractionResult reused = extractor.ExtractFromRaw(pixels, w, h, cfg);
+            ExtractionResult reused = extractor.ExtractFromRaw(pixels, w, h, cfg);
             AssertSame(fresh, reused);
         }
 
@@ -102,14 +102,14 @@ public sealed class CentroidExtractionTests
                     asFloat[(r * w) + c] = v;
                 }
             }
-            CentroidExtractionResult fresh = new CentroidExtractor(w, h).Extract(luma, w, h, stride, filtered);
-            CentroidExtractionResult reused = extractor.Extract(luma, w, h, stride, filtered);
+            ExtractionResult fresh = new CentroidExtractor(w, h).Extract(luma, w, h, stride, filtered);
+            ExtractionResult reused = extractor.Extract(luma, w, h, stride, filtered);
             AssertSame(fresh, reused);
             AssertSame(fresh, ExtractCentroidsFromRaw(asFloat, w, h, filtered));
         }
     }
 
-    internal static void AssertSame(CentroidExtractionResult a, CentroidExtractionResult b)
+    internal static void AssertSame(ExtractionResult a, ExtractionResult b)
     {
         Assert.Equal(a.Centroids.Length, b.Centroids.Length);
         for (int i = 0; i < a.Centroids.Length; i++)
@@ -131,8 +131,8 @@ public sealed class CentroidExtractionTests
     public void TestCclRejectsBadConfig()
     {
         float[] pixels = new float[16 * 16];
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFromRaw(pixels, 16, 16, Default with { LocalBgBlockSize = 0 }));
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFromRaw(pixels, 16, 16, Default with { SigmaThreshold = float.NaN }));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFromRaw(pixels, 16, 16, Default with { LocalBgBlockSize = 0 }));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFromRaw(pixels, 16, 16, Default with { SigmaThreshold = float.NaN }));
     }
 
     [Fact]
@@ -153,8 +153,8 @@ public sealed class CentroidExtractionTests
         // Place a bright Gaussian-ish star near centre.
         StarScenes.AddGaussian(pixels, width, height, 32.0f, 32.0f, 1000.0f, 2.0f);
         CentroidExtractionConfig config = Default with { SigmaThreshold = 3.0f, MinPixels = 2 };
-        CentroidExtractionResult result = ExtractCentroidsFromRaw(pixels, width, height, config);
-        Assert.Single(result.Centroids);
+        ExtractionResult result = ExtractCentroidsFromRaw(pixels, width, height, config);
+        Assert.Single(result.Centroids.ToArray());
         Centroid c = result.Centroids[0];
         Assert.True(Math.Abs(c.X) < 1.0f, $"Expected x near 0, got {c.X}");
         Assert.True(Math.Abs(c.Y) < 1.0f, $"Expected y near 0, got {c.Y}");
@@ -182,9 +182,9 @@ public sealed class CentroidExtractionTests
 
         var baseCfg = new FastCentroidConfig { SigmaThreshold = 5.0f, BgGrid = 256 };
         // Default max_pixels rejects the disc; the streak needs elongation.
-        CentroidExtractionResult res = ExtractCentroidsFast(pixels, width, height, baseCfg);
+        ExtractionResult res = ExtractCentroidsFast(pixels, width, height, baseCfg);
         Assert.True(res.Centroids.Length == 2, "star + streak expected");
-        Assert.True(res.Centroids.All(c => Math.Abs(c.X - (80.0f - 127.5f)) > 10.0f), "disc should be rejected by max_pixels");
+        Assert.True(res.Centroids.ToArray().All(c => Math.Abs(c.X - (80.0f - 127.5f)) > 10.0f), "disc should be rejected by max_pixels");
 
         FastCentroidConfig gated = baseCfg with { MaxElongation = 3.0f, MinPixels = 5 };
         res = ExtractCentroidsFast(pixels, width, height, gated);
@@ -203,7 +203,7 @@ public sealed class CentroidExtractionTests
         {
             float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 0.0f, 2.0f, 1.3f, [(px, py, 5000.0f)]);
             CentroidExtractionConfig cfg = Default with { SigmaThreshold = 5.0f, LocalBgBlockSize = null, MatchedFilterSigma = null };
-            CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, cfg);
+            ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, cfg);
             Assert.True(res.Centroids.Length == 1, $"phase ({px}, {py})");
             Centroid c = res.Centroids[0];
             float ex = c.X - (px - 31.5f), ey = c.Y - (py - 31.5f);
@@ -219,10 +219,10 @@ public sealed class CentroidExtractionTests
         const int width = 64, height = 64;
         float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 0.0f, 2.0f, 1.5f, [(1.0f, 30.0f, 1000.0f), (40.0f, 30.0f, 1000.0f)]);
         CentroidExtractionConfig baseCfg = Default with { SigmaThreshold = 5.0f, LocalBgBlockSize = null };
-        CentroidExtractionResult all = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
+        ExtractionResult all = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
         Assert.True(all.Centroids.Length == 2, "margin off: both detected");
 
-        CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { BorderMargin = 4 });
+        ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { BorderMargin = 4 });
         Assert.True(res.Centroids.Length == 1, "edge-truncated star dropped");
         Assert.True(Math.Abs(res.Centroids[0].X - (40.0f - 31.5f)) < 0.5f);
 
@@ -240,10 +240,10 @@ public sealed class CentroidExtractionTests
         float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 0.0f, 4.0f, 1.3f,
             [(30.0f, 30.0f, 2000.0f), (34.0f, 30.0f, 1500.0f), (70.0f, 70.0f, 2000.0f)]);
         CentroidExtractionConfig baseCfg = Default with { SigmaThreshold = 5.0f, LocalBgBlockSize = null };
-        CentroidExtractionResult merged = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
+        ExtractionResult merged = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
         Assert.True(merged.Centroids.Length == 2, "pair merges into one blob");
 
-        CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { Deblend = DeblendMode.Reject });
+        ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { Deblend = DeblendMode.Reject });
         Assert.True(res.Centroids.Length == 1, "blended blob rejected");
         Assert.True(Math.Abs(res.Centroids[0].X - (70.0f - 47.5f)) < 0.5f, "isolated star survives");
 
@@ -272,7 +272,7 @@ public sealed class CentroidExtractionTests
             LocalBgBlockSize = 16,
             SigmaThreshold = 5.0f,
         };
-        CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, sat);
+        ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, sat);
         Assert.True(res.Centroids.Length == 2, "saturated blobs exempt from deblend rejection on the local-bg path");
     }
 
@@ -294,7 +294,7 @@ public sealed class CentroidExtractionTests
                 float py = 47.0f + (((float)((z >> 16) & 0xFF_FFFF) / 16_777_216.0f) - 0.5f);
                 float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 0.0f, 20.0f, sigmaPx, [(px, py, amp)]);
                 CentroidExtractionConfig cfg = Default with { SigmaThreshold = 5.0f, LocalBgBlockSize = null };
-                CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, cfg);
+                ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, cfg);
                 Assert.True(res.Centroids.Length == 1, $"σ={sigmaPx} amp={amp} trial={trial}");
                 Centroid c = res.Centroids[0];
                 double ex = c.X - (px - 47.5f), ey = c.Y - (py - 47.5f);
@@ -313,7 +313,7 @@ public sealed class CentroidExtractionTests
         // outer block centres must model the border band away.
         const int width = 128, height = 128;
         float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 30.0f, 20.0f, 1.5f, []);
-        CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 5.0f });
+        ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 5.0f });
         Assert.True(res.Centroids.Length == 0, "gradient border band produced detections");
     }
 
@@ -325,10 +325,10 @@ public sealed class CentroidExtractionTests
         const int width = 64, height = 64;
         float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 0.0f, 20.0f, 1.5f, [(30.0f, 30.0f, 20.0f)]);
         CentroidExtractionConfig baseCfg = Default with { SigmaThreshold = 5.0f, LocalBgBlockSize = null, MatchedFilterSigma = null };
-        CentroidExtractionResult unfiltered = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
+        ExtractionResult unfiltered = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
         Assert.True(unfiltered.Centroids.Length == 0, "star should sit below the unfiltered cut");
 
-        CentroidExtractionResult filtered = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { MatchedFilterSigma = 1.5f });
+        ExtractionResult filtered = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { MatchedFilterSigma = 1.5f });
         Assert.True(filtered.Centroids.Length == 1, "matched filter should recover the faint star");
         Assert.True(Math.Abs(filtered.Centroids[0].X - (30.0f - 31.5f)) < 1.0f);
         Assert.True(Math.Abs(filtered.Centroids[0].Y - (30.0f - 31.5f)) < 1.0f);
@@ -341,7 +341,7 @@ public sealed class CentroidExtractionTests
         // compensated threshold must keep false positives at zero.
         const int width = 256, height = 256;
         float[] pixels = StarScenes.RenderStars(width, height, 100.0f, 10.0f, 20.0f, 1.5f, []);
-        CentroidExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 5.0f });
+        ExtractionResult res = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 5.0f });
         Assert.True(res.Centroids.Length == 0, "noise-only frame produced detections");
     }
 
@@ -402,11 +402,11 @@ public sealed class CentroidExtractionTests
             LocalBgBlockSize = null,
             MaxSharpness = 0.9f,
         };
-        CentroidExtractionResult gated = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
+        ExtractionResult gated = ExtractCentroidsFromRaw(pixels, width, height, baseCfg);
         Assert.True(gated.Centroids.Length == 1, "hot pixel should be rejected by the sharpness gate");
         Assert.True(Math.Abs(gated.Centroids[0].X - (20.0f - 31.5f)) < 1.0f);
 
-        CentroidExtractionResult all = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { MaxSharpness = null });
+        ExtractionResult all = ExtractCentroidsFromRaw(pixels, width, height, baseCfg with { MaxSharpness = null });
         Assert.True(all.Centroids.Length == 2, "gate disabled: hot pixel should be detected");
     }
 
@@ -419,10 +419,10 @@ public sealed class CentroidExtractionTests
         pixels[(44 * 64) + 44] += 1200.0f;
 
         var baseCfg = new FastCentroidConfig { SigmaThreshold = 4.0f, MinPixels = 1, MaxSharpness = 0.9f };
-        CentroidExtractionResult gated = ExtractCentroidsFast(pixels, width, height, baseCfg);
+        ExtractionResult gated = ExtractCentroidsFast(pixels, width, height, baseCfg);
         Assert.True(gated.Centroids.Length == 1, "hot pixel should be rejected");
 
-        CentroidExtractionResult all = ExtractCentroidsFast(pixels, width, height, baseCfg with { MaxSharpness = null });
+        ExtractionResult all = ExtractCentroidsFast(pixels, width, height, baseCfg with { MaxSharpness = null });
         Assert.True(all.Centroids.Length == 2, "gate disabled: hot pixel detected");
     }
 
@@ -437,8 +437,8 @@ public sealed class CentroidExtractionTests
         for (int i = 0; i < raw.Length; i++) clipped[i] = MathF.Min(raw[i], 1000.0f);
 
         CentroidExtractionConfig config = Default with { SigmaThreshold = 4.0f, SaturationLevel = 1000.0f, LocalBgBlockSize = null };
-        CentroidExtractionResult res = ExtractCentroidsFromRaw(clipped, width, height, config);
-        Assert.Single(res.Centroids);
+        ExtractionResult res = ExtractCentroidsFromRaw(clipped, width, height, config);
+        Assert.Single(res.Centroids.ToArray());
         Centroid c = res.Centroids[0];
         Assert.True(Math.Abs(c.X - (30.0f - 31.5f)) < 0.3f && Math.Abs(c.Y - (33.0f - 31.5f)) < 0.3f, $"saturated star CoM off: ({c.X}, {c.Y})");
     }
@@ -455,7 +455,7 @@ public sealed class CentroidExtractionTests
         dirty[(60 * w) + 100] = float.NaN;
         dirty[(150 * w) + 30] = float.NegativeInfinity;
 
-        void Check(string name, CentroidExtractionResult cleanRes, CentroidExtractionResult dirtyRes)
+        void Check(string name, ExtractionResult cleanRes, ExtractionResult dirtyRes)
         {
             Assert.True(cleanRes.Centroids.Length == stars.Length, $"{name}: baseline star count");
             Assert.True(dirtyRes.Centroids.Length == cleanRes.Centroids.Length, $"{name}: non-finite pixels changed the star count");
@@ -481,7 +481,7 @@ public sealed class CentroidExtractionTests
         (float X, float Y, float Amp)[] stars = [(30.3f, 30.0f, 900.0f), (90.0f, 50.7f, 1300.0f), (60.5f, 100.2f, 600.0f)];
         float[] pixels = StarScenes.RenderStars(width, height, 50.0f, 400.0f, 8.0f, sigmaPx, stars);
 
-        CentroidExtractionResult result = ExtractCentroidsFast(pixels, width, height, new FastCentroidConfig { SigmaThreshold = 5.0f, BgGrid = 32 });
+        ExtractionResult result = ExtractCentroidsFast(pixels, width, height, new FastCentroidConfig { SigmaThreshold = 5.0f, BgGrid = 32 });
         Assert.True(result.Centroids.Length == 3, $"expected 3 stars, got {result.Centroids.Length}");
         // Brightest-first ordering.
         Assert.True(result.Centroids[0].Mass!.Value >= result.Centroids[1].Mass!.Value);
@@ -508,7 +508,7 @@ public sealed class CentroidExtractionTests
         // Two stars 1 px apart form one connected region; a far star is its own region → 2 total.
         float[] pixels = StarScenes.RenderStars(width, height, 30.0f, 0.0f, 6.0f, 1.5f,
             [(64.0f, 64.0f, 1000.0f), (65.0f, 64.0f, 950.0f), (20.0f, 20.0f, 800.0f)]);
-        CentroidExtractionResult result = ExtractCentroidsFast(pixels, width, height, new FastCentroidConfig { SigmaThreshold = 5.0f, MaxCentroids = 5 });
+        ExtractionResult result = ExtractCentroidsFast(pixels, width, height, new FastCentroidConfig { SigmaThreshold = 5.0f, MaxCentroids = 5 });
         Assert.True(result.Centroids.Length == 2, $"blended pair should merge to 1 + 1 separate = 2, got {result.Centroids.Length}");
     }
 
@@ -516,10 +516,10 @@ public sealed class CentroidExtractionTests
     public void TestFastExtractRejectsBadParams()
     {
         float[] pixels = new float[64 * 64];
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFast(pixels, 64, 64, new FastCentroidConfig { SigmaThreshold = 0.0f }));
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFast(pixels, 64, 64, new FastCentroidConfig { BgGrid = 0 }));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFast(pixels, 64, 64, new FastCentroidConfig { SigmaThreshold = 0.0f }));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFast(pixels, 64, 64, new FastCentroidConfig { BgGrid = 0 }));
         // Length mismatch.
-        Assert.Throws<PlateSolveException>(() => ExtractCentroidsFast(pixels, 64, 63, new FastCentroidConfig()));
+        Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFast(pixels, 64, 63, new FastCentroidConfig()));
     }
 
     private static float[] ThreeStars(int width, int height)
@@ -536,7 +536,7 @@ public sealed class CentroidExtractionTests
     public void TestExtractFromRawMultipleStars()
     {
         float[] pixels = ThreeStars(128, 128);
-        CentroidExtractionResult result = ExtractCentroidsFromRaw(pixels, 128, 128, Default with { SigmaThreshold = 3.0f, MinPixels = 2 });
+        ExtractionResult result = ExtractCentroidsFromRaw(pixels, 128, 128, Default with { SigmaThreshold = 3.0f, MinPixels = 2 });
         Assert.True(result.Centroids.Length == 3, $"Expected 3 stars, got {result.Centroids.Length}");
         // Centroids should be sorted by brightness (descending).
         Assert.True(result.Centroids[0].Mass!.Value >= result.Centroids[1].Mass!.Value);
@@ -547,7 +547,7 @@ public sealed class CentroidExtractionTests
     public void TestMaxCentroidsLimit()
     {
         float[] pixels = ThreeStars(128, 128);
-        CentroidExtractionResult result = ExtractCentroidsFromRaw(pixels, 128, 128, Default with { SigmaThreshold = 3.0f, MinPixels = 2, MaxCentroids = 2 });
+        ExtractionResult result = ExtractCentroidsFromRaw(pixels, 128, 128, Default with { SigmaThreshold = 3.0f, MinPixels = 2, MaxCentroids = 2 });
         Assert.Equal(2, result.Centroids.Length);
     }
 
@@ -559,7 +559,7 @@ public sealed class CentroidExtractionTests
         const float trueX = 32.3f, trueY = 32.7f;
         float[] pixels = StarScenes.Flat(width, height, 100.0f);
         StarScenes.AddGaussian(pixels, width, height, trueX, trueY, 2000.0f, 2.0f);
-        CentroidExtractionResult result = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 3.0f, MinPixels = 3 });
+        ExtractionResult result = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 3.0f, MinPixels = 3 });
         Assert.True(result.Centroids.Length == 1, $"Expected 1 star, got {result.Centroids.Length}");
 
         // Centroid is in centred coords (origin at image centre).
@@ -582,7 +582,7 @@ public sealed class CentroidExtractionTests
             for (int col = 0; col < width; col++) pixels[(row * width) + col] = 50.0f + (100.0f * ((float)col / width));
         }
         StarScenes.AddGaussian(pixels, width, height, trueX, trueY, 2000.0f, 2.0f);
-        CentroidExtractionResult result = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 5.0f, MinPixels = 3 });
+        ExtractionResult result = ExtractCentroidsFromRaw(pixels, width, height, Default with { SigmaThreshold = 5.0f, MinPixels = 3 });
         Assert.True(result.Centroids.Length > 0, "Should detect at least one star on gradient background");
 
         float cx = (width - 1) / 2.0f, cy = (height - 1) / 2.0f;

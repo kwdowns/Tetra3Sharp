@@ -5,7 +5,13 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>
 /// Both extraction pipelines with every working buffer owned by the instance (Rust
@@ -16,7 +22,7 @@ namespace Tetra3Sharp.CentroidExtraction;
 /// ring, run lists, annulus, centroid lists) are grow-only, so after warm-up a frame allocates
 /// nothing. Results are bit-identical whatever the buffers held before. Not thread-safe: one per thread.
 /// </summary>
-internal sealed partial class CentroidExtractor
+public sealed partial class CentroidExtractor
 {
     private readonly float[] _input;
     private readonly float[] _work;
@@ -103,7 +109,7 @@ internal sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>The CCL path on u8 luma rows <paramref name="stride"/> bytes apart (converted with <c>v as f32</c>, as the wheel does).</summary>
+    /// <summary>The CCL path on u8 luma rows <paramref name="stride"/> bytes apart (converted with <c>v as f32</c>, as the tetra3rs Python binding does).</summary>
     public CentroidExtractionStatus Extract(ReadOnlySpan<byte> luma, int width, int height, int stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -114,15 +120,15 @@ internal sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>Allocating form of the f32 CCL entry; throws <see cref="PlateSolveException"/> on invalid input.</summary>
-    public CentroidExtractionResult ExtractFromRaw(ReadOnlySpan<float> pixels, int width, int height, CentroidExtractionConfig config)
+    /// <summary>Allocating form of the f32 CCL entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    public ExtractionResult ExtractFromRaw(ReadOnlySpan<float> pixels, int width, int height, CentroidExtractionConfig config)
     {
         CentroidExtractionStatus st = ExtractFromRaw(pixels, width, height, config, [], out CentroidExtractionStats stats);
         return ToResult(st, stats);
     }
 
-    /// <summary>Allocating form of the u8 CCL entry; throws <see cref="PlateSolveException"/> on invalid input.</summary>
-    public CentroidExtractionResult Extract(ReadOnlySpan<byte> luma, int width, int height, int stride, CentroidExtractionConfig config)
+    /// <summary>Allocating form of the u8 CCL entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    public ExtractionResult Extract(ReadOnlySpan<byte> luma, int width, int height, int stride, CentroidExtractionConfig config)
     {
         CentroidExtractionStatus st = Extract(luma, width, height, stride, config, [], out CentroidExtractionStats stats);
         return ToResult(st, stats);
@@ -152,19 +158,45 @@ internal sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>Allocating form of the f32 fast entry; throws <see cref="PlateSolveException"/> on invalid input.</summary>
-    public CentroidExtractionResult ExtractFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config)
+    /// <summary>Allocating form of the f32 fast entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    public ExtractionResult ExtractFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config)
     {
         CentroidExtractionStatus st = ExtractFast(pixels, width, height, config, [], out CentroidExtractionStats stats);
         return ToResult(st, stats);
     }
 
-    /// <summary>Allocating form of the u8 fast entry; throws <see cref="PlateSolveException"/> on invalid input.</summary>
-    public CentroidExtractionResult ExtractFast(ReadOnlySpan<byte> luma, int width, int height, int stride, FastCentroidConfig config)
+    /// <summary>Allocating form of the u8 fast entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    public ExtractionResult ExtractFast(ReadOnlySpan<byte> luma, int width, int height, int stride, FastCentroidConfig config)
     {
         CentroidExtractionStatus st = ExtractFast(luma, width, height, stride, config, [], out CentroidExtractionStats stats);
         return ToResult(st, stats);
     }
+
+    // ── One-shot entries (allocating) ──
+
+    /// <summary>
+    /// <c>extract_centroids</c>: the connected-component path on a row-major f32 image of length
+    /// <c>width·height</c>, with a fresh extractor sized for the frame. Allocates; a frame loop keeps
+    /// one <see cref="CentroidExtractor"/> instead.
+    /// </summary>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
+    public static ExtractionResult ExtractCentroids(ReadOnlySpan<float> image, int width, int height, CentroidExtractionConfig config) =>
+        new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).ExtractFromRaw(image, width, height, config);
+
+    /// <summary><c>extract_centroids</c> on a row-major u8 image of length <c>width·height</c>.</summary>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
+    public static ExtractionResult ExtractCentroids(ReadOnlySpan<byte> image, int width, int height, CentroidExtractionConfig config) =>
+        new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).Extract(image, width, height, width, config);
+
+    /// <summary><c>extract_centroids_fast</c>: the single-pass path on a row-major f32 image.</summary>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
+    public static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<float> image, int width, int height, FastCentroidConfig config) =>
+        new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).ExtractFast(image, width, height, config);
+
+    /// <summary><c>extract_centroids_fast</c> on a row-major u8 image.</summary>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
+    public static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<byte> image, int width, int height, FastCentroidConfig config) =>
+        new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).ExtractFast(image, width, height, width, config);
 
     // ── shared plumbing ──
 
@@ -246,10 +278,10 @@ internal sealed partial class CentroidExtractor
         _sorted.AsSpan(0, m).CopyTo(output);
     }
 
-    private CentroidExtractionResult ToResult(CentroidExtractionStatus st, in CentroidExtractionStats stats)
+    private ExtractionResult ToResult(CentroidExtractionStatus st, in CentroidExtractionStats stats)
     {
-        if (st != CentroidExtractionStatus.Ok) throw PlateSolveException.InvalidInput(LastError ?? "invalid input");
-        return new CentroidExtractionResult(_sorted.AsSpan(0, stats.Count).ToArray(), stats);
+        if (st != CentroidExtractionStatus.Ok) throw Tetra3Exception.InvalidInput(LastError ?? "invalid input");
+        return new ExtractionResult(_sorted.AsSpan(0, stats.Count).ToArray(), stats);
     }
 
     private readonly record struct MassKey(float Mass, int Index);

@@ -15,7 +15,7 @@ public class SpatialIndexTests
     [Fact]
     public void ConeQuery_MatchesBruteForceOverTheSphere()
     {
-        Star[] stars = SyntheticSky.UniformSky(50_000, 0x5EED_1234_ABCD_0001UL);
+        CatalogStar[] stars = SyntheticSky.UniformSky(50_000, 0x5EED_1234_ABCD_0001UL);
         var uvecs = new Vec3f[stars.Length];
         for (int i = 0; i < stars.Length; i++) uvecs[i] = stars[i].UVec();
         var rng = new Rng(0x0BAD_CAFE_F00D_0002UL);
@@ -35,7 +35,7 @@ public class SpatialIndexTests
         var got = new StarIndexBuffer();
         foreach (uint nside in new uint[] { 4, 16, 64 })
         {
-            var catalog = new StarCatalog(nside, (Star[])stars.Clone());
+            var catalog = new StarCatalog(nside, (CatalogStar[])stars.Clone());
             int checkedCount = 0;
             foreach (Vec3f dir in directions)
             {

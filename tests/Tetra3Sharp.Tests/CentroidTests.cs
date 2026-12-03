@@ -32,8 +32,8 @@ public class CentroidTests
     [Fact]
     public void Equality_IsPartialEq()
     {
-        var cov = new Mat2f(1f, 0.5f, 0.5f, 2f);
-        Assert.Equal(new Centroid(1f, 2f, 3f, cov), new Centroid(1f, 2f, 3f, new Mat2f(1f, 0.5f, 0.5f, 2f)));
+        var cov = new Matrix2F(1f, 0.5f, 0.5f, 2f);
+        Assert.Equal(new Centroid(1f, 2f, 3f, cov), new Centroid(1f, 2f, 3f, new Matrix2F(1f, 0.5f, 0.5f, 2f)));
         Assert.NotEqual(new Centroid(1f, 2f, 3f, cov), new Centroid(1f, 2f, 3f));
         Assert.NotEqual(new Centroid(1f, 2f, 3f), new Centroid(1f, 2f));
         Assert.NotEqual(new Centroid(1f, 2f, float.NaN), new Centroid(1f, 2f, float.NaN));

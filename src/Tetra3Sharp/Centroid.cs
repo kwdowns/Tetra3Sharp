@@ -9,14 +9,21 @@ namespace Tetra3Sharp;
 /// of star extraction and the input to star matching.
 /// </summary>
 /// <remarks>Equality is Rust's derived <c>PartialEq</c> (fields compared with <c>==</c>).</remarks>
-internal readonly struct Centroid : IEquatable<Centroid>
+public readonly struct Centroid : IEquatable<Centroid>
 {
-    public Centroid(float x, float y, float? mass = null, Mat2f? cov = null)
+    /// <summary>A centroid at (<paramref name="x"/>, <paramref name="y"/>) pixels from the image centre, with an optional brightness and position covariance (px²).</summary>
+    public Centroid(float x, float y, float? mass = null, Matrix2F? cov = null)
     {
         X = x;
         Y = y;
         Mass = mass;
         Cov = cov;
+    }
+
+    /// <summary>A centroid with brightness and the covariance <c>[[covXX, covXY], [covXY, covYY]]</c> (px²).</summary>
+    public Centroid(float x, float y, float? mass, float covXX, float covXY, float covYY)
+        : this(x, y, mass, new Matrix2F(covXX, covXY, covXY, covYY))
+    {
     }
 
     /// <summary>
@@ -35,13 +42,13 @@ internal readonly struct Centroid : IEquatable<Centroid>
     public float? Mass { get; }
 
     /// <summary>Optional covariance matrix of the centroid position uncertainty (px²).</summary>
-    public Mat2f? Cov { get; }
+    public Matrix2F? Cov { get; }
 
     /// <summary>
     /// Unit vector to the centroid in camera coordinates (+Z optical axis, +X right, +Y down):
     /// <c>(x·ps, y·ps, 1)</c> normalised, with <paramref name="pixelScale"/> in radians per pixel.
     /// </summary>
-    public Vec3f UVec(float pixelScale)
+    internal Vec3f UVec(float pixelScale)
     {
         float x = X * pixelScale;
         float y = Y * pixelScale;

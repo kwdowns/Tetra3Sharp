@@ -32,13 +32,13 @@ internal static class SolveGolden
             float x = OracleData.F32(r[0].GetString()!);
             float y = OracleData.F32(r[1].GetString()!);
             float? b = r[2].ValueKind == JsonValueKind.Null ? null : OracleData.F32(r[2].GetString()!);
-            Mat2f? cov = null;
+            Matrix2F? cov = null;
             if (withCov && r[3].ValueKind != JsonValueKind.Null)
             {
                 float cxx = OracleData.F32(r[3].GetString()!);
                 float cxy = OracleData.F32(r[4].GetString()!);
                 float cyy = OracleData.F32(r[5].GetString()!);
-                cov = new Mat2f(cxx, cxy, cxy, cyy);
+                cov = new Matrix2F(cxx, cxy, cxy, cyy);
             }
             // The Nx3 array arm has a NaN-free float32 brightness column; a missing brightness never occurs there.
             list[i++] = new Centroid(x, y, b, cov);

@@ -56,6 +56,24 @@ public sealed class Solution
     /// <summary>False-positive probability bound of the accepted match, after the multiple-comparison correction.</summary>
     public double Prob { get; internal set; }
 
+    /// <summary><see cref="RmseRad"/> in arcseconds, as the Python binding converts it (f32 degrees × 3600).</summary>
+    public double RmseArcsec => (double)RustMath.ToDegrees(RmseRad) * 3600.0;
+
+    /// <summary><see cref="P90eRad"/> in arcseconds.</summary>
+    public double P90eArcsec => (double)RustMath.ToDegrees(P90eRad) * 3600.0;
+
+    /// <summary><see cref="MaxErrRad"/> in arcseconds.</summary>
+    public double MaxErrArcsec => (double)RustMath.ToDegrees(MaxErrRad) * 3600.0;
+
+    /// <summary><see cref="ThetaRad"/> in degrees.</summary>
+    public double ThetaDeg => RustMath.ToDegrees(ThetaRad);
+
+    /// <summary><see cref="CrvalRaRad"/> in degrees, [0, 360).</summary>
+    public double CrvalRaDeg => RustMath.RemEuclid(RustMath.ToDegrees(CrvalRaRad), 360.0);
+
+    /// <summary><see cref="CrvalDecRad"/> in degrees.</summary>
+    public double CrvalDecDeg => RustMath.ToDegrees(CrvalDecRad);
+
     /// <summary>Wall-clock time spent solving, milliseconds.</summary>
     public float SolveTimeMs { get; internal set; }
 
@@ -95,7 +113,8 @@ public sealed class Solution
     /// <summary>WCS CD matrix element CD22.</summary>
     public double Cd22 => CdMatrix.A11;
 
-    internal Mat2d CdMatrix { get; set; }
+    /// <summary>The WCS CD matrix (tangent-plane radians per pixel).</summary>
+    public Matrix2D CdMatrix { get; internal set; }
 
     /// <summary>WCS reference point RA (CRVAL1), radians.</summary>
     public double CrvalRaRad { get; internal set; }

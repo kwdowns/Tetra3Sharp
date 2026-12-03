@@ -6,7 +6,7 @@ namespace Tetra3Sharp.Format;
 
 /// <summary>
 /// The subset of the postcard 1.x wire format that tetra3's T3DB v2 file uses, for import and export
-/// only (the engine loads SLDB).
+/// only (the memory-mapped T3M format has its own reader).
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

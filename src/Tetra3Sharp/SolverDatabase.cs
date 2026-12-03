@@ -6,7 +6,11 @@ using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.Format;
 using Tetra3Sharp.Numerics;
 
-namespace Tetra3Sharp.Solver;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>
 /// Complete solver database: a spatial star catalog (brightness-sorted), precomputed unit vectors,
@@ -35,7 +39,7 @@ namespace Tetra3Sharp.Solver;
 /// <item>The Hipparcos loader (feature <c>hipparcos</c>) is not ported.</item>
 /// </list>
 /// </remarks>
-internal sealed class SolverDatabase
+public sealed partial class SolverDatabase : IDisposable
 {
     /// <summary>
     /// Hard ceiling on lattice points per FOV scale during generation. The count scales as
@@ -58,7 +62,7 @@ internal sealed class SolverDatabase
     /// <summary>Gaia DR3 reference epoch, the default proper-motion year for <see cref="GenerateFromGaia"/>.</summary>
     private const double GaiaDefaultPmYear = 2016.0;
 
-    public SolverDatabase(
+    internal SolverDatabase(
         StarCatalog starCatalog,
         Vec3f[] starVectors,
         long[] starCatalogIds,
@@ -73,25 +77,25 @@ internal sealed class SolverDatabase
     }
 
     /// <summary>Spatial star catalog. Stars are sorted brightest-first so that index order equals brightness order.</summary>
-    public StarCatalog StarCatalog { get; set; }
+    internal StarCatalog StarCatalog { get; set; }
 
     /// <summary>
     /// Precomputed ICRS unit vectors for each star, matching the star catalog's ordering:
     /// <c>x = cos(ra)cos(dec), y = sin(ra)cos(dec), z = sin(dec)</c>.
     /// </summary>
-    public Vec3f[] StarVectors { get; set; }
+    internal Vec3f[] StarVectors { get; set; }
 
     /// <summary>Original catalog IDs (e.g. Gaia source_id) for each star.</summary>
-    public long[] StarCatalogIds { get; set; }
+    internal long[] StarCatalogIds { get; set; }
 
     /// <summary>
     /// Pattern hash table (open addressing, quadratic probing). Each slot packs the 4 star indices,
     /// largest edge angle, and a 16-bit key hash prefilter.
     /// </summary>
-    public PatternCatalog PatternCatalog { get; set; }
+    internal PatternCatalog PatternCatalog { get; set; }
 
     /// <summary>Database generation parameters.</summary>
-    public DatabaseProperties Props { get; set; }
+    internal DatabaseProperties Props { get; set; }
 
     // ── Sky geometry utilities ──
 
@@ -149,7 +153,7 @@ internal sealed class SolverDatabase
     {
         ArgumentNullException.ThrowIfNull(config);
         GaiaStar[] gaiaStars = GaiaCatalog.LoadGaiaBinary(catalogPath);
-        var stars = new Star[gaiaStars.Length];
+        var stars = new CatalogStar[gaiaStars.Length];
         for (int i = 0; i < gaiaStars.Length; i++)
         {
             stars[i] = StarConversions.FromGaia(gaiaStars[i], config.EpochProperMotionYear);
@@ -158,12 +162,28 @@ internal sealed class SolverDatabase
     }
 
     /// <summary>
+    /// Generate a database from any star list (<c>generate_from_star_list</c>), for catalogues other
+    /// than Gaia. The positions must already be at the epoch the solves will use. The list is copied,
+    /// then sorted brightest-first and cut at the magnitude limit. <paramref name="defaultPmYear"/>
+    /// is recorded as the proper-motion epoch when <see cref="GenerateDatabaseConfig.EpochProperMotionYear"/>
+    /// is null (tetra3 passes 2016.0 for Gaia and 1991.25 for Hipparcos).
+    /// </summary>
+    /// <exception cref="Tetra3Exception">An invalid config, or a lattice over the size limit.</exception>
+    public static SolverDatabase GenerateFromStarList(IReadOnlyList<CatalogStar> stars, GenerateDatabaseConfig config, double defaultPmYear = GaiaDefaultPmYear)
+    {
+        ArgumentNullException.ThrowIfNull(stars);
+        var copy = new CatalogStar[stars.Count];
+        for (int i = 0; i < copy.Length; i++) copy[i] = stars[i];
+        return GenerateFromStarList(copy, config, defaultPmYear);
+    }
+
+    /// <summary>
     /// Core database generation from a pre-converted list of generic stars (taken over and reordered).
     /// <paramref name="defaultPmYear"/> is used as the proper motion epoch when
     /// <c>config.EpochProperMotionYear</c> is null.
     /// </summary>
-    /// <exception cref="PlateSolveException">An invalid config, or a lattice over <see cref="MaxLatticePoints"/>.</exception>
-    public static SolverDatabase GenerateFromStarList(Star[] stars, GenerateDatabaseConfig config, double defaultPmYear)
+    /// <exception cref="Tetra3Exception">An invalid config, or a lattice over <see cref="MaxLatticePoints"/>.</exception>
+    internal static SolverDatabase GenerateFromStarList(CatalogStar[] stars, GenerateDatabaseConfig config, double defaultPmYear)
     {
         ArgumentNullException.ThrowIfNull(stars);
         ArgumentNullException.ThrowIfNull(config);
@@ -274,7 +294,7 @@ internal sealed class SolverDatabase
             long nFields = SaturatingMul(NumFieldsForSky(patternFov), config.LatticeFieldOversampling);
             if (nFields > MaxLatticePoints)
             {
-                throw PlateSolveException.InvalidInput(
+                throw Tetra3Exception.InvalidInput(
                     $"lattice would need {nFields} field centers at FOV {RustMath.ToDegrees(patternFov):F3}° "
                     + $"(limit {MaxLatticePoints}); raise min_fov_deg or lower lattice_field_oversampling");
             }
@@ -323,7 +343,7 @@ internal sealed class SolverDatabase
         ulong catalogLength64 = Pattern.NextPrime(2 * (ulong)patternList.Length);
         if (catalogLength64 > int.MaxValue)
         {
-            throw PlateSolveException.InvalidInput($"pattern table of {catalogLength64} slots does not fit in memory");
+            throw Tetra3Exception.InvalidInput($"pattern table of {catalogLength64} slots does not fit in memory");
         }
         int catalogLength = (int)catalogLength64;
 
@@ -379,7 +399,7 @@ internal sealed class SolverDatabase
     /// approach: find the cutoff that gives enough stars to fill verification_stars_per_fov in each FOV.
     /// <paramref name="stars"/> is sorted brightest first.
     /// </summary>
-    internal static float ComputeMagnitudeCutoff(ReadOnlySpan<Star> stars, float minFov, uint verificationStarsPerFov)
+    internal static float ComputeMagnitudeCutoff(ReadOnlySpan<CatalogStar> stars, float minFov, uint verificationStarsPerFov)
     {
         if (stars.IsEmpty) return 10.0f;
 
@@ -423,10 +443,10 @@ internal sealed class SolverDatabase
     /// <see cref="Validate"/>. The pattern table's packed section is copied out of
     /// <paramref name="bytes"/>.
     /// </summary>
-    /// <exception cref="PlateSolveException">
-    /// <see cref="PlateSolveErrorKind.InvalidInput"/> on a truncated header, an unsupported format
+    /// <exception cref="Tetra3Exception">
+    /// <see cref="Tetra3ErrorKind.InvalidInput"/> on a truncated header, an unsupported format
     /// version, an inconsistent pattern table or a failed validation;
-    /// <see cref="PlateSolveErrorKind.Postcard"/> on a truncated or corrupt payload.
+    /// <see cref="Tetra3ErrorKind.Postcard"/> on a truncated or corrupt payload.
     /// </exception>
     public static SolverDatabase FromBytes(ReadOnlySpan<byte> bytes) => Decode(bytes, null);
 
@@ -451,7 +471,7 @@ internal sealed class SolverDatabase
         }
         catch (IOException e)
         {
-            throw PlateSolveException.Io(e);
+            throw Tetra3Exception.Io(e);
         }
     }
 
@@ -469,7 +489,7 @@ internal sealed class SolverDatabase
         }
         catch (IOException e)
         {
-            throw PlateSolveException.Io(e);
+            throw Tetra3Exception.Io(e);
         }
         return FromArray(bytes);
     }
@@ -480,12 +500,12 @@ internal sealed class SolverDatabase
     /// past the star table, a spatial index inconsistent with its stars, or properties that blow up
     /// the key-enumeration bounds. Called by <see cref="LoadFromFile"/> and the other decoders.
     /// </summary>
-    /// <exception cref="PlateSolveException">Kind <see cref="PlateSolveErrorKind.InvalidInput"/>.</exception>
+    /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public void Validate() => Validate(scanPatternIndices: true);
 
     /// <summary>
     /// <see cref="Validate()"/>, optionally without the pass over every pattern entry's star indices.
-    /// The SLDB loader skips it (it reads every entry, faulting in the whole section) and checks the
+    /// The T3M loader skips it (it reads every entry, faulting in the whole section) and checks the
     /// stored largest index instead (<see cref="StarDbFile"/>).
     /// </summary>
     internal void Validate(bool scanPatternIndices)
@@ -495,7 +515,7 @@ internal sealed class SolverDatabase
         int nStars = StarCatalog.Count;
         if (StarVectors.Length != nStars || StarCatalogIds.Length != nStars)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: star_vectors ({StarVectors.Length}) / star_catalog_ids ({StarCatalogIds.Length}) must both match "
                 + $"the star catalog ({nStars} stars)");
         }
@@ -503,7 +523,7 @@ internal sealed class SolverDatabase
         DatabaseProperties p = Props;
         if (!(float.IsFinite(p.PatternMaxError) && p.PatternMaxError > 0.0f && p.PatternMaxError <= 0.25f))
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: props.pattern_max_error must be in (0, 0.25], got {p.PatternMaxError}");
         }
         // Generation always derives bins from the error tolerance; a file claiming a different (huge)
@@ -511,7 +531,7 @@ internal sealed class SolverDatabase
         uint expectedBins = RustMath.ToU32Sat(RustMath.RoundHalfAway(0.25f / p.PatternMaxError));
         if (p.PatternBins != expectedBins)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: props.pattern_bins ({p.PatternBins}) inconsistent with "
                 + $"pattern_max_error {p.PatternMaxError} (expected {expectedBins})");
         }
@@ -523,17 +543,17 @@ internal sealed class SolverDatabase
             && p.MinFovRad <= p.MaxFovRad;
         if (!fovOk)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: props FOV range [{p.MinFovRad}, {p.MaxFovRad}] rad must be finite, positive, "
                 + "ordered, and below π");
         }
         if (p.VerificationStarsPerFov == 0)
         {
-            throw PlateSolveException.InvalidInput("SolverDatabase: props.verification_stars_per_fov must be >= 1");
+            throw Tetra3Exception.InvalidInput("SolverDatabase: props.verification_stars_per_fov must be >= 1");
         }
         if (p.NumPatterns > (ulong)PatternCatalog.Length)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: props.num_patterns ({p.NumPatterns}) exceeds the pattern table size ({PatternCatalog.Length})");
         }
 
@@ -541,7 +561,7 @@ internal sealed class SolverDatabase
         // filter can reject it — so the largest index in the packed section must be in range.
         if (scanPatternIndices && PatternCatalog.MaxStarIndex() is uint max && max >= (uint)nStars)
         {
-            throw PlateSolveException.InvalidInput(
+            throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: pattern entry references star index past the {nStars}-star table");
         }
     }
@@ -562,7 +582,7 @@ internal sealed class SolverDatabase
         ReadOnlySpan<byte> rest = bytes[DbMagic.Length..];
         if (rest.Length < 2)
         {
-            throw PlateSolveException.InvalidInput("database header truncated after the magic");
+            throw Tetra3Exception.InvalidInput("database header truncated after the magic");
         }
         ushort version = BinaryPrimitives.ReadUInt16LittleEndian(rest);
         if (version != DbFormatVersion) throw UnsupportedVersion(version);
@@ -573,8 +593,8 @@ internal sealed class SolverDatabase
         return db;
     }
 
-    private static PlateSolveException UnsupportedVersion(ushort version) =>
-        PlateSolveException.InvalidInput(
+    private static Tetra3Exception UnsupportedVersion(ushort version) =>
+        Tetra3Exception.InvalidInput(
             $"unsupported database format version {version} (this port reads version {DbFormatVersion} only)");
 
     /// <summary>
@@ -592,7 +612,7 @@ internal sealed class SolverDatabase
         // Star: zigzag i64 (≥ 1 byte) + 3 × f32.
         int nStars = r.ReadSeqLength(13);
         if (nStars < 0) FailOverlongSeq(ref r, ReadStar);
-        var stars = new Star[nStars];
+        var stars = new CatalogStar[nStars];
         for (int i = 0; i < stars.Length; i++) stars[i] = ReadStar(ref r);
         uint[] cellOffsets = ReadU32Vec(ref r);
         uint[] starIndices = ReadU32Vec(ref r);
@@ -641,7 +661,7 @@ internal sealed class SolverDatabase
                 packed,
                 () => owner is not null ? PackedStore.Shared(owner, start, len) : PackedStore.Owned(copy!),
                 out string? error)
-            ?? throw PlateSolveException.InvalidInput(error!);
+            ?? throw Tetra3Exception.InvalidInput(error!);
 
         return new SolverDatabase(starCatalog, starVectors, starCatalogIds, patternCatalog, props);
     }
@@ -657,13 +677,13 @@ internal sealed class SolverDatabase
 
     private delegate T ElementReader<T>(ref PostcardReader r);
 
-    private static Star ReadStar(ref PostcardReader r)
+    private static CatalogStar ReadStar(ref PostcardReader r)
     {
         long id = r.ReadI64();
         float ra = r.ReadF32();
         float dec = r.ReadF32();
         float mag = r.ReadF32();
-        return new Star(id, ra, dec, mag);
+        return new CatalogStar(id, ra, dec, mag);
     }
 
     private static Vec3f ReadVec3f(ref PostcardReader r)
@@ -696,9 +716,9 @@ internal sealed class SolverDatabase
         w.WriteU32(StarCatalog.Nside);
         w.WriteU32(StarCatalog.NLat);
         w.WriteU32(StarCatalog.NLon);
-        ReadOnlySpan<Star> stars = StarCatalog.Stars;
+        ReadOnlySpan<CatalogStar> stars = StarCatalog.Stars;
         w.WriteUsize(stars.Length);
-        foreach (Star s in stars)
+        foreach (CatalogStar s in stars)
         {
             w.WriteI64(s.Id);
             w.WriteF32(s.RaRad);
@@ -783,9 +803,9 @@ internal sealed class SolverDatabase
     }
 
     /// <summary><c>a.mag.partial_cmp(&amp;b.mag).unwrap_or(Equal)</c>.</summary>
-    private readonly struct StarByMag : IComparer<Star>
+    private readonly struct StarByMag : IComparer<CatalogStar>
     {
-        public int Compare(Star x, Star y) => new PartialOrderF32().Compare(x.Mag, y.Mag);
+        public int Compare(CatalogStar x, CatalogStar y) => new PartialOrderF32().Compare(x.Mag, y.Mag);
     }
 
     private readonly struct UIntAscending : IComparer<uint>

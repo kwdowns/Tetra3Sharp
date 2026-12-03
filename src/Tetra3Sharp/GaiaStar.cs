@@ -3,13 +3,20 @@
 using System.Buffers;
 using System.Buffers.Binary;
 
-namespace Tetra3Sharp.Catalogs;
+using Tetra3Sharp.Catalogs;
+using Tetra3Sharp.CentroidExtraction;
+using Tetra3Sharp.Format;
+using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Scratch;
+using Tetra3Sharp.Solver;
+
+namespace Tetra3Sharp;
 
 /// <summary>
 /// One Gaia DR3 (merged with Hipparcos gap-fill) catalog record as the loader keeps it. RA and Dec
 /// are narrowed to f32 from the file's f64 degrees at load time.
 /// </summary>
-internal readonly struct GaiaStar
+public readonly struct GaiaStar
 {
     public GaiaStar(long sourceId, float raDeg, float decDeg, float photGMeanMag, float pmra, float pmdec)
     {

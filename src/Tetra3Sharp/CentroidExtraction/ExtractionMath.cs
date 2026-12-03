@@ -192,7 +192,7 @@ internal static class ExtractionMath
             (float)fx - cx,
             (float)fy - cy,
             (float)mass,
-            new Mat2f((float)cxx, (float)cxy, (float)cxy, (float)cyy));
+            new Matrix2F((float)cxx, (float)cxy, (float)cxy, (float)cyy));
         return true;
     }
 

@@ -5,7 +5,7 @@ using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
-/// <summary>Conversions from raw catalog records to <see cref="Star"/> (<c>star.rs</c>).</summary>
+/// <summary>Conversions from raw catalog records to <see cref="CatalogStar"/> (<c>star.rs</c>).</summary>
 internal static class StarConversions
 {
     /// <summary>Gaia DR3 reference epoch is J2016.0.</summary>
@@ -15,12 +15,12 @@ internal static class StarConversions
     private const double MasPerYrToRadPerYr = 2.0 * Math.PI / (3600.0 * 1000.0 * 360.0);
 
     /// <summary>
-    /// <c>star_from_gaia</c>: converts a Gaia record to a <see cref="Star"/>, propagating proper
+    /// <c>star_from_gaia</c>: converts a Gaia record to a <see cref="CatalogStar"/>, propagating proper
     /// motion to <paramref name="epochYear"/> when given (else the J2016.0 position is used).
     /// Proper motion is skipped where <c>|cos δ| ≤ 0.05</c> (near the poles), as tetra3 and
     /// cedar-solve do. The source id is stored directly.
     /// </summary>
-    internal static Star FromGaia(in GaiaStar star, double? epochYear)
+    internal static CatalogStar FromGaia(in GaiaStar star, double? epochYear)
     {
         double raRad = RustMath.ToRadians((double)star.RaDeg);
         double decRad = RustMath.ToRadians((double)star.DecDeg);
@@ -56,6 +56,6 @@ internal static class StarConversions
             dec = (float)decRad;
         }
 
-        return new Star(star.SourceId, ra, dec, star.PhotGMeanMag);
+        return new CatalogStar(star.SourceId, ra, dec, star.PhotGMeanMag);
     }
 }
