@@ -1,0 +1,11 @@
+.reference/
+bin/
+obj/
+artifacts/
+BenchmarkDotNet.Artifacts/
+TestResults/
+__pycache__/
+*.user
+.vs/
+.idea/
+data/

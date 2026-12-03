@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tetra3Sharp/Tetra3Sharp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tetra3Sharp.Tests/Tetra3Sharp.Tests.csproj" />
+  </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/Tetra3Sharp.Benchmarks/Tetra3Sharp.Benchmarks.csproj" />
+  </Folder>
+</Solution>
