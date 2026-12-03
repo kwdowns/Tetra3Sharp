@@ -60,6 +60,25 @@ internal static class Runs
     }
 
     /// <summary>
+    /// Label mask rows <c>[y0, y1)</c> into <paramref name="band"/> (reset first) as one band of
+    /// <see cref="SweepRunsMaskBanded"/>; returns the number of runs in the band's first row, for
+    /// <see cref="RunRegions.AppendBand"/>.
+    /// </summary>
+    public static int SweepBand(int w, int h, int wordsPerRow, ReadOnlySpan<ulong> mask, int y0, int y1, RunRegions band)
+    {
+        var geom = new MaskGeometry(w, h, wordsPerRow, mask.Length);
+        band.Reset();
+        int firstLen = 0;
+        for (int r = y0; r < y1; r++)
+        {
+            geom.PushRow(band, r, mask.Slice(r * wordsPerRow, wordsPerRow));
+            if (r == y0) firstLen = band.RunCount;
+            band.EndRow();
+        }
+        return firstLen;
+    }
+
+    /// <summary>
     /// Pack one image row's detection mask: bit <c>c % 64</c> of <c>words[c / 64]</c> is set when
     /// <c>row[c]</c> is finite and exceeds <c>thr[c]</c> (<c>(p &gt; t) &amp; (p &lt; +∞)</c>).
     /// Padding bits at or beyond <c>row.Length</c> are zero.

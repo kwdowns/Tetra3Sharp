@@ -319,6 +319,9 @@ public class StarDbFileTests
     private static string TempPath() =>
         Path.Combine(Path.GetTempPath(), "tetra3sharp-sldb-" + Guid.NewGuid().ToString("N") + ".t3m");
 
+    /// <summary>The tiny database's T3M image with one <see cref="Corruptions"/> case applied.</summary>
+    internal static byte[] CorruptTiny(string name) => Corrupt(TinyBytes(), name);
+
     private static byte[] Corrupt(byte[] f, string name)
     {
         Span<byte> s = f;

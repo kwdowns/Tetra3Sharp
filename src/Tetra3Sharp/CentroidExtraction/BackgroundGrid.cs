@@ -18,6 +18,9 @@ internal sealed class BackgroundGrid
     private float[] _levelScratch = [];
     private float[] _samples = [];
     private int[] _sampleCounts = [];
+    private double[] _blockSq = [];
+    private long[] _blockN = [];
+    private WorkerScratch[] _workerScratch = [];
 
     // ColPlan: per-column weights and grid columns, plus segments of constant (bx0, bx1).
     private float[] _fx = [];
@@ -42,7 +45,15 @@ internal sealed class BackgroundGrid
     /// Build the grid over the row-major <paramref name="w"/>×<paramref name="h"/> image and return
     /// the global noise σ (RMS of below-median subsample residuals about their block median).
     /// </summary>
-    public float Build(ReadOnlySpan<float> pixels, int w, int h, int block, int stride)
+    public float Build(ReadOnlySpan<float> pixels, int w, int h, int block, int stride) => Build(pixels, w, h, block, stride, 1);
+
+    /// <summary>
+    /// <see cref="Build(ReadOnlySpan{float}, int, int, int, int)"/> with the block rows spread over up to
+    /// <paramref name="workers"/> threads (Rust <c>par::map_indices</c> over block rows). Each block's
+    /// median and partial sums land in their own slot and σ is reduced in block order afterwards, so
+    /// the result is the same for every worker count.
+    /// </summary>
+    public float Build(ReadOnlySpan<float> pixels, int w, int h, int block, int stride, int workers)
     {
         int nx = (int)(((long)w + block - 1) / block);
         int ny = (int)(((long)h + block - 1) / block);
@@ -51,67 +62,120 @@ internal sealed class BackgroundGrid
         Block = block;
         Stride = stride;
         EnsureSize(ref _grid, nx * ny);
+        EnsureSize(ref _blockSq, nx * ny);
+        EnsureSize(ref _blockN, nx * ny);
 
         long capL = ((long)(block / stride) + 1) * ((block / stride) + 1);
         int cap = (int)Math.Min(capL, int.MaxValue / Math.Max(nx, 1));
-        EnsureSize(ref _samples, nx * cap);
-        EnsureSize(ref _sampleCounts, nx);
 
+        if (workers > 1 && ny > 1)
+        {
+            BuildRowsParallel(pixels, w, h, cap, Math.Min(workers, ny));
+        }
+        else
+        {
+            EnsureSize(ref _samples, nx * cap);
+            EnsureSize(ref _sampleCounts, nx);
+            for (int by = 0; by < ny; by++) BlockRow(pixels, w, h, by, cap, _samples, _sampleCounts);
+        }
+
+        // Reduce in (by, bx) order: the same additions as a single sweep.
         double sqSum = 0.0;
         long nSum = 0;
-        for (int by = 0; by < ny; by++)
+        for (int i = 0; i < nx * ny; i++)
         {
-            int y0 = by * block;
-            int y1 = Math.Min(y0 + block, h);
-            Span<int> counts = _sampleCounts.AsSpan(0, nx);
-            counts.Clear();
-            int y = y0;
-            int phase = 0;
-            while (y < y1)
-            {
-                ReadOnlySpan<float> row = pixels.Slice(y * w, w);
-                for (int bx = 0; bx < nx; bx++)
-                {
-                    int x0 = bx * block;
-                    int x1 = Math.Min(x0 + block, w);
-                    int x = x0 + phase;
-                    int baseIdx = bx * cap;
-                    int cnt = counts[bx];
-                    while (x < x1)
-                    {
-                        float v = row[x];
-                        if (float.IsFinite(v)) _samples[baseIdx + cnt++] = v;
-                        x += stride;
-                    }
-                    counts[bx] = cnt;
-                }
-                phase = (phase + 1) % stride;
-                y += stride;
-            }
-            for (int bx = 0; bx < nx; bx++)
-            {
-                Span<float> vals = _samples.AsSpan(bx * cap, counts[bx]);
-                float median = ExtractionMath.MidpointF32(vals);
-                double sq = 0.0;
-                long n = 0;
-                for (int i = 0; i < vals.Length; i++)
-                {
-                    float v = vals[i];
-                    if (v <= median)
-                    {
-                        double d = v - median;
-                        sq += d * d;
-                        n++;
-                    }
-                }
-                _grid[(by * nx) + bx] = median;
-                sqSum += sq;
-                nSum += n;
-            }
+            sqSum += _blockSq[i];
+            nSum += _blockN[i];
         }
         float sigma = nSum > 0 ? (float)Math.Sqrt(sqSum / nSum) : 0f;
         BuildColPlan(nx, block, w);
         return sigma;
+    }
+
+    private unsafe void BuildRowsParallel(ReadOnlySpan<float> pixels, int w, int h, int cap, int parts)
+    {
+        Par.EnsureSlots(ref _workerScratch, parts);
+        int ny = Ny;
+        int len = pixels.Length;
+        fixed (float* p = pixels)
+        {
+            nint pp = (nint)p;
+            Par.For(parts, i =>
+            {
+                WorkerScratch ws = _workerScratch[i];
+                EnsureSize(ref ws.Samples, Nx * cap);
+                EnsureSize(ref ws.Counts, Nx);
+                var px = new ReadOnlySpan<float>((float*)pp, len);
+                (int b0, int b1) = Par.Chunk(ny, parts, i);
+                for (int by = b0; by < b1; by++) BlockRow(px, w, h, by, cap, ws.Samples, ws.Counts);
+            });
+        }
+    }
+
+    /// <summary>
+    /// Block row <paramref name="by"/>: the phase-staggered subsample of each block into
+    /// <paramref name="samples"/> (<paramref name="cap"/> per block), its median into the grid and its
+    /// below-median squared deviations and count into the per-block slots.
+    /// </summary>
+    private void BlockRow(ReadOnlySpan<float> pixels, int w, int h, int by, int cap, float[] samples, int[] sampleCounts)
+    {
+        int nx = Nx;
+        int block = Block;
+        int stride = Stride;
+        int y0 = by * block;
+        int y1 = Math.Min(y0 + block, h);
+        Span<int> counts = sampleCounts.AsSpan(0, nx);
+        counts.Clear();
+        int y = y0;
+        int phase = 0;
+        while (y < y1)
+        {
+            ReadOnlySpan<float> row = pixels.Slice(y * w, w);
+            for (int bx = 0; bx < nx; bx++)
+            {
+                int x0 = bx * block;
+                int x1 = Math.Min(x0 + block, w);
+                int x = x0 + phase;
+                int baseIdx = bx * cap;
+                int cnt = counts[bx];
+                while (x < x1)
+                {
+                    float v = row[x];
+                    if (float.IsFinite(v)) samples[baseIdx + cnt++] = v;
+                    x += stride;
+                }
+                counts[bx] = cnt;
+            }
+            phase = (phase + 1) % stride;
+            y += stride;
+        }
+        for (int bx = 0; bx < nx; bx++)
+        {
+            Span<float> vals = samples.AsSpan(bx * cap, counts[bx]);
+            float median = ExtractionMath.MidpointF32(vals);
+            double sq = 0.0;
+            long n = 0;
+            for (int i = 0; i < vals.Length; i++)
+            {
+                float v = vals[i];
+                if (v <= median)
+                {
+                    double d = v - median;
+                    sq += d * d;
+                    n++;
+                }
+            }
+            _grid[(by * nx) + bx] = median;
+            _blockSq[(by * nx) + bx] = sq;
+            _blockN[(by * nx) + bx] = n;
+        }
+    }
+
+    /// <summary>Subsample buffers of one parallel worker.</summary>
+    private sealed class WorkerScratch
+    {
+        public float[] Samples = [];
+        public int[] Counts = [];
     }
 
     /// <summary>Representative background level: the midpoint of the block medians.</summary>

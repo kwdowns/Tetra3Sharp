@@ -508,7 +508,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// The T3M loader skips it (it reads every entry, faulting in the whole section) and checks the
     /// stored largest index instead (<see cref="StarDbFile"/>).
     /// </summary>
-    internal void Validate(bool scanPatternIndices)
+    internal void Validate(bool scanPatternIndices, int workers = 1)
     {
         StarCatalog.Validate();
 
@@ -559,7 +559,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         // Every occupied entry is indexed straight into star_vectors during hash probing — before any
         // filter can reject it — so the largest index in the packed section must be in range.
-        if (scanPatternIndices && PatternCatalog.MaxStarIndex() is uint max && max >= (uint)nStars)
+        if (scanPatternIndices && PatternCatalog.MaxStarIndex(workers) is uint max && max >= (uint)nStars)
         {
             throw Tetra3Exception.InvalidInput(
                 $"SolverDatabase: pattern entry references star index past the {nStars}-star table");
@@ -572,7 +572,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// <paramref name="owner"/>: the array <paramref name="bytes"/> is, to share as the packed
     /// section's storage; <c>null</c> copies the section.
     /// </summary>
-    private static SolverDatabase Decode(ReadOnlySpan<byte> bytes, byte[]? owner)
+    private static SolverDatabase Decode(ReadOnlySpan<byte> bytes, byte[]? owner, int workers = 1)
     {
         if (!bytes.StartsWith(DbMagic))
         {
@@ -589,7 +589,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         const int payloadStart = 6;
         SolverDatabase db = DecodeV2(bytes[payloadStart..], owner, payloadStart);
-        db.Validate();
+        db.Validate(scanPatternIndices: true, workers);
         return db;
     }
 

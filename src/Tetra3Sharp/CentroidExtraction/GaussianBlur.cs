@@ -8,6 +8,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp.CentroidExtraction;
 
@@ -48,6 +49,8 @@ internal sealed class GaussianBlur
     // scalar order (in-bounds, then 0..k_lo, then k_hi..klen; zero-weight out-of-bounds taps dropped).
     private int[] _tapOff = new int[64];
     private float[] _tapW = new float[64];
+
+    private Worker[] _workers = [];
 
     /// <summary>A blur with no preallocated ring (it grows on first use).</summary>
     public GaussianBlur(bool simd = false)
@@ -126,7 +129,15 @@ internal sealed class GaussianBlur
     /// <paramref name="dst"/> (both at least <c>w·h</c>). <paramref name="sigma"/> must be finite and
     /// positive (callers filter it first, as tetra3 does).
     /// </summary>
-    public void Blur(ReadOnlySpan<float> src, int w, int h, float sigma, Span<float> dst)
+    public void Blur(ReadOnlySpan<float> src, int w, int h, float sigma, Span<float> dst) => Blur(src, w, h, sigma, dst, 1);
+
+    /// <summary>
+    /// <see cref="Blur(ReadOnlySpan{float}, int, int, float, Span{float})"/> with the output rows split
+    /// into up to <paramref name="workers"/> bands, each on its own thread and pass-1 ring (numeris
+    /// <c>rayon</c> splits the same work by columns). Every output value is computed by the same
+    /// operations whatever the split, so the result is identical.
+    /// </summary>
+    public void Blur(ReadOnlySpan<float> src, int w, int h, float sigma, Span<float> dst, int workers)
     {
         if (BitConverter.SingleToInt32Bits(sigma) != BitConverter.SingleToInt32Bits(_sigma))
         {
@@ -141,22 +152,70 @@ internal sealed class GaussianBlur
             _sigma = sigma;
         }
 
-        ReadOnlySpan<float> kernel = Kernel;
+        int klen = _kernelLen;
+        if (workers > 1 && h > 1)
+        {
+            BlurParallel(src, w, h, dst, Math.Min(workers, h));
+            return;
+        }
+        if (_ring.Length < klen * w) _ring = new float[klen * w];
+        BlurRows(src, w, h, Kernel, 0, h, _ring.AsSpan(0, klen * w), Simd, ref _tapOff, ref _tapW, dst);
+    }
+
+    private unsafe void BlurParallel(ReadOnlySpan<float> src, int w, int h, Span<float> dst, int parts)
+    {
+        Par.EnsureSlots(ref _workers, parts);
+        int klen = _kernelLen;
+        float[] kernel = _kernelBuf;
+        bool simd = Simd;
+        int srcLen = src.Length;
+        int dstLen = dst.Length;
+        fixed (float* ps = src)
+        fixed (float* pd = dst)
+        {
+            nint s0 = (nint)ps;
+            nint d0 = (nint)pd;
+            Par.For(parts, i =>
+            {
+                Worker wk = _workers[i];
+                if (wk.Ring.Length < klen * w) wk.Ring = new float[klen * w];
+                (int y0, int y1) = Par.Chunk(h, parts, i);
+                BlurRows(
+                    new ReadOnlySpan<float>((float*)s0, srcLen), w, h, kernel.AsSpan(0, klen), y0, y1,
+                    wk.Ring.AsSpan(0, klen * w), simd, ref wk.TapOff, ref wk.TapW, new Span<float>((float*)d0, dstLen));
+            });
+        }
+    }
+
+    /// <summary>Ring and pass-2 tap plan of one parallel band.</summary>
+    private sealed class Worker
+    {
+        public float[] Ring = [];
+        public int[] TapOff = new int[64];
+        public float[] TapW = new float[64];
+    }
+
+    /// <summary>
+    /// Output rows <c>[y0, y1)</c> of the blur, producing the pass-1 rows they need into
+    /// <paramref name="ring"/> (<c>klen</c> rows of <paramref name="w"/>).
+    /// </summary>
+    private static void BlurRows(
+        ReadOnlySpan<float> src, int w, int h, ReadOnlySpan<float> kernel, int y0, int y1, Span<float> ring, bool simd,
+        ref int[] tapOff, ref float[] tapW, Span<float> dst)
+    {
         int klen = kernel.Length;
         int half = klen / 2;
-        if (_ring.Length < klen * w) _ring = new float[klen * w];
-        Span<float> ring = _ring.AsSpan(0, klen * w);
 
         // Pass-1 rows are produced in increasing order as pass 2 first needs them; row r lives in
         // ring slot r % klen. The rows pass 2 reads for output row y are clamp(y − half ..= y + half),
         // which span at most klen consecutive indices, so no live row is overwritten.
-        int nextRow = 0;
-        for (int y = 0; y < h; y++)
+        int nextRow = Math.Max(y0 - half, 0);
+        for (int y = y0; y < y1; y++)
         {
             int need = Math.Min(y + half, h - 1);
             while (nextRow <= need)
             {
-                if (Simd)
+                if (simd)
                 {
                     Pass1RowSimd(src.Slice(nextRow * w, w), kernel, ring.Slice((nextRow % klen) * w, w));
                 }
@@ -173,9 +232,9 @@ internal sealed class GaussianBlur
             int kLo = Math.Min(Math.Max(half - y, 0), klen);
             int kHi = Math.Min(h + half - y, klen);
 
-            if (Simd)
+            if (simd)
             {
-                Pass2RowSimd(ring, w, h, y, kernel, kLo, kHi, outRow);
+                Pass2RowSimd(ring, w, h, y, kernel, kLo, kHi, ref tapOff, ref tapW, outRow);
                 continue;
             }
 
@@ -235,36 +294,36 @@ internal sealed class GaussianBlur
     /// in-bounds taps from +0 in kernel order, then adds the non-zero out-of-bounds taps in order
     /// (the scalar loop followed by <see cref="AddTap"/>, fused without changing an operation).
     /// </summary>
-    private void Pass2RowSimd(ReadOnlySpan<float> ring, int w, int h, int y, ReadOnlySpan<float> kernel, int kLo, int kHi, Span<float> outRow)
+    private static void Pass2RowSimd(ReadOnlySpan<float> ring, int w, int h, int y, ReadOnlySpan<float> kernel, int kLo, int kHi, ref int[] tapOff, ref float[] tapW, Span<float> outRow)
     {
         int klen = kernel.Length;
         int half = klen / 2;
-        if (_tapOff.Length < klen)
+        if (tapOff.Length < klen)
         {
-            _tapOff = new int[klen];
-            _tapW = new float[klen];
+            tapOff = new int[klen];
+            tapW = new float[klen];
         }
         int nTaps = 0;
         for (int k = kLo; k < kHi; k++)
         {
-            _tapOff[nTaps] = ((y + k - half) % klen) * w;
-            _tapW[nTaps++] = kernel[k];
+            tapOff[nTaps] = ((y + k - half) % klen) * w;
+            tapW[nTaps++] = kernel[k];
         }
         for (int k = 0; k < kLo; k++)
         {
             if (kernel[k] == 0f) continue;
-            _tapOff[nTaps] = 0;
-            _tapW[nTaps++] = kernel[k];
+            tapOff[nTaps] = 0;
+            tapW[nTaps++] = kernel[k];
         }
         int lastOff = ((h - 1) % klen) * w;
         for (int k = kHi; k < klen; k++)
         {
             if (kernel[k] == 0f) continue;
-            _tapOff[nTaps] = lastOff;
-            _tapW[nTaps++] = kernel[k];
+            tapOff[nTaps] = lastOff;
+            tapW[nTaps++] = kernel[k];
         }
-        ReadOnlySpan<int> offs = _tapOff.AsSpan(0, nTaps);
-        ReadOnlySpan<float> wts = _tapW.AsSpan(0, nTaps);
+        ReadOnlySpan<int> offs = tapOff.AsSpan(0, nTaps);
+        ReadOnlySpan<float> wts = tapW.AsSpan(0, nTaps);
 
         ref float r0 = ref MemoryMarshal.GetReference(ring);
         ref float d0 = ref MemoryMarshal.GetReference(outRow);

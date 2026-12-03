@@ -251,7 +251,7 @@ internal static unsafe class StarDbFile
     /// </summary>
     /// <param name="path">The file.</param>
     /// <exception cref="Tetra3Exception">An I/O error, or a file that fails any check (kind InvalidInput).</exception>
-    public static MappedStarDb Open(string path)
+    public static MappedStarDb Open(string path, int workers = 1)
     {
         ArgumentNullException.ThrowIfNull(path);
         RequireLittleEndian();
@@ -273,7 +273,7 @@ internal static unsafe class StarDbFile
             acquired = true;
             p += view.PointerOffset;
             var owner = new MappedStarDb(mmf, view, null);
-            owner.Attach(Parse(p, length, owner));
+            owner.Attach(Parse(p, length, owner, workers));
             return owner;
         }
         catch (IOException e)
@@ -300,7 +300,7 @@ internal static unsafe class StarDbFile
     /// Load an T3M image from memory: the bytes are copied once into a pinned, 64-byte-aligned buffer
     /// that the database's views point into (<see cref="Open"/> maps a file instead).
     /// </summary>
-    public static MappedStarDb Load(ReadOnlySpan<byte> bytes)
+    public static MappedStarDb Load(ReadOnlySpan<byte> bytes, int workers = 1)
     {
         RequireLittleEndian();
         if (bytes.Length < HeaderBytes) throw Truncated(bytes.Length);
@@ -309,7 +309,7 @@ internal static unsafe class StarDbFile
         int shift = (int)((SectionAlignment - ((nint)basePtr & (SectionAlignment - 1))) & (SectionAlignment - 1));
         bytes.CopyTo(buffer.AsSpan(shift));
         var owner = new MappedStarDb(null, null, buffer);
-        owner.Attach(Parse(basePtr + shift, bytes.Length, owner));
+        owner.Attach(Parse(basePtr + shift, bytes.Length, owner, workers));
         return owner;
     }
 
@@ -390,7 +390,7 @@ internal static unsafe class StarDbFile
         };
     }
 
-    private static SolverDatabase Parse(byte* p, long length, MappedStarDb owner)
+    private static SolverDatabase Parse(byte* p, long length, MappedStarDb owner, int workers)
     {
         MappedDatabaseHeader header = ParseHeader(p, length, length);
         owner.Header = header;
@@ -495,7 +495,7 @@ internal static unsafe class StarDbFile
         // must also agree with the header's stored largest index.
         if (nPatterns > 0)
         {
-            uint max = MaxIndex(patStars.Span);
+            uint max = workers > 1 ? MaxIndexParallel(patStars, workers) : MaxIndex(patStars.Span);
             if (max >= (uint)nStars)
             {
                 throw Invalid($"T3M: pattern entry references star index {max} past the {nStars}-star table");
@@ -569,6 +569,25 @@ internal static unsafe class StarDbFile
     private static SectionView<T> View<T>(byte* p, ReadOnlySpan<long> offsets, ReadOnlySpan<long> counts, MappedSection id, MappedStarDb owner)
         where T : unmanaged =>
         SectionView<T>.Native((T*)(p + offsets[(int)id]), (int)counts[(int)id], owner);
+
+    /// <summary>
+    /// <see cref="MaxIndex"/> over up to <paramref name="workers"/> threads, one contiguous part each,
+    /// partial maxima combined (tetra3's <c>parallel</c> <c>max_star_index</c>); the same value.
+    /// </summary>
+    private static uint MaxIndexParallel(SectionView<uint> v, int workers)
+    {
+        int n = v.Length;
+        int parts = Math.Max(Math.Min(workers, n), 1);
+        uint[] partial = new uint[parts];
+        Par.For(parts, i =>
+        {
+            (int a, int b) = Par.Chunk(n, parts, i);
+            partial[i] = MaxIndex(v.Span[a..b]);
+        });
+        uint max = 0;
+        foreach (uint m in partial) max = Math.Max(max, m);
+        return max;
+    }
 
     /// <summary>Largest value of <paramref name="v"/> (0 when empty); four independent maxima, then combined.</summary>
     private static uint MaxIndex(ReadOnlySpan<uint> v)

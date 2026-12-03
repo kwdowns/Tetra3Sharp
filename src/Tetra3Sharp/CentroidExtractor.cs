@@ -32,11 +32,8 @@ public sealed partial class CentroidExtractor
     private readonly BackgroundGrid _bg;
     private readonly GaussianBlur _blur;
     private readonly RunRegions _regions;
-    private readonly (int C, int R)[] _kept = new (int C, int R)[2];
+    private readonly BlobScratch _blob = new();
     private float[] _rowBlend = new float[64];
-    private float[] _annulus = new float[AnnulusCapacity];
-    private Maximum[] _maxima = new Maximum[MaximaCapacity];
-    private Maximum[] _maximaScratch = new Maximum[MaximaCapacity];
     private Centroid[] _centroids;
     private Centroid[] _sorted;
     private MassKey[] _keys;
