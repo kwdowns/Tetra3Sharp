@@ -28,6 +28,7 @@ uv run --no-project --with tetra3rs==0.14.1 \
 | `cone.py` | `cone.json` | `db.cone_search` over 500 cones on `band-g8.0.t3db` |
 | `extract_sizes.py` | `extract_sizes.json` | Centroid extraction over the `sizes10` set (seven arms) |
 | `owner_frames.py` | `owner_frames.json` | The owner's real sky frames: JPEG to `convert('L')` PNGs in `data/frames/owner`, `local64` extraction (30 brightest kept + counts) and arm-A solves on band-g8.0 (g8.5/g9.0 status as info) |
+| `extract_dtypes.py` | `extract_dtypes.json` | Three synthetic integer frames (rebuilt in C# from their parameters) as u8/u16/i16/f32/f64 and RGB/RGBA u8/u16/f32; `local64`, `global_unf` and `fast` arms, bit for bit |
 
 ## extract_sizes.py
 
@@ -105,3 +106,15 @@ uv run --no-project --with tetra3rs==0.14.1 \
   the frame's own size). band-g8.5 / band-g9.0 statuses are informational.
 - At generation (2026-11-27, Windows x86-64): 11/51 solve on each of the three databases, against 49/51
   in the import manifest's baseline observation; wall times are printed, not recorded.
+
+## extract_dtypes.py
+
+`extract_dtypes.py [--out extract_dtypes.json] [--force]`
+
+- No input files: each frame is an integer field from xorshift32 noise and integer star profiles
+  (the parameters are in the golden; `tests/.../Fixtures/DtypeFrame.cs` rebuilds them and checks
+  every array's sha256 first).
+- The binding takes 2-D greyscale arrays only (u8, u16, i16, f32, f64, converted with `as f32`). The
+  RGB/RGBA arms are converted to grey in numpy with tetra3's `to_grayscale_f32_into` rules (u8 via the
+  `image` 0.25 `rgb_to_luma` integer formula, u16/f32 via the f32 Rec. 709 sum) and that grey is run
+  through the binding; the golden stores the grey's sha256 so the C# conversion is checked separately.
