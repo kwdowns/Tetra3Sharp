@@ -138,6 +138,10 @@ uv run --no-project --with tetra3rs==0.14.1 \
   (R3 does not solve, F is too_few; recorded and checked by the C# gate before calibrating).
 - Calibrations pass all kwargs explicitly (`model`, `order`, `max_iterations`, `sigma_clip`,
   `convergence_threshold_px`); lists mix failures and the minority-parity R5.
-- At generation (Windows x86-64) the C# port reproduces 10 of 11 bit for bit; `multi_radial_R`
-  differs in the last bits through `f64::hypot` (the C runtime's `_hypot` vs `double.Hypot`), and the
-  gate checks it to 1e-3 px over the image and 1e-6 px RMSE.
+- At generation (Windows x86-64) the C# port reproduces 10 of 11 bit for bit (net8.0 and net10.0),
+  and the gate requires that; `multi_radial_R` differs in the last bits through `f64::hypot` (the C
+  runtime's `_hypot` vs `double.Hypot`; with `_hypot` it is 11 of 11) and is checked to 1e-3 px over
+  the image and 1e-6 px RMSE. On Linux / macOS, `powi` is `__powidf2`: simulated on Windows, the
+  polynomial cases then agree to under 1e-9 px (5 of 11 stay bit-exact). An earlier draft that pooled
+  two different cameras into one order-6 fit was ill-conditioned enough to move by hundreds of
+  pixels under that last-bit change, so every case pools frames of one camera.

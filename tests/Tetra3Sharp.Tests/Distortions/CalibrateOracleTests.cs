@@ -13,6 +13,13 @@ namespace Tetra3Sharp.Tests.Distortions;
 /// or the C#-generated twin (<see cref="OracleDatabases"/>); each frame is solved from the golden's
 /// centroids and must reproduce the recorded solve before it is calibrated.
 /// </summary>
+/// <remarks>
+/// On the kind of OS the golden was made on (Windows), every case must match bit for bit except
+/// <c>multi_radial_R</c>, which differs in the last bits through <c>f64::hypot</c> (the C runtime's
+/// <c>_hypot</c> in Rust, <see cref="double.Hypot"/> here). On the other kind, rustc's <c>powi</c>
+/// differs too (<see cref="Numerics.RustMath.Powi"/>), so polynomial cases may also fall back. A
+/// fall-back must agree to 1e-3 px over the image and 1e-6 px RMSE.
+/// </remarks>
 public sealed class CalibrateOracleTests
 {
     [Fact]
@@ -48,6 +55,8 @@ public sealed class CalibrateOracleTests
             cents[name] = c;
         }
 
+        bool sameRustTarget = root.GetProperty("provenance").GetProperty("os").GetString()!.StartsWith("Windows", StringComparison.Ordinal) == OperatingSystem.IsWindows();
+        string[] hypotSensitive = ["multi_radial_R"];
         var report = new StringBuilder();
         int bitExact = 0, cases = 0;
         foreach (JsonElement cal in root.GetProperty("calibrations").EnumerateArray())
@@ -92,6 +101,8 @@ public sealed class CalibrateOracleTests
                 report.AppendLine($"{name}: bit-exact");
                 continue;
             }
+
+            Assert.False(sameRustTarget && !hypotSensitive.Contains(name), $"{name}: not bit-exact on the golden's OS kind");
 
             // Not bit-identical: the fitted model must agree where it matters — its pixel mapping.
             CameraModel wantCam = CameraModel.FromBytes(wantBytes);

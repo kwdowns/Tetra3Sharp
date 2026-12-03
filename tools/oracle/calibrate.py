@@ -180,7 +180,7 @@ def main():
         ("multi_poly3_P", ["P1", "P2", "P3"], kw("polynomial", 3, max_iterations=10, sigma_clip=2.5,
                                                  convergence_threshold_px=0.005)),
         ("multi_radial_P", ["P1", "P2", "P3"], kw("radial", max_iterations=10)),
-        ("multi_poly6_mixed", ["R2", "P2", "R3"], kw("polynomial", 6)),
+        ("multi_poly6_R", ["R1", "R2", "R4"], kw("polynomial", 6)),
         ("only_failure", ["F"], kw("polynomial", 4)),
     ]
     case_rows = []
