@@ -13,7 +13,8 @@ namespace Tetra3Sharp;
 /// <c>validate</c> (<c>PatternCatalog::max_star_index</c>); here the T3M loader's equivalent scan of
 /// the star-index section is parallel too. Pattern generation has no rayon path in the crate.
 /// <c>maxDegreeOfParallelism</c> is 1 (sequential, the default of the other overloads), −1 for every
-/// processor, or a thread count. The database and every error are the same for every value.
+/// processor, or a thread count (capped at <see cref="Environment.ProcessorCount"/>; each worker scans
+/// one contiguous range). The database and every error are the same for every value.
 /// </remarks>
 public sealed partial class SolverDatabase
 {

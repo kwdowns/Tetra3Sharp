@@ -7,6 +7,9 @@ namespace Tetra3Sharp.Solver;
 /// <summary>The parallel form of <see cref="MaxStarIndex()"/> (Rust's <c>parallel</c> feature).</summary>
 internal sealed partial class PatternCatalog
 {
+    /// <summary>Entries per worker at least (one contiguous range each).</summary>
+    internal const int MinEntriesPerPart = 256;
+
     /// <summary>
     /// <see cref="MaxStarIndex()"/> over up to <paramref name="workers"/> threads (Rust
     /// <c>chunks.par_iter().map(entry_max_index).max()</c>): each worker takes the maximum of a
@@ -15,8 +18,8 @@ internal sealed partial class PatternCatalog
     public uint? MaxStarIndex(int workers)
     {
         int n = _numOccupied;
-        if (workers <= 1 || n < 2) return MaxStarIndex();
-        int parts = Math.Min(workers, n);
+        int parts = Par.Parts(n, workers, MinEntriesPerPart);
+        if (parts <= 1) return MaxStarIndex();
         uint[] partial = new uint[parts];
         Par.For(parts, i =>
         {

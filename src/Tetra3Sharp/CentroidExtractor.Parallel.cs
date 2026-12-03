@@ -33,9 +33,11 @@ public sealed partial class CentroidExtractor
 
     /// <summary>
     /// Threads one extraction may use: 1 (the default) runs every stage sequentially on the calling
-    /// thread, without allocating after warm-up; −1 uses every processor. Above 1 the
-    /// per-pixel stages run on the thread pool, which allocates a little per call. The result is
-    /// bit-identical for every value.
+    /// thread, without allocating after warm-up; −1 uses every processor. Larger values are accepted
+    /// and capped at <see cref="Environment.ProcessorCount"/>. Above 1 the per-pixel stages run on the
+    /// thread pool, which allocates a little per call. The result is bit-identical for every value.
+    /// An exception thrown on a worker reaches the caller as itself, not as an
+    /// <see cref="AggregateException"/>.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is 0 or below −1.</exception>
     public int MaxDegreeOfParallelism
@@ -67,7 +69,7 @@ public sealed partial class CentroidExtractor
         int nRows = (h + stride - 1) / stride;
         int per = (w + stride - 1) / stride;
         BackgroundGrid.EnsureSize(ref _rowCounts, nRows);
-        int parts = Math.Min(_workers, nRows);
+        int parts = Par.Parts(nRows, _workers);
         Par.EnsureSlots(ref _workerScratch, parts);
         int len = pixels.Length;
         fixed (float* p = pixels)
@@ -112,7 +114,7 @@ public sealed partial class CentroidExtractor
     private unsafe void ResidualPassParallel(ReadOnlySpan<float> grayInput, int w, int h, bool filtered, float[] work)
     {
         int nx = _bg.Nx;
-        int parts = Math.Min(_workers, h);
+        int parts = Par.Parts(h, _workers);
         Par.EnsureSlots(ref _workerScratch, parts);
         int len = grayInput.Length;
         fixed (float* p = grayInput)
@@ -135,7 +137,7 @@ public sealed partial class CentroidExtractor
     /// <summary>The CCL threshold pass by row: bit mask of <c>threshSrc &gt; maskThreshold</c>.</summary>
     private unsafe void PackAboveParallel(ReadOnlySpan<float> threshSrc, int w, int h, int wordsPerRow, float maskThreshold)
     {
-        int parts = Math.Min(_workers, h);
+        int parts = Par.Parts(h, _workers);
         int len = threshSrc.Length;
         bool simd = UseSimd;
         ulong[] mask = _mask;
@@ -166,7 +168,7 @@ public sealed partial class CentroidExtractor
     {
         BackgroundGrid bg = _bg;
         int nx = bg.Nx;
-        int parts = Math.Min(_workers, h);
+        int parts = Par.Parts(h, _workers);
         Par.EnsureSlots(ref _workerScratch, parts);
         int len = pixels.Length;
         bool simd = UseSimd;
@@ -207,7 +209,7 @@ public sealed partial class CentroidExtractor
     /// </summary>
     private void SweepParallel(int w, int h, int wordsPerRow)
     {
-        int parts = Math.Min(_workers, h);
+        int parts = Par.Parts(h, _workers);
         int bandRows = (h + parts - 1) / parts;
         int nBands = (h + bandRows - 1) / bandRows;
         if (_bands.Length < nBands)
@@ -245,7 +247,7 @@ public sealed partial class CentroidExtractor
         int n = _regions.NRegions;
         BackgroundGrid.EnsureSize(ref _regionOk, n);
         BackgroundGrid.EnsureSize(ref _regionCentroid, n);
-        int parts = Math.Max(Math.Min(_workers, n), 1);
+        int parts = Par.Parts(n, _workers);
         Par.EnsureSlots(ref _blobScratch, parts);
         int grayLen = gray.Length;
         int rawLen = raw.Length;

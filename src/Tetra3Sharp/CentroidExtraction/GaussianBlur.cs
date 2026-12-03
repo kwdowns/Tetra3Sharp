@@ -153,9 +153,12 @@ internal sealed class GaussianBlur
         }
 
         int klen = _kernelLen;
-        if (workers > 1 && h > 1)
+        // Each band recomputes up to klen − 1 pass-1 rows of its neighbour, so bands are at least
+        // 4·klen rows: the redundant work stays under a quarter of the band's own.
+        int parts = workers > 1 ? Par.Parts(h, workers, 4 * klen) : 1;
+        if (parts > 1)
         {
-            BlurParallel(src, w, h, dst, Math.Min(workers, h));
+            BlurParallel(src, w, h, dst, parts);
             return;
         }
         if (_ring.Length < klen * w) _ring = new float[klen * w];
