@@ -43,13 +43,9 @@ public static class GaiaCatalog
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, FileOptions.SequentialScan);
             return Load(file, out info);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
-        }
-        catch (UnauthorizedAccessException e)
-        {
-            throw Tetra3Exception.Io(new IOException(e.Message, e));
+            throw Tetra3Exception.FromFileError(e);
         }
     }
 

@@ -467,14 +467,15 @@ public sealed partial class SolverDatabase : IDisposable
     /// <summary>Save the database to a file (T3DB v2).</summary>
     public void SaveToFile(string path)
     {
+        ArgumentNullException.ThrowIfNull(path);
         byte[] bytes = ToBytes();
         try
         {
             File.WriteAllBytes(path, bytes);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
+            throw Tetra3Exception.FromFileError(e);
         }
     }
 
@@ -486,14 +487,15 @@ public sealed partial class SolverDatabase : IDisposable
     /// </summary>
     public static SolverDatabase LoadFromFile(string path)
     {
+        ArgumentNullException.ThrowIfNull(path);
         byte[] bytes;
         try
         {
             bytes = File.ReadAllBytes(path);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
+            throw Tetra3Exception.FromFileError(e);
         }
         return FromArray(bytes);
     }

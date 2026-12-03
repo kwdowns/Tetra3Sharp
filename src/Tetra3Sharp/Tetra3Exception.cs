@@ -44,6 +44,18 @@ public sealed class Tetra3Exception : Exception
         return new(Tetra3ErrorKind.Io, e.Message, e);
     }
 
+    /// <summary>
+    /// Whether <paramref name="e"/> is a failure of a file-system call that Rust's <c>std::fs</c> would
+    /// report as an <c>io::Error</c> (I/O, access denied, an empty or malformed path).
+    /// </summary>
+    internal static bool IsFileError(Exception e) =>
+        e is IOException or UnauthorizedAccessException or NotSupportedException
+        || (e is ArgumentException && e is not ArgumentNullException);
+
+    /// <summary><c>Error::Io</c> for a failure <see cref="IsFileError"/> accepts.</summary>
+    internal static Tetra3Exception FromFileError(Exception e) =>
+        Io(e as IOException ?? new IOException(e.Message, e));
+
     /// <summary><c>Error::Postcard(e)</c>.</summary>
     public static Tetra3Exception Postcard(string detail) => new(Tetra3ErrorKind.Postcard, detail);
 

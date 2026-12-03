@@ -41,13 +41,9 @@ public static class HipparcosCatalog
         {
             data = File.ReadAllBytes(path);
         }
-        catch (IOException e)
+        catch (Exception e) when (Tetra3Exception.IsFileError(e))
         {
-            throw Tetra3Exception.Io(e);
-        }
-        catch (UnauthorizedAccessException e)
-        {
-            throw Tetra3Exception.Io(new IOException(e.Message, e));
+            throw Tetra3Exception.FromFileError(e);
         }
 
         // std::fs::read_to_string: the whole file must be UTF-8 (a BOM is kept as U+FEFF).

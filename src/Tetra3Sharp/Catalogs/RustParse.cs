@@ -75,7 +75,8 @@ internal static class RustParse
                 value = negative ? double.NegativeInfinity : double.PositiveInfinity;
                 return true;
             case FloatForm.NaN:
-                value = double.NaN;
+                // Rust gives F::NAN (sign bit clear) for "nan" and -F::NAN for "-nan"; .NET's NaN constant has the sign bit set.
+                value = BitConverter.Int64BitsToDouble(negative ? unchecked((long)0xFFF8_0000_0000_0000UL) : 0x7FF8_0000_0000_0000L);
                 return true;
             default:
                 value = double.Parse(s, Styles, CultureInfo.InvariantCulture);
@@ -95,7 +96,7 @@ internal static class RustParse
                 value = negative ? float.NegativeInfinity : float.PositiveInfinity;
                 return true;
             case FloatForm.NaN:
-                value = float.NaN;
+                value = BitConverter.Int32BitsToSingle(negative ? unchecked((int)0xFFC0_0000U) : 0x7FC0_0000);
                 return true;
             default:
                 value = float.Parse(s, Styles, CultureInfo.InvariantCulture);
