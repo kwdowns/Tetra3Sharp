@@ -11,7 +11,7 @@ using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
 
-/// <summary>The default connected-component-labeling path (Rust <c>ccl::extract_from_gray</c>).</summary>
+/// <summary>The default connected-component-labeling path.</summary>
 public sealed partial class CentroidExtractor
 {
     /// <summary>
@@ -23,7 +23,7 @@ public sealed partial class CentroidExtractor
     private const int AnnulusMargin = 5;
 
     /// <summary>
-    /// The CCL pipeline over a row-major f32 image (<c>gray_input</c>, length <c>w·h</c>, already
+    /// The CCL pipeline over a row-major float image (<paramref name="grayInput"/>, length <c>w·h</c>, already
     /// checked). Leaves the sorted, truncated centroids in <see cref="_sorted"/>.
     /// </summary>
     private CentroidExtractionStatus RunCclCore(ReadOnlySpan<float> grayInput, int width, int height, CentroidExtractionConfig config, out CentroidExtractionStats stats)
@@ -43,11 +43,11 @@ public sealed partial class CentroidExtractor
         }
         if (!float.IsFinite(config.SigmaThreshold))
         {
-            return Fail($"sigma_threshold must be finite, got {RustFloat(config.SigmaThreshold)}");
+            return Fail($"sigma_threshold must be finite, got {FormatInvariant(config.SigmaThreshold)}");
         }
         if (config.MatchedFilterSigma is float ms && float.IsFinite(ms) && ms > MaxMatchedFilterSigma)
         {
-            return Fail($"matched_filter_sigma must be <= {RustFloat(MaxMatchedFilterSigma)} px, got {RustFloat(ms)}");
+            return Fail($"matched_filter_sigma must be <= {FormatInvariant(MaxMatchedFilterSigma)} px, got {FormatInvariant(ms)}");
         }
         float? filterSigma = config.MatchedFilterSigma is float s0 && float.IsFinite(s0) && s0 > 0f ? s0 : null;
         if (!EnsureCapacity(w, h))
@@ -224,7 +224,7 @@ public sealed partial class CentroidExtractor
     /// The fused residual pass for one row, four columns per <c>Vector128</c>: <paramref name="ur"/>
     /// holds the background surface on entry and <c>finite(p) ? p − bg : 0</c> on exit (with
     /// <paramref name="clampAtZero"/>, <c>finite(p) ? max(p − bg, 0) : 0</c>). Finite is
-    /// <c>|p| &lt; +∞</c>; <c>f32::max(d, 0)</c> is <c>d &gt; 0 ? d : +0</c> for every d (NaN, −0
+    /// <c>|p| &lt; +∞</c>; <c>float.MaxNumber(d, 0)</c> is <c>d &gt; 0 ? d : +0</c> for every d (NaN, −0
     /// and ±∞ included), so masking the difference gives the scalar bits.
     /// </summary>
     internal static void ResidualRowSimd(ReadOnlySpan<float> src, Span<float> ur, bool clampAtZero)
@@ -308,7 +308,7 @@ public sealed partial class CentroidExtractor
 
     /// <summary>
     /// White-noise standard-deviation suppression factor <c>Σk²/(Σk)²</c> of the separable 2-D
-    /// Gaussian blur, computed in f64 with the kernel replicated as numeris builds it.
+    /// Gaussian blur, computed in double over the blur kernel's radius <c>ceil(3σ)</c>.
     /// </summary>
     internal static float GaussianNoiseSuppression(float sigma)
     {
@@ -326,7 +326,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>
-    /// Estimate background level and noise over every finite pixel (Rust <c>estimate_background</c>),
+    /// Estimate background level and noise over every finite pixel,
     /// copying them into <paramref name="scratch"/> (at least the image size).
     /// </summary>
     internal static (float Mean, float Sigma) EstimateBackground(ReadOnlySpan<float> gray, Span<float> scratch, CentroidExtractionConfig config)
@@ -342,13 +342,13 @@ public sealed partial class CentroidExtractor
 
     /// <summary>
     /// Median level and lower-half sigma-clipped noise of finite <paramref name="values"/>, which
-    /// are reordered and compacted in place (Rust <c>estimate_background_finite</c>).
+    /// are reordered and compacted in place.
     /// </summary>
     internal static (float Mean, float Sigma) EstimateBackgroundFinite(Span<float> values, CentroidExtractionConfig config)
     {
         if (values.IsEmpty) return (0f, 0f);
 
-        float median = ExtractionMath.MedianF32(values);
+        float median = ExtractionMath.Median(values);
 
         // retain(v <= median), keeping the (permuted) order.
         int len = 0;
@@ -475,7 +475,7 @@ public sealed partial class CentroidExtractor
         }
 
         // Median of annulus (residual local background in the bg-subtracted image).
-        double localBg = ExtractionMath.MedianF32(annulusVals);
+        double localBg = ExtractionMath.Median(annulusVals);
 
         // --- Single moment pass, tracking the peak in the same sweep ---
         double sumX = 0.0, sumY = 0.0, sumXx = 0.0, sumYy = 0.0, sumXy = 0.0, sumI = 0.0;
@@ -642,7 +642,7 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    /// <summary>3×3 background-subtracted samples around the CCL peak: <c>px(..) as f64 − local_bg</c>.</summary>
+    /// <summary>3×3 background-subtracted samples around the CCL peak: each pixel widened to double minus the local background.</summary>
     /// <remarks>Holds a pointer to the pinned image (a plain struct, valid as a generic argument on every runtime).</remarks>
     private readonly unsafe struct CclSampler : IPeakSampler
     {
@@ -671,7 +671,7 @@ public sealed partial class CentroidExtractor
     /// <summary>A deblend candidate maximum <c>(v, c, r)</c>.</summary>
     internal readonly record struct Maximum(float V, int C, int R);
 
-    /// <summary>Descending by value with <c>partial_cmp(..).unwrap_or(Equal)</c> (ties keep raster order in a stable sort).</summary>
+    /// <summary>Descending by value, NaN comparing equal to everything (ties keep raster order in a stable sort).</summary>
     private readonly struct MaximumDesc : IComparer<Maximum>
     {
         public int Compare(Maximum x, Maximum y) => default(NaNEqualDescendingComparer).Compare(x.V, y.V);

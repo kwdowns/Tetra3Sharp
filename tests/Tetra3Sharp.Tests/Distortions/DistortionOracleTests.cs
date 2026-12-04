@@ -10,8 +10,8 @@ namespace Tetra3Sharp.Tests.Distortions;
 /// all bit for bit; and the camera-model postcard bytes, both ways.
 /// </summary>
 /// <remarks>
-/// The polynomial model evaluates <c>powi</c>, which rustc compiles to the C runtime's <c>pow</c> on
-/// Windows and to compiler-builtins' <c>__powidf2</c> elsewhere (<see cref="FloatMath.PowInt"/>).
+/// The polynomial model raises to integer powers, which tetra3rs computes with the C runtime's <c>pow</c> on
+/// Windows and by repeated squaring (<c>__powidf2</c>) elsewhere (<see cref="FloatMath.PowInt"/>).
 /// When this test runs on the other kind of OS than the golden was made on, polynomial results are
 /// compared to 1e-12 relative (radial ones stay bit-exact).
 /// </remarks>
@@ -150,7 +150,7 @@ public sealed class DistortionOracleTests
                 string name = row.GetProperty("name").GetString()!;
                 byte[] python = Convert.FromHexString(row.GetProperty("hex").GetString()!);
 
-                // C# built from the same parameters writes exactly the Python bytes.
+                // A model built here from the same parameters writes exactly the Python bytes.
                 var cam = new CameraModel(OracleData.F64(row.GetProperty("focal_length_px").GetString()!), row.GetProperty("image_width").GetUInt32(), row.GetProperty("image_height").GetUInt32())
                 {
                     CrpixX = OracleData.F64(row.GetProperty("crpix")[0].GetString()!),

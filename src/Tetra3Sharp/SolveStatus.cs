@@ -4,7 +4,7 @@ namespace Tetra3Sharp;
 
 /// <summary>
 /// Why a plate-solve attempt produced no solution. A successful solve carries a <see cref="Solution"/>
-/// instead (see <see cref="SolveResult"/>). The numeric values are tetra3's postcard variant indices.
+/// instead (see <see cref="SolveResult"/>). The numeric values are the variant indices of the tetra3rs postcard encoding.
 /// </summary>
 public enum SolveStatus
 {
@@ -27,6 +27,6 @@ public enum SolveStatus
     /// </summary>
     InvalidConfig = 3,
 
-    /// <summary>A solution was found (<see cref="SolveResult.IsSuccess"/>); not a tetra3 failure variant.</summary>
+    /// <summary>A solution was found (<see cref="SolveResult.IsSuccess"/>); not a failure variant.</summary>
     MatchFound = 4,
 }

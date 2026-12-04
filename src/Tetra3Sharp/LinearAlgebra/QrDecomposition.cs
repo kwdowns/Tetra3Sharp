@@ -26,7 +26,7 @@ internal sealed class QrDecomposition
         return error == DecompositionError.None;
     }
 
-    /// <summary><c>qr_in_place</c> for real matrices.</summary>
+    /// <summary>Householder QR of <paramref name="a"/> in place (R on and above the diagonal, the Householder vectors below it, their factors in <paramref name="tau"/>).</summary>
     internal static DecompositionError QrInPlace(DenseMatrix a, Span<double> tau)
     {
         int n = a.NCols;
@@ -64,7 +64,7 @@ internal sealed class QrDecomposition
         return DecompositionError.None;
     }
 
-    /// <summary><c>solve</c>: <c>apply_qh_inplace</c> (b ← Qᵀb), then back substitution on R.</summary>
+    /// <summary>Least-squares solve: b ← Qᵀb by the stored reflectors, then back substitution on R.</summary>
     public double[] Solve(ReadOnlySpan<double> b)
     {
         int m = _qr.NRows;

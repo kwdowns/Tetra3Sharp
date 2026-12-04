@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Distortions;
 
-/// <summary>The <c>radial.rs</c> unit tests.</summary>
+/// <summary>Radial (Brown–Conrady) distortion: round trips, evaluation and validation.</summary>
 public sealed class RadialDistortionTests
 {
     [Fact]
@@ -63,7 +63,7 @@ public sealed class RadialDistortionTests
         Assert.True(Math.Abs(yu) < 1e-12);
     }
 
-    // ── C#-only ──
+    // ── Further checks ──
 
     [Fact]
     public void ValidateRejectsNonFinite()

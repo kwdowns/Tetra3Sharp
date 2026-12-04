@@ -1,12 +1,11 @@
 
 namespace Tetra3Sharp;
 
-// Catalog lookups of the tetra3rs Python binding (python/src/solver_database.rs): get_star_by_id and
-// cone_search.
+// Catalog lookups: a star by catalog id, and the stars in a cone.
 public sealed partial class SolverDatabase
 {
     /// <summary>
-    /// <c>get_star_by_id</c>: the catalog star with id <paramref name="catalogId"/> (for example a Gaia
+    /// The catalog star with id <paramref name="catalogId"/> (for example a Gaia
     /// <c>source_id</c>), or null when the database has none. A linear scan of the id list; with
     /// duplicate ids, the first (brightest) star wins.
     /// </summary>
@@ -17,9 +16,9 @@ public sealed partial class SolverDatabase
     }
 
     /// <summary>
-    /// <c>cone_search</c>: the catalog stars within <paramref name="radiusDeg"/> of
+    /// The catalog stars within <paramref name="radiusDeg"/> of
     /// (<paramref name="raDeg"/>, <paramref name="decDeg"/>), brightest first (catalog index order).
-    /// As in the binding, each angle is rounded to f32 and then converted with <c>f32::to_radians</c>.
+    /// Each angle is rounded to float and then multiplied by π/180 rounded to float.
     /// </summary>
     public CatalogStar[] ConeSearch(double raDeg, double decDeg, double radiusDeg) =>
         ConeSearchRad(FloatMath.ToRadians((float)raDeg), FloatMath.ToRadians((float)decDeg), FloatMath.ToRadians((float)radiusDeg));
@@ -27,7 +26,7 @@ public sealed partial class SolverDatabase
     /// <summary>
     /// The catalog stars within <paramref name="radiusRad"/> of (<paramref name="raRad"/>,
     /// <paramref name="decRad"/>), brightest first: <see cref="ConeSearch"/> with the angles already
-    /// in f32 radians (tetra3 <c>StarCatalog::query_indices</c>).
+    /// in float radians.
     /// </summary>
     public CatalogStar[] ConeSearchRad(float raRad, float decRad, float radiusRad)
     {

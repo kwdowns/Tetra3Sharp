@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.LinearAlgebra;
 
-/// <summary>numeris's <c>least_squares_lm_dyn</c> tests.</summary>
+/// <summary>Levenberg–Marquardt least-squares tests.</summary>
 public sealed class LevenbergMarquardtTests
 {
     private const double LooseTol = 1e-4;

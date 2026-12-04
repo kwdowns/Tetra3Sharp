@@ -5,7 +5,7 @@ namespace Tetra3Sharp;
 public sealed partial class SolverDatabase
 {
     /// <summary>
-    /// <c>generate_from_hipparcos</c>: generates a solver database from a Hipparcos catalog file
+    /// Generates a solver database from a Hipparcos catalog file
     /// (<c>hip2.dat</c>, see <see cref="HipparcosCatalog.LoadHipparcosCatalog(string)"/>). Each star is
     /// converted with its V magnitude (from Hp and B−V) and propagated to
     /// <see cref="GenerateDatabaseConfig.EpochProperMotionYear"/>; when that is null the catalog

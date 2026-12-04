@@ -75,10 +75,9 @@ internal static class PinnedData
     }
 
     /// <summary>
-    /// The star list of the oracle database <c>band-g8.0.t3db</c>, rebuilt as tetra3's
-    /// <c>generate_from_gaia</c> + <c>generate_from_star_list</c> do before the index is built:
-    /// <c>star_from_gaia</c> at epoch 2026.0, stable sort by magnitude
-    /// (<c>partial_cmp(..).unwrap_or(Equal)</c>), keep <c>mag &lt;= 8.0</c>.
+    /// The star list of the oracle database <c>band-g8.0.t3db</c>, rebuilt the way database generation
+    /// prepares it before the index is built: each Gaia record converted to a catalog star at epoch
+    /// 2026.0, stable sort by magnitude (NaN comparing equal to everything), keep <c>mag &lt;= 8.0</c>.
     /// </summary>
     public static CatalogStar[] BandG80
     {

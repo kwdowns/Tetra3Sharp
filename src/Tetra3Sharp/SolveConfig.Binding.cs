@@ -4,19 +4,18 @@ using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
-// The tetra3rs Python binding's solve_from_centroids arguments (python/src/solver_database.rs and
-// helpers.rs): angles in degrees, the pinhole-model checks, and the attitude hint given as a
-// quaternion to normalise or as a rotation matrix. Each degree value is converted as the binding
-// converts it: rounded to f32, then f32::to_radians.
+// Degree-based configuration, compatible with the tetra3rs Python binding's solve arguments:
+// angles in degrees, the pinhole-model checks, and the attitude hint given as a quaternion to
+// normalise or as a rotation matrix. Each degree value is rounded to float, then converted with
+// FloatMath.ToRadians.
 public sealed partial class SolveConfig
 {
     /// <summary>
-    /// The binding's pinhole configuration (<c>fov_estimate_deg</c> with <c>image_width</c> /
-    /// <c>image_height</c>, no camera model): <see cref="Create"/> with
-    /// <c>(fov_estimate_deg as f32).to_radians()</c>.
+    /// A pinhole configuration from a FOV estimate in degrees and the image size (no camera model):
+    /// <see cref="Create"/> with <paramref name="fovEstimateDeg"/> rounded to float and converted to radians.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The f32 FOV in radians is not finite or not in (0, π) (checked in f64, as the binding does), or
+    /// The float FOV in radians is not finite or not in (0, π) (the upper bound checked in double), or
     /// an image dimension is zero.
     /// </exception>
     public static SolveConfig CreateDeg(double fovEstimateDeg, uint imageWidth, uint imageHeight)
@@ -25,7 +24,7 @@ public sealed partial class SolveConfig
         if (!(float.IsFinite(fovRad) && fovRad > 0.0f && (double)fovRad < Math.PI))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(fovEstimateDeg), fovEstimateDeg, $"fov_estimate must be in (0, 180) degrees, got {RustDisplay(fovRad)} rad");
+                nameof(fovEstimateDeg), fovEstimateDeg, $"fov_estimate must be in (0, 180) degrees, got {FormatPlainDecimal(fovRad)} rad");
         }
         if (imageWidth == 0 || imageHeight == 0)
         {
@@ -36,12 +35,12 @@ public sealed partial class SolveConfig
         return Create(fovRad, imageWidth, imageHeight);
     }
 
-    /// <summary>The camera model's FOV estimate in degrees (<see cref="FovEstimateRad"/>, <c>f32::to_degrees</c>).</summary>
+    /// <summary>The camera model's FOV estimate in degrees (<see cref="FovEstimateRad"/> converted with the float radians-to-degrees factor).</summary>
     public double FovEstimateDeg => FloatMath.ToDegrees(FovEstimateRad);
 
     /// <summary>
-    /// <see cref="FovMaxErrorRad"/> in degrees (<c>fov_max_error_deg</c>). Setting rounds to f32 and
-    /// converts with <c>f32::to_radians</c>; null means no FOV filtering.
+    /// <see cref="FovMaxErrorRad"/> in degrees. Setting rounds to float and
+    /// converts to radians in float; null means no FOV filtering.
     /// </summary>
     public double? FovMaxErrorDeg
     {
@@ -50,8 +49,8 @@ public sealed partial class SolveConfig
     }
 
     /// <summary>
-    /// <see cref="HintUncertaintyRad"/> in degrees (<c>hint_uncertainty_deg</c>). Setting rounds to f32
-    /// and converts with <c>f32::to_radians</c>.
+    /// <see cref="HintUncertaintyRad"/> in degrees. Setting rounds to float
+    /// and converts to radians in float.
     /// </summary>
     public double HintUncertaintyDeg
     {
@@ -61,7 +60,7 @@ public sealed partial class SolveConfig
 
     /// <summary>
     /// Set <see cref="AttitudeHint"/> from a <c>[w, x, y, z]</c> quaternion (Hamilton, scalar first,
-    /// ICRS→camera) as the binding does: each component divided by the f64 norm, then rounded to f32.
+    /// ICRS→camera): each component divided by the double norm, then rounded to float.
     /// </summary>
     /// <exception cref="ArgumentException">The norm is not finite or not above 1e-9.</exception>
     public void SetAttitudeHint(double w, double x, double y, double z)
@@ -76,9 +75,9 @@ public sealed partial class SolveConfig
 
     /// <summary>
     /// Set <see cref="AttitudeHint"/> from a 3×3 ICRS→camera rotation matrix (like
-    /// <see cref="Solution.RotationMatrixIcrsToCamera"/>), as the binding does: the columns must be
-    /// orthonormal to 1e-3 (every <c>Mᵀ·M</c> element within 1e-3 of the identity, checked in f64);
-    /// the matrix is then rounded to f32 and converted to a quaternion (Shepperd's method).
+    /// <see cref="Solution.RotationMatrixIcrsToCamera"/>): the columns must be
+    /// orthonormal to 1e-3 (every <c>Mᵀ·M</c> element within 1e-3 of the identity, checked in double);
+    /// the matrix is then rounded to float and converted to a quaternion (Shepperd's method).
     /// The determinant is not checked.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="rotation"/> is null.</exception>
@@ -97,7 +96,7 @@ public sealed partial class SolveConfig
             rotation[2, 0], rotation[2, 1], rotation[2, 2]);
     }
 
-    /// <summary><see cref="SetAttitudeHint(double[,])"/> from an f32 matrix (widened to f64 for the check).</summary>
+    /// <summary><see cref="SetAttitudeHint(double[,])"/> from a float matrix (widened to double for the check).</summary>
     /// <exception cref="ArgumentException">The matrix is not orthonormal.</exception>
     public void SetAttitudeHint(in Matrix3F rotation) =>
         AttitudeHint = HintFromMatrix(
@@ -105,8 +104,8 @@ public sealed partial class SolveConfig
             rotation.M10, rotation.M11, rotation.M12,
             rotation.M20, rotation.M21, rotation.M22);
 
-    /// <summary>Rust's <c>Display</c> of an f32: shortest round-trip digits, never in exponent form.</summary>
-    internal static string RustDisplay(float v)
+    /// <summary>A float as plain decimal text: shortest round-trip digits, never in exponent form ("NaN", "inf" and "-inf" for the non-finite values).</summary>
+    internal static string FormatPlainDecimal(float v)
     {
         if (float.IsNaN(v)) return "NaN";
         if (float.IsInfinity(v)) return v > 0 ? "inf" : "-inf";
@@ -135,7 +134,7 @@ public sealed partial class SolveConfig
         {
             for (int j = 0; j < 3; j++)
             {
-                // Iterator::sum over k (f64), left to right.
+                // Sum over k in double, left to right, starting from −0.
                 double dot = -0.0;
                 for (int k = 0; k < 3; k++) dot += m[(k * 3) + i] * m[(k * 3) + j];
                 double expected = i == j ? 1.0 : 0.0;

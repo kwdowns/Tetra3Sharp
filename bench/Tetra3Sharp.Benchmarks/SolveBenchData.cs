@@ -30,13 +30,13 @@ internal static class SolveBenchData
         foreach (JsonElement r in rows.EnumerateArray())
         {
             centroids[i++] = r[3].ValueKind == JsonValueKind.Null
-                ? new Centroid(F32(r[0]), F32(r[1]), F32(r[2]))
-                : new Centroid(F32(r[0]), F32(r[1]), F32(r[2]), F32(r[3]), F32(r[4]), F32(r[5]));
+                ? new Centroid(SingleFromHex(r[0]), SingleFromHex(r[1]), SingleFromHex(r[2]))
+                : new Centroid(SingleFromHex(r[0]), SingleFromHex(r[1]), SingleFromHex(r[2]), SingleFromHex(r[3]), SingleFromHex(r[4]), SingleFromHex(r[5]));
         }
         return (centroids, frame.GetProperty("width").GetUInt32(), frame.GetProperty("height").GetUInt32());
     }
 
-    private static float F32(JsonElement hex) =>
+    private static float SingleFromHex(JsonElement hex) =>
         BitConverter.UInt32BitsToSingle(uint.Parse(hex.GetString()!, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture));
 
     internal static string FindUp(string relative)

@@ -14,7 +14,7 @@ namespace Tetra3Sharp;
 
 /// <summary>Metadata describing how a solver database was built.</summary>
 /// <remarks>
-/// Field order is the postcard wire order. Equality is Rust's derived <c>PartialEq</c> (floats
+/// Field order is the postcard wire order. Equality is field-wise (floats
 /// compared with <c>==</c>); tests tamper with a copy through <c>with</c>.
 /// </remarks>
 public sealed record DatabaseProperties

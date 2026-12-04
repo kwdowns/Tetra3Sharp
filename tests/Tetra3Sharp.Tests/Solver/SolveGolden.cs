@@ -20,7 +20,7 @@ internal static class SolveGolden
     public const double ProbTolFactor = 2.0;
 
     /// <summary>
-    /// Golden centroid rows <c>[x, y, brightness, cxx, cxy, cyy]</c> (f32 big-endian hex, nulls for
+    /// Golden centroid rows <c>[x, y, brightness, cxx, cxy, cyy]</c> (float big-endian hex, nulls for
     /// absent values). Arm A keeps the covariance (the extractor's Centroid objects); arm B is the
     /// binding's Nx3 float32 array, which keeps only <c>mass = brightness</c>.
     /// </summary>
@@ -49,7 +49,7 @@ internal static class SolveGolden
 
     /// <summary>
     /// The binding's <c>solve_from_centroids(fov_estimate_deg=, fov_max_error_deg=, …)</c>: degrees
-    /// cast to f32 and converted with <c>f32::to_radians</c>, then <c>SolveConfig::new(fov, w, h)</c>.
+    /// cast to float and converted with <see cref="FloatMath.ToRadians(float)"/>, then <see cref="SolveConfig.Create(float, uint, uint)"/>.
     /// </summary>
     public static SolveConfig OracleConfig(JsonElement kwargs, uint width, uint height, ulong? maxPatternsOverride = null, double? fovMaxErrorDegOverride = null)
     {
@@ -65,8 +65,8 @@ internal static class SolveGolden
     }
 
     /// <summary>
-    /// The binding's tracking kwargs: <c>attitude_hint=[w, x, y, z]</c> (Python floats cast to f32),
-    /// <c>hint_uncertainty_deg</c> (f32, then <c>to_radians</c>) and <c>strict_hint</c>.
+    /// The binding's tracking kwargs: <c>attitude_hint=[w, x, y, z]</c> (Python floats cast to float),
+    /// <c>hint_uncertainty_deg</c> (cast to float, then converted to radians) and <c>strict_hint</c>.
     /// </summary>
     public static void ApplyHint(SolveConfig c, JsonElement hintWxyz, JsonElement trackKwargs, double? hintUncertaintyDegOverride = null)
     {

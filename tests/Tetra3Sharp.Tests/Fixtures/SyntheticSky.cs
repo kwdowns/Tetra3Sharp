@@ -3,8 +3,7 @@ using Tetra3Sharp.LinearAlgebra;
 namespace Tetra3Sharp.Tests.Fixtures;
 
 /// <summary>
-/// The geometry helpers of tetra3's shared test module. <c>project_field</c> and
-/// <c>profiler_db_config</c> follow once <c>Centroid</c> and the solver config exist.
+/// Geometry helpers for synthetic-sky tests.
 /// </summary>
 internal static class SyntheticSky
 {
@@ -33,7 +32,7 @@ internal static class SyntheticSky
         1f / (((float)imageWidth / 2f) / MathF.Tan(fovRad / 2f));
 
     /// <summary>
-    /// <c>uniform_sky</c>: <paramref name="n"/> stars uniform on the sphere (z then RA drawn per star),
+    /// <paramref name="n"/> stars uniform on the sphere (z then RA drawn per star),
     /// ids 0..n−1, magnitude 5.
     /// </summary>
     public static CatalogStar[] UniformSky(int n, ulong seed)

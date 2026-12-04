@@ -3,22 +3,22 @@ using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
 
-// The public surface shaped after the tetra3rs Python binding (python/src/solver_database.rs):
+// The public surface of a loaded database:
 // counts, FOV range, star lookup, solving and the memory-mapped T3M format.
 public sealed partial class SolverDatabase
 {
     private MappedStarDb? _mapping;
 
-    /// <summary>Number of catalog stars (<c>num_stars</c>).</summary>
+    /// <summary>Number of catalog stars.</summary>
     public int NumStars => StarCatalog.Count;
 
-    /// <summary>Number of distinct patterns stored (<c>num_patterns</c>).</summary>
+    /// <summary>Number of distinct patterns stored.</summary>
     public uint NumPatterns => Props.NumPatterns;
 
-    /// <summary>Largest FOV the database was built for, degrees (<c>max_fov_deg</c>).</summary>
+    /// <summary>Largest FOV the database was built for, degrees.</summary>
     public float MaxFovDeg => FloatMath.ToDegrees(Props.MaxFovRad);
 
-    /// <summary>Smallest FOV the database was built for, degrees (<c>min_fov_deg</c>).</summary>
+    /// <summary>Smallest FOV the database was built for, degrees.</summary>
     public float MinFovDeg => FloatMath.ToDegrees(Props.MinFovRad);
 
     /// <summary>Faintest magnitude included.</summary>
@@ -40,7 +40,7 @@ public sealed partial class SolverDatabase
     public MappedDatabaseHeader? MappedHeader => _mapping?.Header;
 
     /// <summary>
-    /// Catalog star <paramref name="index"/> (<c>get_star</c>), in storage order, which is brightness
+    /// Catalog star <paramref name="index"/>, in storage order, which is brightness
     /// order: its id, position (ICRS at the database's proper-motion epoch, radians, RA not wrapped)
     /// and magnitude.
     /// </summary>
@@ -59,7 +59,7 @@ public sealed partial class SolverDatabase
     public PlateSolver CreateSolver() => new(this);
 
     /// <summary>
-    /// <c>solve_from_centroids</c>: solve one frame with a fresh <see cref="PlateSolver"/>. Convenient,
+    /// Solve one frame with a fresh <see cref="PlateSolver"/>. Convenient,
     /// but it allocates the solver's working memory on every call; real-time callers keep a solver
     /// from <see cref="CreateSolver"/> instead. Thread-safe.
     /// </summary>

@@ -6,7 +6,7 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// A successful plate solve (tetra3 <c>Solution</c>).
+/// A successful plate solve.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,8 +16,8 @@ namespace Tetra3Sharp;
 /// what must outlive it.
 /// </para>
 /// <para>
-/// <see cref="RaDeg"/>, <see cref="DecDeg"/> and <see cref="RollDeg"/> are derived the way the
-/// tetra3rs Python binding derives them, from <see cref="RotationMatrixIcrsToCamera"/> (the f32
+/// <see cref="RaDeg"/>, <see cref="DecDeg"/> and <see cref="RollDeg"/> are derived from
+/// <see cref="RotationMatrixIcrsToCamera"/> (the float
 /// matrix of <see cref="Quaternion"/>): RA/Dec of the boresight (row 2) and roll = the position
 /// angle of camera +Y (row 1), East of North.
 /// </para>
@@ -41,7 +41,7 @@ public sealed partial class Solution
     /// <summary>Estimated (refined) horizontal field of view, radians.</summary>
     public float FovRad { get; internal set; }
 
-    /// <summary><see cref="FovRad"/> in degrees (<c>f32::to_degrees</c>).</summary>
+    /// <summary><see cref="FovRad"/> in degrees (float conversion).</summary>
     public float FovDeg => FloatMath.ToDegrees(FovRad);
 
     /// <summary>Number of matched stars (the WCS refinement's match set).</summary>
@@ -59,7 +59,7 @@ public sealed partial class Solution
     /// <summary>False-positive probability bound of the accepted match, after the multiple-comparison correction.</summary>
     public double Prob { get; internal set; }
 
-    /// <summary><see cref="RmseRad"/> in arcseconds, as the Python binding converts it (f32 degrees × 3600).</summary>
+    /// <summary><see cref="RmseRad"/> in arcseconds: float degrees, widened to double, × 3600.</summary>
     public double RmseArcsec => (double)FloatMath.ToDegrees(RmseRad) * 3600.0;
 
     /// <summary><see cref="P90eRad"/> in arcseconds.</summary>
@@ -131,7 +131,7 @@ public sealed partial class Solution
     /// <summary>Fitted rotation angle (camera roll in the tangent plane), radians: ξ (East) → camera +X, counter-clockwise.</summary>
     public double ThetaRad { get; internal set; }
 
-    /// <summary>The ICRS→camera matrix of <see cref="Quaternion"/> (f32, as the Python binding exposes it).</summary>
+    /// <summary>The ICRS→camera matrix of <see cref="Quaternion"/>, in float.</summary>
     public Matrix3F RotationMatrixIcrsToCamera => Matrix3F.FromQuaternion(Quaternion);
 
     /// <summary>Boresight right ascension in degrees, [0, 360).</summary>
@@ -143,12 +143,12 @@ public sealed partial class Solution
     /// <summary>Roll in degrees: the position angle of camera +Y, East of North, in (−180, 180].</summary>
     public double RollDeg => RaDecRoll().Roll;
 
-    /// <summary>RA, Dec and roll in degrees, derived as the Python binding derives them.</summary>
+    /// <summary>RA, Dec and roll in degrees, derived from <see cref="RotationMatrixIcrsToCamera"/> (see the remarks).</summary>
     public (double Ra, double Dec, double Roll) RaDecRoll()
     {
         Float3x3 m = QuaternionMath.ToRotationMatrix(Quaternion);
         double bx = m.M20, by = m.M21, bz = m.M22;
-        // f32 rotation rows can round a hair past ±1 (cf. wcs_refine.rs); clamp so Dec never goes NaN at the pole.
+        // Float rotation rows can round a hair past ±1; clamp so Dec never goes NaN at the pole.
         double dec = Math.Asin(Math.Clamp(bz, -1.0, 1.0));
         double ra = Math.Atan2(by, bx);
         double yx = m.M10, yy = m.M11, yz = m.M12;
@@ -160,7 +160,7 @@ public sealed partial class Solution
     }
 
     /// <summary>
-    /// <c>pixel_to_world</c>: centred pixel coordinates (+X right, +Y down) → (RA, Dec) in degrees.
+    /// Centred pixel coordinates (+X right, +Y down) → (RA, Dec) in degrees.
     /// </summary>
     public (double RaDeg, double DecDeg) PixelToWorld(double x, double y)
     {
@@ -175,7 +175,7 @@ public sealed partial class Solution
     }
 
     /// <summary>
-    /// <c>world_to_pixel</c>: (RA, Dec) in degrees → centred pixel coordinates; false when the point
+    /// (RA, Dec) in degrees → centred pixel coordinates; false when the point
     /// is behind the camera.
     /// </summary>
     public bool WorldToPixel(double raDeg, double decDeg, out double x, out double y)

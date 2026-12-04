@@ -17,8 +17,8 @@ public class FloatMathTests
         Assert.NotEqual(FloatMath.SingleEpsilon, float.Epsilon); // float.Epsilon is the smallest subnormal
     }
 
-    // Expected bits from numpy: the f32 factor is float32(pi)/float32(180) in f32; the f32 degrees factor
-    // is 180/pi correctly rounded to f32; f64 uses pi/180 and 180/pi.
+    // Expected bits from numpy: the float factor is float32(pi)/float32(180) in float; the float degrees
+    // factor is 180/pi correctly rounded to float; double uses pi/180 and 180/pi.
     [Theory]
     [InlineData(1.0f, 0x3C8EFA35u, 0x42652EE1u)]
     [InlineData(45.0f, 0x3F490FDBu, 0x452124F6u)]
@@ -26,7 +26,7 @@ public class FloatMathTests
     [InlineData(180.0f, 0x40490FDBu, 0x462124F6u)]
     [InlineData(360.0f, 0x40C90FDBu, 0x46A124F6u)]
     [InlineData(12.345f, 0x3E5CA1C8u, 0x4430D440u)]
-    public void F32_DegreesRadians_ExpectedBits(float v, uint radBits, uint degBits)
+    public void Single_DegreesRadians_ExpectedBits(float v, uint radBits, uint degBits)
     {
         Assert.Equal(radBits, Bits(FloatMath.ToRadians(v)));
         Assert.Equal(degBits, Bits(FloatMath.ToDegrees(v)));
@@ -39,7 +39,7 @@ public class FloatMathTests
     [InlineData(180.0, 0x400921FB54442D18UL, 0x40C4249EC28E2462UL)]
     [InlineData(360.0, 0x401921FB54442D18UL, 0x40D4249EC28E2462UL)]
     [InlineData(12.345, 0x3FCB9438FF48C393UL, 0x40861A87FBB8A638UL)]
-    public void F64_DegreesRadians_ExpectedBits(double v, ulong radBits, ulong degBits)
+    public void Double_DegreesRadians_ExpectedBits(double v, ulong radBits, ulong degBits)
     {
         Assert.Equal(radBits, Bits(FloatMath.ToRadians(v)));
         Assert.Equal(degBits, Bits(FloatMath.ToDegrees(v)));
@@ -48,7 +48,7 @@ public class FloatMathTests
     [Fact]
     public void ToRadians_IsMultiplyNotDivide()
     {
-        // A value where x * (pi/180) and x * pi / 180 round differently in f32 must take the multiply.
+        // A value where x * (pi/180) and x * pi / 180 round differently in float must take the multiply.
         int seen = 0;
         for (int i = 1; i < 2000; i++)
         {
@@ -82,7 +82,7 @@ public class FloatMathTests
     [InlineData(0.49999997f, 0f)]
     [InlineData(8388609f, 8388609f)]
     [InlineData(2.4999998f, 2f)]
-    public void RoundHalfAway_F32(float x, float expected) => Assert.Equal(Bits(expected), Bits(MathF.Round(x, MidpointRounding.AwayFromZero)));
+    public void RoundHalfAway_Single(float x, float expected) => Assert.Equal(Bits(expected), Bits(MathF.Round(x, MidpointRounding.AwayFromZero)));
 
     [Fact]
     public void RoundHalfAway_KeepsSignOfZero()
@@ -118,7 +118,7 @@ public class FloatMathTests
         // Math.Max propagates NaN instead, so it is not a substitute.
         Assert.True(float.IsNaN(Math.Max(float.NaN, 1f)));
 
-        // The fold tetra3 uses for the max of the lower partition starts at -inf.
+        // The fold for the max of the lower partition starts at -inf.
         Assert.Equal(-5f, float.MaxNumber(float.NegativeInfinity, -5f));
     }
 
@@ -129,7 +129,7 @@ public class FloatMathTests
     [InlineData(-5f, -3f, 1f)]
     [InlineData(7f, 7f, 0f)]
     [InlineData(-370f, 360f, 350f)]
-    public void EuclideanRemainder_F32(float x, float y, float expected) => Assert.Equal(expected, FloatMath.EuclideanRemainder(x, y));
+    public void EuclideanRemainder_Single(float x, float y, float expected) => Assert.Equal(expected, FloatMath.EuclideanRemainder(x, y));
 
     [Fact]
     public void EuclideanRemainder_Quirks()
@@ -146,7 +146,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void TotalOrder_F32_Order()
+    public void TotalOrder_Single_Order()
     {
         float negNaN = BitConverter.Int32BitsToSingle(unchecked((int)0xFFC00000));
         float posNaN = BitConverter.Int32BitsToSingle(0x7FC00000);
@@ -167,7 +167,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void TotalOrder_F64_Order()
+    public void TotalOrder_Double_Order()
     {
         double negNaN = BitConverter.Int64BitsToDouble(unchecked((long)0xFFF8000000000000UL));
         double posNaN = BitConverter.Int64BitsToDouble(0x7FF8000000000000L);
@@ -213,7 +213,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void SaturatingCasts_F32()
+    public void SaturatingCasts_Single()
     {
         Assert.Equal(0u, uint.CreateSaturating(float.NaN));
         Assert.Equal(0u, uint.CreateSaturating(-1f));
@@ -222,7 +222,7 @@ public class FloatMathTests
         Assert.Equal(2u, uint.CreateSaturating(2.9f));
         Assert.Equal(uint.MaxValue, uint.CreateSaturating(float.PositiveInfinity));
         Assert.Equal(uint.MaxValue, uint.CreateSaturating(4294967296f));
-        Assert.Equal(4294967040u, uint.CreateSaturating(4294967040f)); // largest f32 below 2^32
+        Assert.Equal(4294967040u, uint.CreateSaturating(4294967040f)); // largest float below 2^32
 
         Assert.Equal(0, FloatMath.SaturateToInt32(float.NaN));
         Assert.Equal(-2, FloatMath.SaturateToInt32(-2.9f));
@@ -248,7 +248,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void SaturatingCasts_F64()
+    public void SaturatingCasts_Double()
     {
         Assert.Equal(0u, uint.CreateSaturating(double.NaN));
         Assert.Equal(0u, uint.CreateSaturating(-0.5));

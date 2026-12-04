@@ -14,7 +14,7 @@ public class VectorMatrixTests
     [Fact]
     public void Dot_SumsLeftToRight()
     {
-        // ((1e8 + -1e8) + 1) = 1, whereas 1e8 + (-1e8 + 1) = 0 in f32.
+        // ((1e8 + -1e8) + 1) = 1, whereas 1e8 + (-1e8 + 1) = 0 in float.
         var a = new Float3(1e8f, -1e8f, 1f);
         var ones = new Float3(1f, 1f, 1f);
         Assert.Equal(1f, a.Dot(ones));
@@ -117,7 +117,7 @@ public class VectorMatrixTests
     }
 
     [Fact]
-    public void MatrixProducts_MatchNumerisLoopOrder()
+    public void MatrixProducts_SumInFixedLoopOrder()
     {
         var rng = new Rng(17);
         for (int t = 0; t < 200; t++)
@@ -170,13 +170,13 @@ public class VectorMatrixTests
     [Fact]
     public void Det_Singular_And_ReflectionSign()
     {
-        // numeris square.rs det_singular, at 3x3: a dependent row gives an exact zero.
+        // A dependent row gives an exact zero determinant.
         var s = new Float3x3(1f, 2f, 3f, 2f, 4f, 6f, 7f, 8f, 10f);
         Assert.Equal(0f, s.Det());
         var sd = new Double3x3(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0);
         Assert.InRange(Math.Abs(sd.Det()), 0.0, 1e-12);
 
-        // tetra3 reads det(R)'s sign as parity: a reflection is negative, a rotation positive.
+        // The solver reads det(R)'s sign as parity: a reflection is negative, a rotation positive.
         var flip = new Float3x3(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, -1f);
         Assert.Equal(-1f, flip.Det());
         var rng = new Rng(91);

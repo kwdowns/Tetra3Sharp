@@ -7,7 +7,7 @@ namespace Tetra3Sharp.Solver;
 /// <summary>
 /// Attitude verification: project nearby catalog stars through a candidate rotation, match them to
 /// image centroids, and score the field with a per-star likelihood ratio against a measured-density
-/// coincidence model (tetra3's module docs give the statistic: <c>1/Λ</c> is a valid p-value).
+/// coincidence model (<c>1/Λ</c> is a valid p-value).
 /// </summary>
 internal static class Verify
 {
@@ -21,11 +21,11 @@ internal static class Verify
     private const double QMin = 0.05;
     private const double QMax = 0.95;
 
-    /// <summary><c>f64::MIN_POSITIVE</c> (not <see cref="double.Epsilon"/>).</summary>
-    private const double F64MinPositive = 2.2250738585072014e-308;
+    /// <summary>The smallest positive normal double (not the subnormal <see cref="double.Epsilon"/>).</summary>
+    private const double SmallestNormalDouble = 2.2250738585072014e-308;
 
     /// <summary>
-    /// <c>log_add_exp</c>: <c>ln(exp(a) + exp(b))</c> without overflow; the smaller term is dropped
+    /// <c>ln(exp(a) + exp(b))</c> without overflow; the smaller term is dropped
     /// when the gap exceeds 37.
     /// </summary>
     internal static double LogAddExp(double a, double b)
@@ -36,7 +36,7 @@ internal static class Verify
     }
 
     /// <summary>
-    /// <c>f64::ln_1p</c>. .NET's <see cref="double.LogP1"/> is <c>Log(x + 1)</c>; this is the
+    /// <c>ln(1 + x)</c>, accurate for small x. .NET's <see cref="double.LogP1"/> is <c>Log(x + 1)</c>; this is the
     /// classic accurate form <c>log(u)·x/(u − 1)</c> with <c>u = 1 + x</c> (a few ulps, not the libm
     /// bits; the argument here lies in (e⁻³⁷, 1], so the difference in Λ is ≲ 1e-16 absolute).
     /// </summary>
@@ -48,7 +48,7 @@ internal static class Verify
     }
 
     /// <summary>
-    /// <c>diagonal_factor</c>: ratio of the image diagonal to its width, floored at 1.42 (f32).
+    /// Ratio of the image diagonal to its width, floored at 1.42 (in float).
     /// </summary>
     public static float DiagonalFactor(SolveConfig config)
     {
@@ -57,7 +57,7 @@ internal static class Verify
     }
 
     /// <summary>
-    /// <c>verify_attitude</c>: project the catalog stars in the diagonal-FOV cone through
+    /// Project the catalog stars in the diagonal-FOV cone through
     /// <paramref name="rotation"/>, greedily match them to the brightest
     /// <paramref name="matchCentroidCount"/> vectors, and return the false-positive bound <c>1/Λ</c>.
     /// The matches <c>(centroid_local_idx, catalog_star_idx)</c> are written to
@@ -98,7 +98,7 @@ internal static class Verify
         s.Verifications++;
 
         // Project catalog stars to the camera frame; keep stars in front (z > 0), at most 2x the
-        // number of image centroids (like tetra3, which truncates afterwards: the same first ones).
+        // number of image centroids (truncating while projecting keeps the same first ones as truncating afterwards).
         ScratchList<Predicted<float>> projected = s.Projected;
         projected.Clear();
         int maxProjected = 2 * matchCentroidCount;
@@ -198,12 +198,12 @@ internal static class Verify
         double nFitted = (n0 > 0 ? 1 : 0) + (n1 > 0 ? 1 : 0);
         logLambda -= 0.5 * Math.Log(nUsed) * nFitted;
 
-        return logLambda <= 0.0 ? 1.0 : double.MaxNumber(Math.Exp(-logLambda), F64MinPositive);
+        return logLambda <= 0.0 ? 1.0 : double.MaxNumber(Math.Exp(-logLambda), SmallestNormalDouble);
     }
 
     /// <summary>
-    /// <c>find_centroid_matches</c>: project each centroid vector to camera-plane angles
-    /// (<c>(v0/v2, v1/v2)</c>, or <c>f32::MAX</c> twice behind the camera) and greedily match them to
+    /// Project each centroid vector to camera-plane angles
+    /// (<c>(v0/v2, v1/v2)</c>, or <see cref="float.MaxValue"/> twice behind the camera) and greedily match them to
     /// <paramref name="catalogPositions"/> within <paramref name="matchRadius"/>.
     /// </summary>
     internal static void FindCentroidMatches(

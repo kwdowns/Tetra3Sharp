@@ -1,9 +1,9 @@
 namespace Tetra3Sharp.Distortions;
 
-/// <summary><c>DistortionFitConfig</c>: the sigma-clipping settings the fitters use.</summary>
+/// <summary>The sigma-clipping settings the fitters use.</summary>
 internal readonly record struct DistortionFitConfig
 {
-    /// <summary>Defaults: <c>sigma_clip</c> 3, <c>max_iterations</c> 20.</summary>
+    /// <summary>Defaults: <see cref="SigmaClip"/> 3, <see cref="MaxIterations"/> 20.</summary>
     public DistortionFitConfig()
     {
     }

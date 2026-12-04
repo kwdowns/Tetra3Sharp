@@ -18,7 +18,7 @@ internal static class Track
     internal const int MinHintMatches = 3;
 
     /// <summary>
-    /// <c>solve_with_hint</c>: tracking solve on the preprocessed <paramref name="preprocessed"/>
+    /// Tracking solve on the preprocessed <paramref name="preprocessed"/>
     /// centroids. <paramref name="starVectors"/> is the (possibly aberration-corrected) catalog view
     /// the lost-in-space path also uses. On success the solution is in <c>s.Solution</c> (centroid
     /// indices still local to <paramref name="preprocessed"/>); on failure the status is
@@ -128,7 +128,7 @@ internal static class Track
         }
         if (Log.For(LogLevel.Debug) is { } verifiedLog) Log.TrackingVerified(verifiedLog, s.CoarseMatches.Count, probMismatch);
 
-        // ── WCS refinement + finalisation (as lost-in-space; the f32 1/f widened to f64) ──
+        // ── WCS refinement + finalisation (as lost-in-space; the float 1/f widened to double) ──
         return Solve.RefineAndFinalize(
             db, rotation, s.CoarseMatches.Span, preprocessed, sorted, starVectors, config, parityFlip, fovRad,
             (double)pixelScale, matchCentroidCount, MinHintMatches, probMismatch, t0, s);

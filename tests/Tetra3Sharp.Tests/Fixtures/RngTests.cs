@@ -3,8 +3,8 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Fixtures;
 
-// Expected values from a Python transcription of tests/common/mod.rs (xorshift64*) and of the
-// splitmix64 hashes in src/centroid_extraction/mod.rs, computed with exact integer arithmetic.
+// Expected values from a Python transcription of the xorshift64* generator and of the splitmix64
+// hashes used for synthetic frames, computed with exact integer arithmetic.
 public class RngTests
 {
     [Fact]
@@ -38,7 +38,7 @@ public class RngTests
     [Fact]
     public void NextU64_GoldenSeed_First16()
     {
-        // The seed of examples/profile_solve.rs and of starcatalog.rs's polar cone test.
+        // The seed of the solve profiling run and of the polar cone test.
         ulong[] expected =
         [
             0x0D83B3E29A21487AUL, 0x54C44C79F1FE9D67UL, 0xA845F342007A0E78UL, 0x7D6E0B878A794779UL,
@@ -64,7 +64,7 @@ public class RngTests
     [InlineData(1UL, new ulong[] { 0x3FD1F93392E25B36, 0x3FE579F4D51C0F2C, 0x3FE73A21B1FD6E63, 0x3FD36D06282EC6C0 })]
     [InlineData(42UL, new ulong[] { 0x3FD5B392ADDC66E8, 0x3FE9083D6A7D7765, 0x3FE948CD7C193300, 0x3FEE3598E6694F6E })]
     [InlineData(0x9E3779B97F4A7C15UL, new ulong[] { 0x3FAB0767C5344290, 0x3FD531131E7C7FA6, 0x3FE508BE68400F41, 0x3FDF5B82E1E29E50 })]
-    public void UnitF64_Bits(ulong seed, ulong[] expected)
+    public void UnitDouble_Bits(ulong seed, ulong[] expected)
     {
         var rng = new Rng(seed);
         foreach (ulong e in expected) Assert.Equal(e, BitConverter.DoubleToUInt64Bits(rng.UnitF64()));
@@ -73,7 +73,7 @@ public class RngTests
     [Fact]
     public void Gauss_Seed42_MatchesBoxMuller()
     {
-        // libm-dependent (ln, sqrt, cos in f64, then rounded to f32); computed with CPython on the same machine.
+        // libm-dependent (ln, sqrt, cos in double, then rounded to float); computed with CPython on the same machine.
         uint[] expected = [0x3E9791A4, 0x3F24F5F5, 0x3EC08D00, 0xBFD4082D];
         var rng = new Rng(42);
         foreach (uint e in expected) Assert.Equal(e, BitConverter.SingleToUInt32Bits(rng.Gauss()));

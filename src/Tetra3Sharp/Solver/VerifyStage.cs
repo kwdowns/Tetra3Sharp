@@ -16,13 +16,13 @@ internal readonly struct VerifyStage
         SigmaRad = sigmaRad;
     }
 
-    /// <summary><c>VerifyStage::Coarse</c>.</summary>
+    /// <summary>The coarse stage (no refined sigma).</summary>
     public static VerifyStage Coarse => default;
 
     public bool IsRefined { get; }
 
     public float SigmaRad { get; }
 
-    /// <summary><c>VerifyStage::Refined { sigma_rad }</c>.</summary>
+    /// <summary>The refined stage with the given match sigma.</summary>
     public static VerifyStage Refined(float sigmaRad) => new(true, sigmaRad);
 }

@@ -6,15 +6,14 @@ using Xunit;
 namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
-/// The unit tests of <c>solve.rs</c> (aberration), <c>verify.rs</c> (<c>log_add_exp</c>),
-/// <c>pattern_search.rs</c> (key-range pruning, FOV sweep termination) and the
-/// <c>solve_config_validate</c> test of <c>solver/mod.rs</c>.
+/// Unit tests of the solver internals: aberration correction, log-add-exp in verification,
+/// pattern-search key-range pruning and FOV sweep termination, and solve-config validation.
 /// </summary>
 public sealed class SolveUnitTests
 {
     private const double CKmS = StarVectors.CKmS;
 
-    // ── solve.rs ──
+    // ── Aberration ──
 
     [Fact]
     public void AberrationCorrect_ShiftDirection()
@@ -49,7 +48,7 @@ public sealed class SolveUnitTests
         Assert.True(MathF.Abs(a.X - 1.0f) < 1e-6f);
     }
 
-    // ── verify.rs ──
+    // ── Verification ──
 
     [Fact]
     public void LogAddExp_MatchesDirect()
@@ -67,13 +66,13 @@ public sealed class SolveUnitTests
     [Fact]
     public void LnOnePlus_IsAccurateForTinyArguments()
     {
-        // Our own check of the log1p used by log_add_exp (Math.Log(1 + x) loses everything here).
+        // The log1p used by LogAddExp (Math.Log(1 + x) loses everything here).
         Assert.Equal(1e-20, Verify.LnOnePlus(1e-20));
         Assert.True(Math.Abs(Verify.LnOnePlus(1e-10) - (1e-10 - 5e-21)) < 1e-25);
         Assert.True(Math.Abs(Verify.LnOnePlus(1.0) - Math.Log(2.0)) < 1e-16);
     }
 
-    // ── pattern_search.rs ──
+    // ── Pattern search ──
 
     [Fact]
     public void EnumerateKeyRange_MonotonePruning()
@@ -141,7 +140,7 @@ public sealed class SolveUnitTests
         Assert.Equal(1, nNeg);
     }
 
-    // ── solver/mod.rs ──
+    // ── Solve config ──
 
     [Fact]
     public void SolveConfig_Validate()

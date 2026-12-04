@@ -14,7 +14,7 @@ public sealed class JsonSerializationTests
     private static Tetra3JsonContext Ctx => Tetra3JsonContext.Default;
 
     [Fact]
-    public void Centroid_SerdeShapeAndRoundTrip()
+    public void Centroid_JsonShapeAndRoundTrip()
     {
         var c = new Centroid(1.5f, -2.25f, 300f, 0.5f, 0.125f, 0.75f);
         string json = JsonSerializer.Serialize(c, Ctx.Centroid);
@@ -51,7 +51,7 @@ public sealed class JsonSerializationTests
             Ctx.CameraModel);
         Assert.Equal(new RadialDistortion(-1e-8, 0, 0), m.Distortion);
 
-        // An invalid model is rejected on read, as the binding's loaders validate.
+        // An invalid model is rejected on read: the converter validates it.
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(
             """{"focal_length_px":-1.0,"image_width":640,"image_height":480,"crpix":[0.0,0.0],"parity_flip":false,"distortion":"None"}""",
             Ctx.CameraModel));
@@ -61,7 +61,7 @@ public sealed class JsonSerializationTests
     }
 
     [Fact]
-    public void FailedSolve_IsSerdeErr()
+    public void FailedSolve_IsErrObject()
     {
         SolveResult r = new(null, SolveStatus.TooFew, 0.5f); // a failure without any database (internal constructor)
         string json = JsonSerializer.Serialize(r, Ctx.SolveResult);

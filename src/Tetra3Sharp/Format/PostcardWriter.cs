@@ -19,35 +19,35 @@ internal sealed class PostcardWriter
     /// <summary>A copy of the bytes written.</summary>
     public byte[] ToArray() => _buffer.AsSpan(0, _length).ToArray();
 
-    public void WriteU8(byte value) => GetSpan(1)[0] = value;
+    public void WriteByte(byte value) => GetSpan(1)[0] = value;
 
     public void WriteRaw(ReadOnlySpan<byte> bytes) => bytes.CopyTo(GetSpan(bytes.Length));
 
-    public void WriteU16(ushort value) => WriteVarint(value);
+    public void WriteUInt16(ushort value) => WriteVarint(value);
 
-    public void WriteU32(uint value) => WriteVarint(value);
+    public void WriteUInt32(uint value) => WriteVarint(value);
 
-    public void WriteU64(ulong value) => WriteVarint(value);
+    public void WriteUInt64(ulong value) => WriteVarint(value);
 
-    /// <summary>A <c>usize</c> (lengths).</summary>
-    public void WriteUsize(int value)
+    /// <summary>A length or count, as an unsigned varint.</summary>
+    public void WriteLength(int value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
         WriteVarint((ulong)value);
     }
 
-    public void WriteI64(long value) => WriteVarint(Postcard.ZigZag(value));
+    public void WriteInt64(long value) => WriteVarint(Postcard.ZigZag(value));
 
-    public void WriteF32(float value) => BinaryPrimitives.WriteSingleLittleEndian(GetSpan(4), value);
+    public void WriteSingle(float value) => BinaryPrimitives.WriteSingleLittleEndian(GetSpan(4), value);
 
-    public void WriteF64(double value) => BinaryPrimitives.WriteDoubleLittleEndian(GetSpan(8), value);
+    public void WriteDouble(double value) => BinaryPrimitives.WriteDoubleLittleEndian(GetSpan(8), value);
 
-    public void WriteBool(bool value) => WriteU8(value ? (byte)1 : (byte)0);
+    public void WriteBool(bool value) => WriteByte(value ? (byte)1 : (byte)0);
 
-    /// <summary><c>serialize_bytes</c>: a length, then the raw bytes.</summary>
+    /// <summary>A length, then the raw bytes.</summary>
     public void WriteBytes(ReadOnlySpan<byte> bytes)
     {
-        WriteUsize(bytes.Length);
+        WriteLength(bytes.Length);
         WriteRaw(bytes);
     }
 

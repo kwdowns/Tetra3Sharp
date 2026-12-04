@@ -102,7 +102,7 @@ internal static class PatternWire
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(catalog);
-        writer.WriteU64((ulong)catalog.Length);
+        writer.WriteUInt64((ulong)catalog.Length);
         writer.WriteBytes(catalog.BitmapBytes());
         writer.WriteBytes(catalog.PackedBytes);
     }
@@ -114,7 +114,7 @@ internal static class PatternWire
     /// </summary>
     public static PatternCatalog Read(ref PostcardReader reader)
     {
-        ulong nSlots = reader.ReadU64();
+        ulong nSlots = reader.ReadUInt64();
         ReadOnlySpan<byte> bitmap = reader.ReadBytes();
         ReadOnlySpan<byte> packed = reader.ReadBytes();
         byte[] copy = packed.ToArray();

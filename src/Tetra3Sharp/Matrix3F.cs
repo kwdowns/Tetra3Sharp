@@ -3,7 +3,7 @@ using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
-/// <summary>A row-major 3×3 f32 matrix (<c>M[row, col]</c>) that acts on column vectors.</summary>
+/// <summary>A row-major 3×3 float matrix (<c>M[row, col]</c>) that acts on column vectors.</summary>
 /// <remarks>
 /// .NET has no 3×3 matrix; <see cref="Matrix4x4"/> uses the row-vector convention (its rotation
 /// matrices are the transpose of these) and 1-based element names, so this stays a plain 3×3.

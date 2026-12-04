@@ -7,10 +7,10 @@ namespace Tetra3Sharp.Tests.CentroidExtraction;
 
 /// <summary>
 /// Gate: the <c>Vector128</c> per-pixel passes are bit-identical to the
-/// scalar port. Each pass is compared buffer for buffer (blur output, residual rows, background
+/// scalar code. Each pass is compared buffer for buffer (blur output, residual rows, background
 /// blends and thresholds, packed mask words), so a wrong value that flips no mask bit still fails;
 /// then 200 random images (sizes that are not multiples of the vector width, NaN/±∞/−0/huge
-/// pixels, every path and option family, f32 and u8 at a padded stride) go end to end through a
+/// pixels, every path and option family, float and byte at a padded stride) go end to end through a
 /// scalar and a SIMD extractor.
 /// </summary>
 public sealed class SimdEquivalenceTests
@@ -258,7 +258,7 @@ public sealed class SimdEquivalenceTests
             if (rate > 0f) withSpecials++;
             float[] px = RandomImage(rng, w, h, stars: 1 + (int)(rng.NextU64() % 40), rate);
 
-            // u8 copy at a padded stride (specials saturate on the cast, as in a real frame).
+            // byte copy at a padded stride (specials saturate on the cast, as in a real frame).
             int stride = w + 1 + (i % 7);
             var luma = new byte[(stride * h) + 5];
             for (int r = 0; r < h; r++)
@@ -268,10 +268,10 @@ public sealed class SimdEquivalenceTests
 
             CentroidExtractionConfig ccl = CclConfigs[i % CclConfigs.Length];
             FastCentroidConfig fast = FastConfigs[i % FastConfigs.Length];
-            Check($"{i} {w}x{h} ccl[{i % CclConfigs.Length}] f32", scalar.ExtractFromRaw(px, w, h, ccl), simd.ExtractFromRaw(px, w, h, ccl));
-            Check($"{i} {w}x{h} ccl[{i % CclConfigs.Length}] u8", scalar.Extract(luma, w, h, stride, ccl), simd.Extract(luma, w, h, stride, ccl));
-            Check($"{i} {w}x{h} fast[{i % FastConfigs.Length}] f32", scalar.ExtractFast(px, w, h, fast), simd.ExtractFast(px, w, h, fast));
-            Check($"{i} {w}x{h} fast[{i % FastConfigs.Length}] u8", scalar.ExtractFast(luma, w, h, stride, fast), simd.ExtractFast(luma, w, h, stride, fast));
+            Check($"{i} {w}x{h} ccl[{i % CclConfigs.Length}] float", scalar.ExtractFromRaw(px, w, h, ccl), simd.ExtractFromRaw(px, w, h, ccl));
+            Check($"{i} {w}x{h} ccl[{i % CclConfigs.Length}] byte", scalar.Extract(luma, w, h, stride, ccl), simd.Extract(luma, w, h, stride, ccl));
+            Check($"{i} {w}x{h} fast[{i % FastConfigs.Length}] float", scalar.ExtractFast(px, w, h, fast), simd.ExtractFast(px, w, h, fast));
+            Check($"{i} {w}x{h} fast[{i % FastConfigs.Length}] byte", scalar.ExtractFast(luma, w, h, stride, fast), simd.ExtractFast(luma, w, h, stride, fast));
         }
 
         void Check(string what, ExtractionResult a, ExtractionResult b)

@@ -6,23 +6,17 @@ using Tetra3Sharp.LinearAlgebra;
 namespace Tetra3Sharp.CentroidExtraction;
 
 /// <summary>
-/// numeris 0.6.0 <c>gaussian_blur_into(src, sigma, BorderMode::Replicate, dst)</c> on an f32
-/// image, with numeris's exact tap order, scalar.
-/// <para>
-/// tetra3 hands numeris the row-major image as a column-major <c>DynMatrix(w, h)</c>, so numeris's
-/// "vertical" pass runs along image x and its "horizontal" pass along image y:
-/// </para>
+/// Separable Gaussian blur of a float image with replicated borders, with a fixed tap order so the
+/// output is bit-identical with tetra3rs. Pass 1 runs along image x and pass 2 along image y:
 /// <list type="bullet">
 /// <item>Pass 1 (along x): <c>t[x] = Σ_k kernel[k]·src[clamp(x + k − half)]</c>, the sum starting at 0
-/// and running in kernel order (interior via <c>conv1d</c>, borders via <c>vertical_tap_sum</c>: the
-/// same formula).</item>
+/// and running in kernel order (interior and borders alike).</item>
 /// <item>Pass 2 (along y): the in-bounds taps <c>k ∈ [k_lo, k_hi)</c> are summed from 0 in kernel order,
 /// then each out-of-bounds tap is added, <c>k = 0..k_lo</c> then <c>k = k_hi..klen</c>, reading the
 /// replicated edge row.</item>
 /// </list>
-/// Separate multiply and add throughout (the x86-64 numeris kernels are <c>muladd</c>, never FMA).
-/// numeris bands the columns of pass 1 to avoid a full intermediate; here a ring of
-/// <c>klen</c> pass-1 rows does the same. Neither changes a value.
+/// Separate multiply and add throughout, never FMA (fused rounding would change the last bit).
+/// A ring of <c>klen</c> pass-1 rows avoids a full intermediate image; it does not change a value.
 /// <para>
 /// With <see cref="Simd"/> both passes run four columns per <c>Vector128</c>:
 /// each lane does its column's scalar arithmetic (the same separate multiply and add, the same +0
@@ -67,13 +61,13 @@ internal sealed class GaussianBlur
     /// <summary>True when both passes use the <c>Vector128</c> kernels (requested and hardware-accelerated).</summary>
     public bool Simd { get; }
 
-    /// <summary>The f32 kernel <c>gaussian_kernel_1d(sigma, 3.0)</c> for the last sigma used.</summary>
+    /// <summary>The float kernel (radius <c>ceil(3σ)</c>) for the last sigma used.</summary>
     public ReadOnlySpan<float> Kernel => _kernelBuf.AsSpan(0, _kernelLen);
 
     /// <summary>
-    /// numeris <c>gaussian_kernel_1d::&lt;f32&gt;(sigma, 3.0)</c>: radius <c>ceil(3σ)</c>, weights
-    /// <c>expf(−x²·(1/(2σ·σ)))</c> summed in order, then multiplied by <c>1/sum</c>. Returns false
-    /// (numeris <c>InvalidParameter</c>) for a non-finite or non-positive sigma.
+    /// The normalised float Gaussian kernel: radius <c>ceil(3σ)</c>, weights
+    /// <c>MathF.Exp(−x²·(1/(2σ·σ)))</c> summed in order, then multiplied by <c>1/sum</c>. Returns false
+    /// for a non-finite or non-positive sigma.
     /// </summary>
     public static bool TryGaussianKernel(float sigma, out float[] kernel)
     {
@@ -120,14 +114,13 @@ internal sealed class GaussianBlur
     /// <summary>
     /// Blur the row-major <paramref name="w"/>×<paramref name="h"/> image <paramref name="src"/> into
     /// <paramref name="dst"/> (both at least <c>w·h</c>). <paramref name="sigma"/> must be finite and
-    /// positive (callers filter it first, as tetra3 does).
+    /// positive (callers filter it first).
     /// </summary>
     public void Blur(ReadOnlySpan<float> src, int w, int h, float sigma, Span<float> dst) => Blur(src, w, h, sigma, dst, 1);
 
     /// <summary>
     /// <see cref="Blur(ReadOnlySpan{float}, int, int, float, Span{float})"/> with the output rows split
-    /// into up to <paramref name="workers"/> bands, each on its own thread and pass-1 ring (numeris
-    /// <c>rayon</c> splits the same work by columns). Every output value is computed by the same
+    /// into up to <paramref name="workers"/> bands, each on its own thread and pass-1 ring. Every output value is computed by the same
     /// operations whatever the split, so the result is identical.
     /// </summary>
     public void Blur(ReadOnlySpan<float> src, int w, int h, float sigma, Span<float> dst, int workers)
@@ -224,7 +217,7 @@ internal sealed class GaussianBlur
 
             Span<float> outRow = dst.Slice(y * w, w);
 
-            // numeris horizontal_pass_col with ncols = h, j = y.
+            // Pass 2 for output row y: in-bounds taps first, then the replicated edge taps.
             int kLo = Math.Min(Math.Max(half - y, 0), klen);
             int kHi = Math.Min(h + half - y, klen);
 
@@ -259,7 +252,7 @@ internal sealed class GaussianBlur
         for (int x = 0; x < outRow.Length; x++) outRow[x] = outRow[x] + (wk * row[x]);
     }
 
-    /// <summary>numeris <c>vertical_pass_col</c> for one image row: clamped taps summed from 0 in kernel order.</summary>
+    /// <summary>Pass 1 for one image row: clamped taps summed from 0 in kernel order.</summary>
     private static void Pass1Row(ReadOnlySpan<float> src, ReadOnlySpan<float> kernel, Span<float> dst)
     {
         int n = src.Length;

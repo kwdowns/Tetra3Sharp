@@ -5,7 +5,7 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Outcome of a plate-solve attempt (tetra3 <c>SolveResult = Result&lt;Solution, SolveFailure&gt;</c>):
+/// Outcome of a plate-solve attempt:
 /// a <see cref="Solution"/> on success, otherwise the failure <see cref="Status"/>, with the elapsed time
 /// either way.
 /// </summary>

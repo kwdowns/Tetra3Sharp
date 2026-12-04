@@ -10,7 +10,7 @@ using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
 
-/// <summary>The <c>GDR3</c> binary Gaia catalog reader (<c>catalogs/gaia.rs</c>).</summary>
+/// <summary>The <c>GDR3</c> binary Gaia catalog reader.</summary>
 public static class GaiaCatalog
 {
     private const int HeaderSize = 16;
@@ -19,15 +19,15 @@ public static class GaiaCatalog
     // Records per streamed chunk (64 KiB-ish); the whole star block is never held at once.
     private const int ChunkRecords = 1820;
 
-    /// <summary><c>load_gaia_binary</c>.</summary>
+    /// <summary>Loads a Gaia catalog from the binary format; see <see cref="LoadGaiaBinary(string, out GaiaLoadInfo)"/>.</summary>
     public static GaiaStar[] LoadGaiaBinary(string path) => LoadGaiaBinary(path, out _);
 
     /// <summary>
-    /// <c>load_gaia_binary</c>: loads a Gaia catalog from the binary format.
+    /// Loads a Gaia catalog from the binary format.
     /// <list type="bullet">
-    /// <item>Header: magic <c>"GDR3"</c> (4 bytes) + version (u32 LE, value 1) + num_stars (u64 LE).</item>
-    /// <item>Per star (36 bytes): source_id (i64 LE) + ra (f64 LE) + dec (f64 LE) + mag (f32 LE) +
-    /// pmra (f32 LE) + pmdec (f32 LE).</item>
+    /// <item>Header: magic <c>"GDR3"</c> (4 bytes) + version (uint LE, value 1) + num_stars (ulong LE).</item>
+    /// <item>Per star (36 bytes): source_id (long LE) + ra (double LE) + dec (double LE) + mag (float LE) +
+    /// pmra (float LE) + pmdec (float LE).</item>
     /// </list>
     /// The file must hold at least the claimed star block; trailing bytes are ignored. Records with a
     /// non-finite ra, dec, mag, pmra or pmdec are skipped and counted.
@@ -88,8 +88,7 @@ public static class GaiaCatalog
         if (dataBytes > expectedBytes && Log.For(LogLevel.Debug) is { } log) Log.GaiaTrailingBytes(log, dataBytes - expectedBytes, numStars);
         if (numStars > (ulong)Array.MaxLength)
         {
-            // Rust converts the count to usize first; on a 64-bit target that cannot fail, but a
-            // .NET array cannot hold more than Array.MaxLength elements.
+            // An array cannot hold more than Array.MaxLength elements.
             throw Tetra3Exception.InvalidCatalog("Gaia binary: num_stars exceeds addressable memory");
         }
 

@@ -8,7 +8,7 @@ using Tetra3Sharp.Scratch;
 namespace Tetra3Sharp.Solver;
 
 /// <summary>
-/// Plate solving driver and tail (<c>solve.rs</c>): preprocess, hypothesis search, verification,
+/// Plate solving driver and tail: preprocess, hypothesis search, verification,
 /// constrained WCS refinement and <see cref="Solution"/> assembly.
 /// </summary>
 internal static partial class Solve
@@ -17,8 +17,8 @@ internal static partial class Solve
     internal const float RefinedSigmaFloorPx = 0.5f;
 
     /// <summary>
-    /// <c>solve_from_centroids</c>: solve for the camera attitude from image centroids (pixels,
-    /// centre origin, +X right, +Y down; <c>mass</c> brighter = higher). Lost-in-space needs at least
+    /// Solve for the camera attitude from image centroids (pixels,
+    /// centre origin, +X right, +Y down; greater mass brighter = higher). Lost-in-space needs at least
     /// 5 finite centroids. All working memory comes from <paramref name="scratch"/>; the returned
     /// solution is <c>scratch.Solution</c>, valid until the next solve with that scratch.
     /// </summary>
@@ -93,7 +93,7 @@ internal static partial class Solve
     }
 
     /// <summary>
-    /// Our own addition: an upper bound on the radius of any catalog cone this configuration can
+    /// An upper bound on the radius of any catalog cone this configuration can
     /// query, for sizing the cone buffers before the search. Tracking queries around the hint
     /// (half the diagonal FOV plus the hint uncertainty and two pixels), verification half the
     /// diagonal of the candidate FOV, and refinement 1.5 times the farthest centroid at the locked
@@ -133,7 +133,7 @@ internal static partial class Solve
         Math.Max(pixelScale * maxDistPx * 1.5, matchRadiusRad * 2.0) + (matchRadiusRad * 2.0);
 
     /// <summary>
-    /// <c>refine_and_finalize</c>: run the WCS refinement on a verified match set and assemble the
+    /// Run the WCS refinement on a verified match set and assemble the
     /// solution into <c>scratch.Solution</c>. False when refinement keeps fewer than
     /// <paramref name="minMatches"/> stars.
     /// </summary>
@@ -174,7 +174,7 @@ internal static partial class Solve
         return true;
     }
 
-    /// <summary><c>finalize_solve_result</c>: assemble the solution from a completed WCS refinement.</summary>
+    /// <summary>Assemble the solution from a completed WCS refinement.</summary>
     private static void FinalizeSolveResult(
         SolverDatabase db,
         in WcsRefineResult wcs,
@@ -246,13 +246,13 @@ internal static partial class Solve
         sol.ThetaRad = wcs.ThetaRad;
     }
 
-    /// <summary><c>remap_matched_indices</c>: working-centroid indices → the caller's input indices.</summary>
+    /// <summary>Map working-centroid indices to the caller's input indices.</summary>
     private static void RemapMatchedIndices(Solution solution, ReadOnlySpan<int> origIndices)
     {
         Span<int> idx = solution.CentroidIndicesMutable;
         for (int i = 0; i < idx.Length; i++) idx[i] = origIndices[idx[i]];
     }
 
-    /// <summary><c>failure</c>: a failed result with the elapsed time since <paramref name="t0"/>.</summary>
+    /// <summary>A failed result with the elapsed time since <paramref name="t0"/>.</summary>
     private static SolveResult Failure(SolveStatus status, SolveClock t0) => new(null, status, t0.ElapsedMs());
 }

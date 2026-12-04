@@ -16,6 +16,6 @@ public enum CentroidExtractionStatus
     /// <summary>The centroids and statistics were written.</summary>
     Ok,
 
-    /// <summary>Rust <c>Error::InvalidInput</c>; <see cref="CentroidExtractor.LastError"/> holds the message.</summary>
+    /// <summary>The input was rejected; <see cref="CentroidExtractor.LastError"/> holds the message.</summary>
     InvalidInput,
 }

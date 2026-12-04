@@ -7,7 +7,7 @@ namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
 /// The solve gate on <c>Oracle/solve_synth.json</c>: the oracle's own centroids
-/// (<c>extract_synth.json</c> arm <c>local64</c>, so independent of the C# extractor) solved on the
+/// (<c>extract_synth.json</c> arm <c>local64</c>, so independent of this library's extractor) solved on the
 /// oracle database <c>band-g8.0.t3db</c>, arms A (with covariance) and B (Nx3, no covariance), through
 /// both the T3DB import and the memory-mapped T3M; and arm T: a strict hinted solve seeded
 /// with arm A's quaternion.

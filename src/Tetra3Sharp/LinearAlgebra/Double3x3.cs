@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// A 3×3 f64 matrix with the conventions of <see cref="Float3x3"/>: acts on column vectors, fields
+/// A 3×3 double matrix with the conventions of <see cref="Float3x3"/>: acts on column vectors, fields
 /// row-major <c>M{row}{col}</c>, products summed as <c>((+0 + a[i,0]·b[0,j]) + a[i,1]·b[1,j]) + a[i,2]·b[2,j]</c>,
 /// scalar only, no FMA.
 /// </summary>
@@ -53,7 +53,7 @@ internal readonly struct Double3x3
 
     public Double3 Col(int j) => new(this[0, j], this[1, j], this[2, j]);
 
-    /// <summary><c>transpose</c>.</summary>
+    /// <summary>The transpose.</summary>
     public Double3x3 Transpose() => new(
         M00, M10, M20,
         M01, M11, M21,
@@ -68,7 +68,7 @@ internal readonly struct Double3x3
         return (a * ((e * i) - (f * h))) - (b * ((d * i) - (f * g))) + (c * ((d * h) - (e * g)));
     }
 
-    /// <summary>Element-wise f64 → f32 (round to nearest even).</summary>
+    /// <summary>Element-wise double → float (round to nearest even).</summary>
     public Float3x3 ToFloat3x3() => new(
         (float)M00, (float)M01, (float)M02,
         (float)M10, (float)M11, (float)M12,

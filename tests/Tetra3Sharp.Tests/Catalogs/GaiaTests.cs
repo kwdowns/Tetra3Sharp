@@ -44,7 +44,7 @@ public sealed class GaiaTests : IDisposable
     }
 
     [Fact]
-    public void Load_ReadsRecordsAndNarrowsToF32()
+    public void Load_ReadsRecordsAndNarrowsToSingle()
     {
         string p = Write("ok.bin", "GDR3"u8, 1, 2, Two);
         GaiaStar[] s = GaiaCatalog.LoadGaiaBinary(p, out GaiaLoadInfo info);

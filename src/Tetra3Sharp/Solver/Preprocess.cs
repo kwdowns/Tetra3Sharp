@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Solver;
 /// Centroid preprocessing shared by every solve mode: drop non-finite inputs, subtract the optical
 /// centre, undistort, order by brightness, and build camera-frame unit vectors at a given pixel
 /// scale. Every routine writes into caller-owned spans (the solver's pooled scratch) instead of
-/// returning a fresh <c>Vec</c>.
+/// allocating a new array.
 /// </summary>
 internal static class Preprocess
 {
@@ -47,7 +47,7 @@ internal static class Preprocess
     }
 
     /// <summary>
-    /// <c>centroid_sigma_px</c>: per-centroid position uncertainty in pixels, in brightness order:
+    /// Per-centroid position uncertainty in pixels, in brightness order:
     /// <c>sqrt(0.5·(cov[0,0] + cov[1,1]))</c> when the covariance is present and that mean is finite
     /// and positive, else 0 (unknown).
     /// </summary>
@@ -67,8 +67,8 @@ internal static class Preprocess
     }
 
     /// <summary>
-    /// <c>sort_indices_by_brightness</c>: indices 0..n−1 stably sorted by mass descending (no mass
-    /// sorts as <c>f32::MIN</c>, last), ties in input order. <paramref name="keys"/> and
+    /// Indices 0..n−1 stably sorted by mass descending (no mass
+    /// sorts as <see cref="float.MinValue"/>, last), ties in input order. <paramref name="keys"/> and
     /// <paramref name="scratch"/> are working space of at least n elements.
     /// </summary>
     public static void SortIndicesByBrightness(ReadOnlySpan<Centroid> centroids, Span<int> sortedIndices, Span<float> keys, Span<int> scratch)
@@ -79,7 +79,7 @@ internal static class Preprocess
     }
 
     /// <summary>
-    /// <c>centroid_unit_vectors</c>: <c>normalize(parity·x·ps, y·ps, 1)</c> for the brightness-ordered
+    /// <c>normalize(parity·x·ps, y·ps, 1)</c> for the brightness-ordered
     /// centroids into <paramref name="output"/>.
     /// </summary>
     public static void CentroidUnitVectors(
@@ -96,8 +96,8 @@ internal static class Preprocess
     }
 
     /// <summary>
-    /// <c>unit_vector_from_pixels</c>, written out as tetra3 writes it (plain f32 arithmetic, not
-    /// the numeris norm): <c>x = (sign·cx)·ps, y = cy·ps, z = 1</c>, divided by
+    /// A camera-frame unit vector in plain float arithmetic (not a library norm, so the
+    /// rounding is bit-identical with tetra3rs): <c>x = (sign·cx)·ps, y = cy·ps, z = 1</c>, divided by
     /// <c>sqrt((x² + y²) + z²)</c>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

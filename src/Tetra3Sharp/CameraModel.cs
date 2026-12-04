@@ -10,10 +10,10 @@ namespace Tetra3Sharp;
 /// <remarks>
 /// <para>Pipeline: pixel → subtract CRPIX → undistort → parity → divide by f, and the reverse.</para>
 /// <para>
-/// C# differences: tetra3's <c>Distortion::None</c> is a null <see cref="Distortion"/>, and then the
+/// No distortion is a null <see cref="Distortion"/>, and then the
 /// conversions skip the distortion step entirely. Equality compares the distortion by value.
 /// <see cref="SaveToFile"/> / <see cref="LoadFromFile"/> (and <see cref="ToBytes"/> /
-/// <see cref="FromBytes"/>, the Python binding's pickle bytes) use tetra3's postcard layout, so
+/// <see cref="FromBytes"/>, the bytes the tetra3rs Python binding pickles) use the tetra3rs postcard layout, so
 /// files swap with tetra3rs both ways.
 /// </para>
 /// </remarks>
@@ -47,16 +47,15 @@ public readonly partial record struct CameraModel
     public bool ParityFlip { get; init; }
 
     /// <summary>
-    /// Lens distortion, applied in pixel space after CRPIX subtraction; null (the default) for none
-    /// (<c>Distortion::None</c>).
+    /// Lens distortion, applied in pixel space after CRPIX subtraction; null (the default) for none.
     /// </summary>
     public Distortion? Distortion { get; init; }
 
     /// <summary>
-    /// <c>from_fov</c>: a camera model from a horizontal field of view and image dimensions
+    /// A camera model from a horizontal field of view and image dimensions
     /// (CRPIX [0, 0], no parity flip, no distortion).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">Unless <paramref name="fovRad"/> lies in (0, π) (Rust panics).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Unless <paramref name="fovRad"/> lies in (0, π).</exception>
     public static CameraModel FromFov(double fovRad, uint imageWidth, uint imageHeight)
     {
         if (!(double.IsFinite(fovRad) && fovRad > 0.0 && fovRad < Math.PI))

@@ -10,7 +10,7 @@ public class Svd3x3Tests
     private static Double3x3 RandomRotation(Rng rng)
     {
         Quaternion q = Quaternion.Normalize(QuaternionMath.Create(rng.Gauss(), rng.Gauss(), rng.Gauss(), rng.Gauss()));
-        // Re-orthonormalise in f64 so the reference is a rotation to ~1e-16.
+        // Re-orthonormalise in double so the reference is a rotation to ~1e-16.
         Double3x3 r = QuaternionMath.ToRotationMatrix(q).ToDouble3x3();
         Double3 x = new Double3(r.M00, r.M01, r.M02).Normalize();
         Double3 y = new Double3(r.M10, r.M11, r.M12);
@@ -86,7 +86,7 @@ public class Svd3x3Tests
             {
                 Double3 cat = rng.Direction().ToDouble3().Normalize();
                 Double3 img = rTrue * cat;
-                h += img.Outer(cat); // H = sum(img ⊗ cat), as tetra3's wahba_rotation builds it
+                h += img.Outer(cat); // H = sum(img ⊗ cat), as the Wahba solver builds it
             }
             Assert.True(Svd3x3.TryRotationUVt(h, out Double3x3 r));
             Assert.InRange(MaxAbsDiff(r, rTrue), 0, 1e-12);

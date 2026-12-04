@@ -215,7 +215,7 @@ public class StarDbFileTests
     public void Load_ChecksEveryPatternEntry()
     {
         // 200 entries; one in the middle is corrupted to reference a star past the 5-star table,
-        // with the header's stored largest index left in range (tetra3's validate scans them all).
+        // with the header's stored largest index left in range (validation scans them all).
         var dense = new PatternEntry[401];
         for (int k = 0; k < 200; k++) dense[2 * k] = new PatternEntry(0, 1, 2, k == 137 ? 4u : 3u, 0.05f, (ushort)k);
         byte[] f = StarDbFile.ToBytes(TinyWithPatterns(dense, 200), Info);
@@ -244,7 +244,7 @@ public class StarDbFileTests
     [Fact]
     public void NumPatternsBelowTheOccupiedCount_RoundTrips()
     {
-        // tetra3 only bounds props.num_patterns by the table size (database.rs:687).
+        // Validation bounds num_patterns only by the table size.
         SolverDatabase db = DatabaseTests.TinyDb();
         db.Props = db.Props with { NumPatterns = 1 };
         using MappedStarDb m = StarDbFile.Load(StarDbFile.ToBytes(db, Info));
@@ -343,19 +343,19 @@ public class StarDbFileTests
             case "duplicate-id": BinaryPrimitives.WriteUInt32LittleEndian(s[EntryAt(MappedSection.StarDec)..], (uint)MappedSection.StarRa); break;
             case "element-size": BinaryPrimitives.WriteUInt32LittleEndian(s[(EntryAt(MappedSection.PatStars) + 4)..], 12); break;
             case "misaligned": AddToU64(s, EntryAt(MappedSection.StarY) + 8, 4); break;
-            case "inside-table": WriteU64(s, EntryAt(MappedSection.StarY) + 8, 192); break;
-            case "past-end": WriteU64(s, EntryAt(MappedSection.StarDec) + 16, 1000); break;
-            case "overlap": WriteU64(s, EntryAt(MappedSection.StarY) + 8, (ulong)SectionOffset(f, MappedSection.StarX)); break;
-            case "star-count": WriteU64(s, EntryAt(MappedSection.StarMag) + 16, 4); break;
-            case "grid-count": WriteU64(s, EntryAt(MappedSection.CellOffsets) + 16, 12); break;
-            case "pattern-sections": WriteU64(s, EntryAt(MappedSection.PatLargestEdge) + 16, 1); break;
+            case "inside-table": WriteUInt64(s, EntryAt(MappedSection.StarY) + 8, 192); break;
+            case "past-end": WriteUInt64(s, EntryAt(MappedSection.StarDec) + 16, 1000); break;
+            case "overlap": WriteUInt64(s, EntryAt(MappedSection.StarY) + 8, (ulong)SectionOffset(f, MappedSection.StarX)); break;
+            case "star-count": WriteUInt64(s, EntryAt(MappedSection.StarMag) + 16, 4); break;
+            case "grid-count": WriteUInt64(s, EntryAt(MappedSection.CellOffsets) + 16, 12); break;
+            case "pattern-sections": WriteUInt64(s, EntryAt(MappedSection.PatLargestEdge) + 16, 1); break;
             case "num-patterns": BinaryPrimitives.WriteUInt32LittleEndian(s[StarDbFile.OffNumPatterns..], 102); break;
-            case "num-slots": WriteU64(s, StarDbFile.OffNumSlots, 1); break;
-            case "rank-blocks": WriteU64(s, StarDbFile.OffNumSlots, 500); break;
+            case "num-slots": WriteUInt64(s, StarDbFile.OffNumSlots, 1); break;
+            case "rank-blocks": WriteUInt64(s, StarDbFile.OffNumSlots, 500); break;
             case "max-index-range": BinaryPrimitives.WriteUInt32LittleEndian(s[StarDbFile.OffMaxStarIndex..], 5); break;
             case "max-index-understated": BinaryPrimitives.WriteUInt32LittleEndian(s[StarDbFile.OffMaxStarIndex..], 3); break;
             case "entry-index": BinaryPrimitives.WriteUInt32LittleEndian(s[((int)SectionOffset(f, MappedSection.PatStars) + 4)..], 99); break;
-            case "rank-prefix": WriteU64(s, rank, 1); break;
+            case "rank-prefix": WriteUInt64(s, rank, 1); break;
             case "rank-popcount": s[rank + 8] = 0; break; // clears slot 7's bit
             case "bit-past-end": s[rank + 8 + 13] |= 0x40; break; // slot 110 of a 101-slot table
             case "cell-star": BinaryPrimitives.WriteUInt32LittleEndian(s[(int)SectionOffset(f, MappedSection.CellStars)..], 99); break;
@@ -367,7 +367,7 @@ public class StarDbFileTests
         return f;
     }
 
-    private static void WriteU64(Span<byte> s, int at, ulong v) => BinaryPrimitives.WriteUInt64LittleEndian(s[at..], v);
+    private static void WriteUInt64(Span<byte> s, int at, ulong v) => BinaryPrimitives.WriteUInt64LittleEndian(s[at..], v);
 
     private static void AddToU64(Span<byte> s, int at, ulong d) =>
         BinaryPrimitives.WriteUInt64LittleEndian(s[at..], BinaryPrimitives.ReadUInt64LittleEndian(s[at..]) + d);

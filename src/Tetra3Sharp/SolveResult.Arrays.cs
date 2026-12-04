@@ -1,6 +1,6 @@
 namespace Tetra3Sharp;
 
-// The array forms of pixel_to_world / world_to_pixel (python/src/solve_result.rs).
+// Array forms of the pixel/world conversions, element by element.
 public readonly partial struct SolveResult
 {
     /// <summary>Centred pixel coordinates → (RA, Dec) in degrees, element by element (see <see cref="Solution.PixelToWorld(ReadOnlySpan{double}, ReadOnlySpan{double}, Span{double}, Span{double})"/>).</summary>

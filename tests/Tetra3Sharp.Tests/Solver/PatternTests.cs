@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-// pattern.rs has no unit tests of its own; these are ours.
+// Unit tests of pattern keys, hashing and ordering.
 public class PatternTests
 {
     [Fact]
@@ -71,7 +71,7 @@ public class PatternTests
     }
 
     [Fact]
-    public void PatternKey_F32MultiplyThenSaturatingTruncation()
+    public void PatternKey_SingleMultiplyThenSaturatingTruncation()
     {
         Span<uint> key = stackalloc uint[5];
         Pattern.ComputePatternKey([0f, 0.5f, 0.999f, 1f, float.NaN], 50, key);
@@ -138,7 +138,7 @@ public class PatternTests
         {
             fixed (Float3* v = same)
             {
-                Pattern.SortPatternByCentroidDistance(local, new SpanVectorSourceI32(v, same.Length));
+                Pattern.SortPatternByCentroidDistance(local, new SpanVectorSourceInt32(v, same.Length));
             }
         }
         int[] unchanged = [3, 2, 1, 0];

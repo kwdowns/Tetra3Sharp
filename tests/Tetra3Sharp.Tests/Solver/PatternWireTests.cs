@@ -81,7 +81,7 @@ public class PatternWireTests
     private static byte[] Encode(ulong nSlots, ReadOnlySpan<byte> bitmap, ReadOnlySpan<byte> packed)
     {
         var w = new PostcardWriter();
-        w.WriteU64(nSlots);
+        w.WriteUInt64(nSlots);
         w.WriteBytes(bitmap);
         w.WriteBytes(packed);
         return w.ToArray();

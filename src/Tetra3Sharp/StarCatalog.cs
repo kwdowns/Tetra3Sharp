@@ -29,7 +29,7 @@ internal sealed class StarCatalog
     /// <summary>
     /// Largest <c>nside</c> accepted by the constructor (and enforced by <see cref="Validate"/>).
     /// The index allocates <c>12 * nside²</c> cells, so an unbounded value is a memory-exhaustion
-    /// vector and overflows the <c>u32</c> cell arithmetic near <c>nside ≈ 19 000</c>. 1024 (12.6M
+    /// vector and overflows the uint cell arithmetic near <c>nside ≈ 19 000</c>. 1024 (12.6M
     /// cells) is far beyond any practical star-density need — the default is 16.
     /// </summary>
     public const uint MaxNside = 1024;
@@ -38,14 +38,14 @@ internal sealed class StarCatalog
     private const float Tau = MathF.Tau;
     private const float FracPi2 = MathF.PI / 2f;
 
-    // Field order mirrors the Rust struct (the postcard wire layout).
+    // Field order is the postcard wire layout.
     private readonly uint _nside;
     private readonly uint _nLat;
     private readonly uint _nLon;
     private readonly SectionView<uint> _cellOffsets;
     private readonly SectionView<uint> _starIndices;
 
-    // Star storage, one of two forms. Managed: `_stars` (as Rust). Sections (T3M):
+    // Star storage, one of two forms. Managed: `_stars`. Sections (T3M):
     // structure-of-arrays views, `_stars` null and `_soa` set.
     private readonly CatalogStar[]? _stars;
     private readonly bool _soa;
@@ -60,10 +60,10 @@ internal sealed class StarCatalog
     private CatalogStar[]? _starsCache;
 
     /// <summary>
-    /// <c>StarCatalog::new</c>: builds a catalog and spatial index, taking ownership of
+    /// Builds a catalog and spatial index, taking ownership of
     /// <paramref name="stars"/> (stored in the given order, not reordered).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">Unless <c>1 ≤ nside ≤ MaxNside</c> (Rust panics).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Unless <c>1 ≤ nside ≤ MaxNside</c>.</exception>
     public StarCatalog(uint nside, CatalogStar[] stars)
     {
         ArgumentNullException.ThrowIfNull(stars);
@@ -76,8 +76,8 @@ internal sealed class StarCatalog
         uint nLon = 4 * nside;
         int nCells = checked((int)nLat * (int)nLon);
 
-        // Rust pushes each star index (in input order) onto a per-cell Vec and concatenates the
-        // bins in cell order. A counting sort gives the identical CSR: within a cell, indices ascend.
+        // A counting sort into cell order: the CSR lists each cell's star indices in input order, so
+        // within a cell indices ascend.
         uint[] cellOf = new uint[stars.Length];
         uint[] cellOffsets = new uint[nCells + 1];
         for (int i = 0; i < stars.Length; i++)
@@ -120,8 +120,8 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// Assembles a catalog from raw fields without checking them — what serde deserialization does
-    /// in Rust. Callers decoding a file must call <see cref="Validate"/> before querying.
+    /// Assembles a catalog from raw fields without checking them, as a file decoder
+    /// does. Callers decoding a file must call <see cref="Validate"/> before querying.
     /// </summary>
     internal static StarCatalog FromRawParts(uint nside, uint nLat, uint nLon, CatalogStar[] stars, uint[] cellOffsets, uint[] starIndices)
     {
@@ -158,7 +158,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// A catalog over T3M sections (our own; not in Rust): the star fields as
+    /// A catalog over T3M sections: the star fields as
     /// structure-of-arrays and the CSR grid, none of it copied. Like <see cref="FromRawParts"/>, this
     /// checks nothing else; callers must call <see cref="Validate"/>. <paramref name="owner"/> keeps
     /// the memory alive.
@@ -202,7 +202,7 @@ internal sealed class StarCatalog
     /// <summary>Number of longitude bins (<c>4 * nside</c>).</summary>
     internal uint NLon => _nLon;
 
-    /// <summary>The total number of stars in the catalog (Rust <c>len</c>).</summary>
+    /// <summary>The total number of stars in the catalog.</summary>
     public int Count => _count;
 
     /// <summary><c>true</c> when the catalog contains no stars.</summary>
@@ -288,7 +288,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// <c>query_indices</c>: stars within <paramref name="radiusRad"/> of (RA, Dec), all radians.
+    /// Stars within <paramref name="radiusRad"/> of (RA, Dec), all radians.
     /// Clears <paramref name="output"/> and fills it with ascending, unique indices into
     /// <see cref="Stars"/>. Returns the count.
     /// </summary>
@@ -299,7 +299,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// <c>query_indices_from_uvec</c>: stars around a (possibly non-unit) direction.
+    /// Stars around a (possibly non-unit) direction.
     /// <paramref name="dir"/> is normalized internally; <paramref name="radiusRad"/> is clamped to
     /// [0, π]. Each candidate's unit vector is recomputed from its (RA, Dec).
     /// </summary>
@@ -307,7 +307,7 @@ internal sealed class StarCatalog
         QueryUncached(dir, radiusRad, output);
 
     /// <summary>
-    /// <c>query_indices_from_uvec_cached</c>: as <see cref="QueryIndicesFromUvec"/>, but reads each
+    /// As <see cref="QueryIndicesFromUvec"/>, but reads each
     /// candidate's unit vector from <paramref name="unitVectors"/>, which MUST be index-aligned with
     /// <see cref="Stars"/>. The result is then identical, without the per-star trigonometry.
     /// </summary>
@@ -321,7 +321,7 @@ internal sealed class StarCatalog
     /// <summary>
     /// <see cref="QueryIndicesFromUvecCached(Float3, float, ReadOnlySpan{Float3}, StarIndexBuffer)"/>
     /// with the unit vectors as structure-of-arrays (the T3M <c>StarX/Y/Z</c> sections), each
-    /// index-aligned with <see cref="Stars"/>. Our own overload: the dot product is formed exactly as
+    /// index-aligned with <see cref="Stars"/>. The dot product is formed exactly as
     /// <see cref="Float3.Dot"/> forms it, so the result is identical.
     /// </summary>
     internal int QueryIndicesFromUvecCached(
@@ -554,7 +554,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// <c>cone_width_at_dec</c>: half-width in RA of a cone (center declination
+    /// Half-width in RA of a cone (center declination
     /// <paramref name="decC"/>, radius <paramref name="r"/> &lt; 90°) along the parallel at
     /// <paramref name="dec"/>, from <c>cos r = sin δc sin δ + cos δc cos δ cos Δα</c>. 0 when the
     /// parallel misses the cone, π when the cone wraps the whole parallel.
@@ -581,7 +581,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// <c>cone_ra_half_span</c>: largest RA half-width of the cone over the declination band
+    /// Largest RA half-width of the cone over the declination band
     /// [<paramref name="decLo"/>, <paramref name="decHi"/>]. The width is unimodal in declination,
     /// peaking at the tangent declination <c>sin δ* = sin δc / cos r</c> (when it exists), so the
     /// band maximum is at an edge or at δ* clamped into the band.
@@ -603,7 +603,7 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// Our own addition (not in tetra3): an upper bound on the indices a cone query of radius
+    /// An upper bound on the indices a cone query of radius
     /// <paramref name="radiusRad"/> adds to its output before the dedup, for any center. It is the
     /// most crowded run of declination bins a cone can span, each bin counted at its most crowded
     /// run of longitude bins as wide as the cone can be there (whole rings near a pole, plus the one
@@ -680,7 +680,7 @@ internal sealed class StarCatalog
 
     private static float WrapAngle(float thetaRad) => FloatMath.EuclideanRemainder(thetaRad, Tau);
 
-    /// <summary><c>normalize_or_fallback</c>: per-component division by the norm (not a reciprocal multiply).</summary>
+    /// <summary>Per-component division by the norm (not a reciprocal multiply).</summary>
     private static Float3 NormalizeOrFallback(Float3 v)
     {
         float n = v.Norm();

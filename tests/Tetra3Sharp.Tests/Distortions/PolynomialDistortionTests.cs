@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Distortions;
 
-/// <summary>The <c>polynomial.rs</c> unit tests.</summary>
+/// <summary>Polynomial (SIP-style) distortion tests.</summary>
 public sealed class PolynomialDistortionTests
 {
     [Fact]
@@ -129,10 +129,10 @@ public sealed class PolynomialDistortionTests
         Assert.True(Math.Abs(xd - 512.0 - 2.56) < 1e-10);
     }
 
-    // ── C#-only ──
+    // ── Argument checks and integer powers ──
 
     [Fact]
-    public void ConstructorRejectsWhatRustPanicsOn()
+    public void ConstructorRejectsInvalidOrderAndCoefficientCounts()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PolynomialDistortion(13, 1.0, new double[105], new double[105]));
         Assert.Throws<ArgumentException>(() => new PolynomialDistortion(2, 1.0, new double[5], new double[6]));
@@ -140,7 +140,7 @@ public sealed class PolynomialDistortionTests
     }
 
     [Fact]
-    public void PowiBuiltinsIsSquareAndMultiply()
+    public void PowIntBySquaringIsSquareAndMultiply()
     {
         const double x = 1.1;
         Assert.Equal(1.0, FloatMath.PowIntBySquaring(x, 0));
@@ -154,7 +154,7 @@ public sealed class PolynomialDistortionTests
     }
 
     [Fact]
-    public void PowiFollowsTheHostRustTarget()
+    public void PowIntUsesTheHostPlatformMethod()
     {
         for (int n = 0; n <= 6; n++)
         {

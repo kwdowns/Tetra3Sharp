@@ -9,19 +9,19 @@ namespace Tetra3Sharp.Distortions;
 /// squares), and the helpers that gather matched points from solutions.
 /// </summary>
 /// <remarks>
-/// C# differences: the debug log lines are not ported. <c>f64::hypot</c> is the platform C library's
-/// <c>hypot</c> in Rust and <see cref="double.Hypot"/> here; the two can differ in the last bit, which
-/// the LM fit can carry into the last bits of a radial model.
+/// Residual lengths use <see cref="double.Hypot"/>, which can differ in the last bit from the C
+/// library's <c>hypot</c> that tetra3rs uses; the LM fit can carry that into the last bits of a
+/// radial model.
 /// </remarks>
 internal static class DistortionFit
 {
     /// <summary>
-    /// <c>MIN_RADIAL_POINTS</c>: the intrinsics LM solves for 8 parameters (cx, cy, γ, k1–k3, p1, p2),
+    /// The intrinsics LM solves for 8 parameters (cx, cy, γ, k1–k3, p1, p2),
     /// so fewer points leave it under-determined.
     /// </summary>
     internal const int MinRadialPoints = 8;
 
-    /// <summary><c>PooledFit</c>: a sigma-clipped fit over a pooled set of matched points.</summary>
+    /// <summary>A sigma-clipped fit over a pooled set of matched points.</summary>
     /// <param name="Model">The fitted model.</param>
     /// <param name="FocalScale">
     /// Correction of the anchor focal length, <c>f_true = focal_scale · f_anchor</c>: 1 for polynomial
@@ -33,15 +33,15 @@ internal static class DistortionFit
     /// <param name="RmseAfterPx">RMS residual after correction, over the inliers.</param>
     internal sealed record PooledFit(Distortion Model, double FocalScale, bool[] Mask, uint Iterations, double RmseBeforePx, double RmseAfterPx)
     {
-        /// <summary><c>n_inliers</c>.</summary>
+        /// <summary>Number of inliers in <see cref="Mask"/>.</summary>
         public int NInliers => CountTrue(Mask);
     }
 
-    /// <summary><c>CenteredRadialFitResult</c>: optical centre, focal-scale factor and Brown–Conrady coefficients, in pixels.</summary>
+    /// <summary>Optical centre, focal-scale factor and Brown–Conrady coefficients, in pixels.</summary>
     internal sealed record CenteredRadialFitResult(double Cx, double Cy, double Gamma, double K1, double K2, double K3, double P1, double P2, bool[] Mask, uint Iterations)
     {
         /// <summary>
-        /// <c>rescaled_model</c>: the fit re-expressed in the corrected ideal frame (focal length × γ):
+        /// The fit re-expressed in the corrected ideal frame (focal length × γ):
         /// <c>kᵢ′ = kᵢ/γ^2i</c>, <c>p′ = p/γ</c>, centred on the fitted optical axis.
         /// </summary>
         public RadialDistortion RescaledModel()
@@ -55,15 +55,15 @@ internal static class DistortionFit
         public double[] Params => [Cx, Cy, Gamma, K1, K2, K3, P1, P2];
     }
 
-    /// <summary><c>PolyFitResult</c>: forward polynomial coefficients and the inlier mask.</summary>
+    /// <summary>Forward polynomial coefficients and the inlier mask.</summary>
     internal sealed record PolyFitResult(double[] ACoeffs, double[] BCoeffs, bool[] Mask, uint Iterations);
 
-    /// <summary><c>min_points</c>: the fewest matched points that determine <paramref name="model"/>.</summary>
+    /// <summary>The fewest matched points that determine <paramref name="model"/>.</summary>
     internal static int MinPoints(DistortionModelType model) =>
         model.Kind == DistortionModelKind.Polynomial ? (int)PolynomialDistortion.NumCoeffs(model.Order) : MinRadialPoints;
 
     /// <summary>
-    /// <c>fit_pooled</c>: fit <paramref name="model"/> with iterative sigma clipping and report the
+    /// Fit <paramref name="model"/> with iterative sigma clipping and report the
     /// before / after RMSE on the same final inlier set. Null below <see cref="MinPoints"/>.
     /// </summary>
     internal static PooledFit? FitPooled(IReadOnlyList<MatchedPoint> points, DistortionModelType model, double scale, DistortionFitConfig config)
@@ -102,7 +102,7 @@ internal static class DistortionFit
     // ── Radial distortion fitting ──
 
     /// <summary>
-    /// <c>fit_radial_centered_sigma_clip</c>: joint nonlinear least squares of optical centre (cx, cy),
+    /// Joint nonlinear least squares of optical centre (cx, cy),
     /// focal-scale γ and Brown–Conrady (k1, k2, k3, p1, p2) by Levenberg–Marquardt on coordinates
     /// normalised to a field radius of ~1, inside a MAD sigma-clip loop. Warm-starts k from
     /// <see cref="FitRadialLs"/>, γ at 1 and the rest at 0.
@@ -167,7 +167,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>intrinsics_predict</c>: the predicted observed position of one point under
+    /// The predicted observed position of one point under
     /// <c>params = [cx, cy, γ, k1, k2, k3, p1, p2]</c>.
     /// </summary>
     private static (double X, double Y) IntrinsicsPredict(in MatchedPoint p, ReadOnlySpan<double> prm)
@@ -177,7 +177,7 @@ internal static class DistortionFit
         return (cx + (gamma * e.Fx), cy + (gamma * e.Fy));
     }
 
-    /// <summary><c>intrinsics_residuals</c>: per-point Euclidean residual (hypot) under the intrinsics model.</summary>
+    /// <summary>Per-point Euclidean residual (hypot) under the intrinsics model.</summary>
     internal static double[] IntrinsicsResiduals(IReadOnlyList<MatchedPoint> points, ReadOnlySpan<double> prm)
     {
         var r = new double[points.Count];
@@ -191,9 +191,9 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>run_intrinsics_lm</c>: one LM run on the inliers. Residual rows are (x, y) per inlier plus
+    /// One LM run on the inliers. Residual rows are (x, y) per inlier plus
     /// four tie-break rows <c>√μ·(cx, cy, p1, p2)</c> (√μ = 1e-4); the Jacobian is analytic. False
-    /// when there are too few inliers or LM fails (numeris discards the iterate at max_iter).
+    /// when there are too few inliers or LM fails (an iterate still unconverged at the iteration limit is discarded).
     /// </summary>
     private static bool TryRunIntrinsicsLm(MatchedPoint[] points, bool[] mask, double[] x0, out double[] x, out uint iterations)
     {
@@ -277,7 +277,7 @@ internal static class DistortionFit
         return true;
     }
 
-    /// <summary><c>masked_rms</c>: RMS of the masked-in residuals (0 when none).</summary>
+    /// <summary>RMS of the masked-in residuals (0 when none).</summary>
     internal static double MaskedRms(ReadOnlySpan<double> residuals, ReadOnlySpan<bool> mask)
     {
         double sumSq = 0.0;
@@ -294,7 +294,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>fit_radial_ls</c>: (k1, k2, k3) by QR least squares of
+    /// (k1, k2, k3) by QR least squares of
     /// <c>obs − ideal = ideal·(k1·r² + k2·r⁴ + k3·r⁶)</c>, x and y rows stacked. Zeros with fewer than
     /// 3 inliers or a failed QR.
     /// </summary>
@@ -331,7 +331,7 @@ internal static class DistortionFit
 
     // ── Polynomial (SIP-like) distortion fitting ──
 
-    /// <summary><c>poly_point_residuals</c>: per-point Euclidean residual of the forward polynomial.</summary>
+    /// <summary>Per-point Euclidean residual of the forward polynomial.</summary>
     private static double[] PolyPointResiduals(IReadOnlyList<MatchedPoint> points, uint order, double scale, double[] a, double[] b)
     {
         var r = new double[points.Count];
@@ -348,7 +348,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>fit_polynomial_sigma_clip</c>: an initial forward least-squares fit, then sigma clipping at
+    /// An initial forward least-squares fit, then sigma clipping at
     /// <c>median + k·σ</c> (MAD over all points) and refits until the mask settles.
     /// </summary>
     internal static PolyFitResult FitPolynomialSigmaClip(IReadOnlyList<MatchedPoint> points, uint order, double scale, DistortionFitConfig config)
@@ -388,7 +388,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>fit_poly_ls</c>: the forward polynomial (ideal → distorted) by QR least squares, each axis
+    /// The forward polynomial (ideal → distorted) by QR least squares, each axis
     /// on its own. A failed solve (rank-deficient design) keeps that axis's previous coefficients.
     /// </summary>
     internal static void FitPolyLs(IReadOnlyList<MatchedPoint> points, bool[] mask, (uint P, uint Q)[] pairs, double scale, double[] aCoeffs, double[] bCoeffs)
@@ -421,7 +421,7 @@ internal static class DistortionFit
 
     // ── Helpers ──
 
-    /// <summary><c>build_id_lookup</c>: catalogue id → star index (a repeated id maps to its last index).</summary>
+    /// <summary>Catalogue id → star index (a repeated id maps to its last index).</summary>
     internal static Dictionary<long, int> BuildIdLookup(SolverDatabase database)
     {
         long[] ids = database.StarCatalogIds;
@@ -431,7 +431,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>matched_pairs</c>: the solution's (centroid index, catalogue star index) pairs, zipping the two
+    /// The solution's (centroid index, catalogue star index) pairs, zipping the two
     /// match arrays, skipping centroid indices past <paramref name="nCentroids"/> and unknown ids.
     /// </summary>
     internal static List<MatchPair> MatchedPairs(Solution sol, int nCentroids, Dictionary<long, int> idToIdx)
@@ -450,7 +450,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>project_matches</c>: one <see cref="MatchedPoint"/> per (centroid, star) pair — the observed
+    /// One <see cref="MatchedPoint"/> per (centroid, star) pair — the observed
     /// centroid with the star projected through <paramref name="rot"/> at <paramref name="pixelScale"/>.
     /// Stars behind the camera and non-finite centroids are skipped.
     /// </summary>
@@ -471,7 +471,7 @@ internal static class DistortionFit
     }
 
     /// <summary>
-    /// <c>project_to_matched_point</c>: the star's ideal pinhole pixel position paired with the
+    /// The star's ideal pinhole pixel position paired with the
     /// observed centroid; false for a star behind the camera (<c>cam_z ≤ 0</c>) or a non-finite centroid.
     /// </summary>
     private static bool TryProjectToMatchedPoint(in Float3x3 rot, in Float3 sv, double paritySign, double pixelScale, double xObs, double yObs, out MatchedPoint mp)
@@ -486,7 +486,7 @@ internal static class DistortionFit
         return true;
     }
 
-    /// <summary><c>compute_corrected_rmse</c>: RMS of <c>undistort(obs) − ideal</c> over the inliers (null distortion: none).</summary>
+    /// <summary>RMS of <c>undistort(obs) − ideal</c> over the inliers (null distortion: none).</summary>
     internal static double ComputeCorrectedRmse(IReadOnlyList<MatchedPoint> points, bool[] mask, Distortion? distortion)
     {
         double sumSq = 0.0;

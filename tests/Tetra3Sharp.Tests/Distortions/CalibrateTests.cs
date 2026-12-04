@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Distortions;
 
-/// <summary>The <c>calibrate.rs</c> unit test, plus C#-only checks of the input validation.</summary>
+/// <summary>Calibration config defaults and checks of the input validation.</summary>
 public sealed class CalibrateTests
 {
     [Fact]
@@ -16,7 +16,7 @@ public sealed class CalibrateTests
         Assert.True(Math.Abs(cfg.ConvergenceThresholdPx - 0.01) < 1e-12);
     }
 
-    // ── C#-only ──
+    // ── Input validation ──
 
     [Fact]
     public void ModelTypeDebugText()

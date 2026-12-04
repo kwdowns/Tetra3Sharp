@@ -12,9 +12,9 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Both extraction pipelines with every working buffer owned by the instance (Rust
-/// <c>CentroidExtractor</c>, extended with the fast path and u8 luma input). The full-frame
-/// buffers (f32 image, residual, matched-filter output, bit mask, threshold row) are sized at
+/// Both extraction pipelines with every working buffer owned by the instance, for float and byte luma input.
+/// The full-frame
+/// buffers (float image, residual, matched-filter output, bit mask, threshold row) are sized at
 /// construction for the largest frame; a larger frame is rejected as invalid input. Buffers whose
 /// size depends on the per-call configuration or on the scene (background grid, kernel and blur
 /// ring, run lists, annulus, centroid lists) are grow-only, so after warm-up a frame allocates
@@ -85,13 +85,13 @@ public sealed partial class CentroidExtractor
 
     public int MaxHeight { get; }
 
-    /// <summary>The message of the last <see cref="CentroidExtractionStatus.InvalidInput"/> (Rust's error text).</summary>
+    /// <summary>The message of the last <see cref="CentroidExtractionStatus.InvalidInput"/> (the text of the error).</summary>
     public string? LastError { get; private set; }
 
     // ── CCL path ──
 
     /// <summary>
-    /// <c>extract_from_raw</c> on a row-major f32 image of length <c>width·height</c>. Writes the
+    /// The connected-component path on a row-major float image of length <c>width·height</c>. Writes the
     /// brightest <c>min(stats.Count, output.Length)</c> centroids into <paramref name="output"/>.
     /// </summary>
     public CentroidExtractionStatus ExtractFromRaw(ReadOnlySpan<float> pixels, int width, int height, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
@@ -104,7 +104,7 @@ public sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>The CCL path on u8 luma rows <paramref name="stride"/> bytes apart (converted with <c>v as f32</c>, as the tetra3rs Python binding does).</summary>
+    /// <summary>The CCL path on byte luma rows <paramref name="stride"/> bytes apart (each byte cast to float).</summary>
     public CentroidExtractionStatus Extract(ReadOnlySpan<byte> luma, int width, int height, int stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -115,14 +115,14 @@ public sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>Allocating form of the f32 CCL entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    /// <summary>Allocating form of the float CCL entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
     public ExtractionResult ExtractFromRaw(ReadOnlySpan<float> pixels, int width, int height, CentroidExtractionConfig config)
     {
         CentroidExtractionStatus st = ExtractFromRaw(pixels, width, height, config, [], out CentroidExtractionStats stats);
         return ToResult(st, stats);
     }
 
-    /// <summary>Allocating form of the u8 CCL entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    /// <summary>Allocating form of the byte CCL entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
     public ExtractionResult Extract(ReadOnlySpan<byte> luma, int width, int height, int stride, CentroidExtractionConfig config)
     {
         CentroidExtractionStatus st = Extract(luma, width, height, stride, config, [], out CentroidExtractionStats stats);
@@ -131,7 +131,7 @@ public sealed partial class CentroidExtractor
 
     // ── Fast path ──
 
-    /// <summary><c>extract_centroids_fast</c> on a row-major f32 image of length <c>width·height</c>.</summary>
+    /// <summary>The fast single-pass path on a row-major float image of length <c>width·height</c>.</summary>
     public CentroidExtractionStatus ExtractFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -142,7 +142,7 @@ public sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>The fast path on u8 luma rows <paramref name="stride"/> bytes apart.</summary>
+    /// <summary>The fast path on byte luma rows <paramref name="stride"/> bytes apart.</summary>
     public CentroidExtractionStatus ExtractFast(ReadOnlySpan<byte> luma, int width, int height, int stride, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -153,14 +153,14 @@ public sealed partial class CentroidExtractor
         return st;
     }
 
-    /// <summary>Allocating form of the f32 fast entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    /// <summary>Allocating form of the float fast entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
     public ExtractionResult ExtractFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config)
     {
         CentroidExtractionStatus st = ExtractFast(pixels, width, height, config, [], out CentroidExtractionStats stats);
         return ToResult(st, stats);
     }
 
-    /// <summary>Allocating form of the u8 fast entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
+    /// <summary>Allocating form of the byte fast entry; throws <see cref="Tetra3Exception"/> on invalid input.</summary>
     public ExtractionResult ExtractFast(ReadOnlySpan<byte> luma, int width, int height, int stride, FastCentroidConfig config)
     {
         CentroidExtractionStatus st = ExtractFast(luma, width, height, stride, config, [], out CentroidExtractionStats stats);
@@ -170,7 +170,7 @@ public sealed partial class CentroidExtractor
     // ── One-shot entries (allocating) ──
 
     /// <summary>
-    /// <c>extract_centroids</c>: the connected-component path on a row-major f32 image of length
+    /// The connected-component path on a row-major float image of length
     /// <c>width·height</c>, with a fresh extractor sized for the frame. Allocates; a frame loop keeps
     /// one <see cref="CentroidExtractor"/> instead.
     /// </summary>
@@ -178,17 +178,17 @@ public sealed partial class CentroidExtractor
     public static ExtractionResult ExtractCentroids(ReadOnlySpan<float> image, int width, int height, CentroidExtractionConfig config) =>
         new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).ExtractFromRaw(image, width, height, config);
 
-    /// <summary><c>extract_centroids</c> on a row-major u8 image of length <c>width·height</c>.</summary>
+    /// <summary>The connected-component path on a row-major byte image of length <c>width·height</c>.</summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public static ExtractionResult ExtractCentroids(ReadOnlySpan<byte> image, int width, int height, CentroidExtractionConfig config) =>
         new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).Extract(image, width, height, width, config);
 
-    /// <summary><c>extract_centroids_fast</c>: the single-pass path on a row-major f32 image.</summary>
+    /// <summary>The single-pass path on a row-major float image.</summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<float> image, int width, int height, FastCentroidConfig config) =>
         new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).ExtractFast(image, width, height, config);
 
-    /// <summary><c>extract_centroids_fast</c> on a row-major u8 image.</summary>
+    /// <summary>The single-pass path on a row-major byte image.</summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
     public static ExtractionResult ExtractCentroidsFast(ReadOnlySpan<byte> image, int width, int height, FastCentroidConfig config) =>
         new CentroidExtractor(Math.Max(width, 1), Math.Max(height, 1)).ExtractFast(image, width, height, width, config);
@@ -203,9 +203,9 @@ public sealed partial class CentroidExtractor
         return CentroidExtractionStatus.InvalidInput;
     }
 
-    private static string RustFloat(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string FormatInvariant(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Validate u8 luma geometry and convert it into the f32 input buffer; returns an error message or null.</summary>
+    /// <summary>Validate byte luma geometry and convert it into the float input buffer; returns an error message or null.</summary>
     private string? LoadLuma(ReadOnlySpan<byte> luma, int width, int height, int stride)
     {
         if (width < 0 || height < 0) return $"image dimensions {width}x{height} are negative";
@@ -220,7 +220,7 @@ public sealed partial class CentroidExtractor
             int c = 0;
             if (UseSimd)
             {
-                // u8 → i32 → f32 is exact (0..255), so the lanes equal the scalar casts.
+                // byte → int → float is exact (0..255), so the lanes equal the scalar casts.
                 ref byte s0 = ref MemoryMarshal.GetReference(src);
                 ref float d0 = ref MemoryMarshal.GetReference(dst);
                 for (; c + 16 <= width; c += 16)
@@ -249,7 +249,7 @@ public sealed partial class CentroidExtractor
     /// <summary>
     /// Sort the first <paramref name="n"/> centroids brightest-first (descending mass, missing mass
     /// as 0, ties by original index) into <see cref="_sorted"/> and truncate to the maximum.
-    /// Returns the count kept (Rust <c>sort_and_truncate_by_mass</c>).
+    /// Returns the count kept.
     /// </summary>
     private int SortAndTruncateByMass(int n, int? maxCentroids)
     {

@@ -5,7 +5,7 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Solves frames against one <see cref="SolverDatabase"/> (tetra3 <c>solve_from_centroids</c>).
+/// Solves frames against one <see cref="SolverDatabase"/>.
 /// Owns all working memory: after the first few solves, a solve allocates nothing. Not thread-safe;
 /// use one per thread (create them with <see cref="SolverDatabase.CreateSolver"/>). The returned
 /// <see cref="Solution"/> is reused by the next solve on this solver.

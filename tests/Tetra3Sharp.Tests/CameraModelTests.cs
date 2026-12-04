@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests;
 
-/// <summary>The <c>camera_model.rs</c> unit tests, plus C#-only checks of the postcard codec.</summary>
+/// <summary>Camera-model tests, plus checks of the postcard codec.</summary>
 public sealed class CameraModelTests
 {
     [Fact]
@@ -92,7 +92,7 @@ public sealed class CameraModelTests
         Assert.Throws<Tetra3Exception>(() => (cam with { FocalLengthPx = 5000.0, CrpixX = double.NaN }).Validate());
         Assert.Throws<Tetra3Exception>(() => (cam with { ImageHeight = 0 }).Validate());
 
-        // load_from_file used to hand back whatever decoded, deferring the failure to first use.
+        // LoadFromFile used to hand back whatever decoded, deferring the failure to first use.
         string tmp = Path.Combine(Path.GetTempPath(), $"test_camera_model_invalid_{Guid.NewGuid():N}.bin");
         try
         {
@@ -145,7 +145,7 @@ public sealed class CameraModelTests
         }
     }
 
-    // ── C#-only ──
+    // ── Postcard codec ──
 
     [Fact]
     public void EqualityComparesTheDistortionByValue()
@@ -180,7 +180,7 @@ public sealed class CameraModelTests
         Assert.Equal(
             "000000000000F03F" + "AC02" + "02" + "0000000000000040" + "0000000000000000" + "01" + "00",
             Convert.ToHexString(bytes));
-        // Trailing bytes are ignored, as postcard's from_bytes does.
+        // Trailing bytes are ignored.
         Assert.Equal(cam, CameraModel.FromBytes([.. bytes, 0xFF]));
     }
 
@@ -189,7 +189,7 @@ public sealed class CameraModelTests
     {
         var cam = new CameraModel(5000.0, 1024, 768) { Distortion = new RadialDistortion(-1e-8, 1e-15, 0.0, 1e-7, -2e-7, 3.0, 4.0) };
         byte[] bytes = cam.ToBytes();
-        // Short input: every field is required (serde(default) has no effect under postcard).
+        // Short input: every field is required (postcard has no field defaults).
         var e = Assert.Throws<Tetra3Exception>(() => CameraModel.FromBytes(bytes.AsSpan(0, bytes.Length - 8)));
         Assert.Equal(Tetra3ErrorKind.Postcard, e.Kind);
         Assert.Equal("Hit the end of buffer, expected more data", e.Detail);

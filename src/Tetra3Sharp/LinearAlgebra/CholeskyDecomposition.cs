@@ -46,7 +46,7 @@ internal sealed class CholeskyDecomposition
         return DecompositionError.None;
     }
 
-    /// <summary><c>solve</c>: <c>forward_substitute</c> (<c>Ly = b</c>) then <c>back_substitute_lt</c> (<c>Lᵀx = y</c>).</summary>
+    /// <summary>Solves <c>Ax = b</c>: forward substitution (<c>Ly = b</c>), then back substitution with the transpose (<c>Lᵀx = y</c>).</summary>
     public double[] Solve(ReadOnlySpan<double> b)
     {
         int n = _l.NRows;

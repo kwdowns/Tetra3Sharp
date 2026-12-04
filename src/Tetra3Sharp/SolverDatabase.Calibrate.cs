@@ -7,11 +7,11 @@ using CatalogVectors = Tetra3Sharp.Solver.StarVectors;
 
 namespace Tetra3Sharp;
 
-// calibrate_camera, placed where the tetra3rs Python binding puts it (SolverDatabase.calibrate_camera).
+// Camera calibration from plate solves.
 public sealed partial class SolverDatabase
 {
     /// <summary>
-    /// <c>calibrate_camera</c> for one image: fit a <see cref="CameraModel"/> (focal length, optical
+    /// Camera calibration from one image: fit a <see cref="CameraModel"/> (focal length, optical
     /// centre, distortion) from a solve and the centroids it was solved from. See
     /// <see cref="CalibrateCamera(IReadOnlyList{SolveResult}, IReadOnlyList{Centroid[]}, uint, uint, CalibrateConfig?)"/>.
     /// </summary>
@@ -20,7 +20,7 @@ public sealed partial class SolverDatabase
         CalibrateCamera([solveResult], [centroids.ToArray()], imageWidth, imageHeight, config);
 
     /// <summary>
-    /// <c>calibrate_camera</c>: fit a <see cref="CameraModel"/> from one or more plate solves.
+    /// Fit a <see cref="CameraModel"/> from one or more plate solves.
     /// <paramref name="centroids"/>[i] are the centroids <paramref name="solveResults"/>[i] was solved
     /// from; failed solves are skipped, so solve outputs can be passed straight through.
     /// </summary>
@@ -42,11 +42,11 @@ public sealed partial class SolverDatabase
     /// <para>
     /// A <see cref="PlateSolver"/> reuses its <see cref="Solution"/> on the next solve, so results
     /// from one solver must be calibrated before solving again (or come from
-    /// <see cref="SolveFromCentroids"/>, which uses a fresh solver each call). The Python binding's
-    /// <c>max_iterations</c> defaults to 10; <see cref="CalibrateConfig"/> uses Rust's 20.
+    /// <see cref="SolveFromCentroids"/>, which uses a fresh solver each call). The default
+    /// <see cref="CalibrateConfig"/> runs at most 20 iterations.
     /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException">An image dimension is zero (the Python binding's <c>ValueError</c>).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">An image dimension is zero.</exception>
     /// <exception cref="Tetra3Exception">
     /// Kind <see cref="Tetra3ErrorKind.InvalidInput"/>: the lists differ in length, the polynomial order
     /// is outside [2, 6], no solve succeeded, or too few matched points remain for any fit.
@@ -76,7 +76,7 @@ public sealed partial class SolverDatabase
         return CalibrateCameraCore(sols, centroids, imageWidth, imageHeight, config);
     }
 
-    /// <summary><c>calibrate_camera</c> over solutions (null = a failed solve).</summary>
+    /// <summary>Calibration over solutions (null = a failed solve).</summary>
     internal CalibrateResult CalibrateCameraCore(Solution?[] solveResults, IReadOnlyList<Centroid[]> centroids, uint imageWidth, uint imageHeight, CalibrateConfig config)
     {
         if (solveResults.Length != centroids.Count)
@@ -109,7 +109,7 @@ public sealed partial class SolverDatabase
     }
 
     /// <summary>
-    /// <c>extract_crpix</c>: move a polynomial's order-0 terms (where the optical centre lands on the
+    /// Move a polynomial's order-0 terms (where the optical centre lands on the
     /// sensor) into CRPIX and zero them. Other models keep CRPIX [0, 0].
     /// </summary>
     private static (double CrpixX, double CrpixY, Distortion? Distortion) ExtractCrpix(Distortion? distortion)
@@ -128,7 +128,7 @@ public sealed partial class SolverDatabase
     }
 
     /// <summary>
-    /// <c>single_image_calibrate</c>: project the solve's matched stars with its own attitude and FOV,
+    /// One image: project the solve's matched stars with its own attitude and FOV,
     /// then run the pooled fitter once.
     /// </summary>
     private CalibrateResult SingleImageCalibrate(Solution?[] solveResults, IReadOnlyList<Centroid[]> centroids, uint imageWidth, uint imageHeight, CalibrateConfig config)
@@ -179,7 +179,7 @@ public sealed partial class SolverDatabase
     private sealed record RefinedImage(Centroid[] Centroids, MatchPair[] Matches, double CrvalRa, double CrvalDec, Matrix2D CdMatrix, CatalogVectors Stars);
 
     /// <summary>
-    /// <c>multi_image_calibrate</c>: up to three rounds of per-image attitude refinement (WCS refine on
+    /// Several images: up to three rounds of per-image attitude refinement (WCS refine on
     /// centroids undistorted by the current model) followed by one global fit of the pooled matches.
     /// </summary>
     private CalibrateResult MultiImageCalibrate(Solution?[] solveResults, IReadOnlyList<Centroid[]> centroids, uint imageWidth, uint imageHeight, CalibrateConfig config)
@@ -242,7 +242,7 @@ public sealed partial class SolverDatabase
             {
                 Centroid[] cents = img.Centroids;
                 // Per-image pinhole pixel scale with the cumulative radial scale correction applied:
-                // wcs_refine locks the pixel scale, so it must agree with the corrected global frame.
+                // The WCS refinement locks the pixel scale, so it must agree with the corrected global frame.
                 double perImagePs = 1.0 / (FovMath.FocalLengthFromFov(imageWidth, img.FovRad) * scaleCorrection);
 
                 // Undistort, then parity (CRPIX stays at the image centre for both models).
@@ -323,7 +323,7 @@ public sealed partial class SolverDatabase
             Distortion = distortion,
         };
 
-        // Upstream quirk, kept: f64::MAX is finite, so this never fires; with no completed fit the
+        // Kept for identical results: lastRmse starts at double.MaxValue, which is finite, so this never fires; with no completed fit the
         // identity model reaches validation and is returned.
         if (!double.IsFinite(lastRmse))
         {

@@ -6,7 +6,7 @@ namespace Tetra3Sharp.Sorting;
 /// <summary>
 /// Stable sorts. The BCL's
 /// sorts are unstable introsorts and can throw on a comparer that is inconsistent under NaN, so
-/// these are our own: insertion sort up to <see cref="InsertionThreshold"/> elements, otherwise a
+/// these are written out: insertion sort up to <see cref="InsertionThreshold"/> elements, otherwise a
 /// top-down merge sort that always takes the left run on ties. The result is the unique
 /// (key, original index) order whenever the comparer is a consistent preorder, which is exactly
 /// what any stable sort produces. Comparers are struct types passed as generic arguments; most call

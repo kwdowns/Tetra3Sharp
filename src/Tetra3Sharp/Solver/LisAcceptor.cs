@@ -6,7 +6,7 @@ using Tetra3Sharp.Scratch;
 namespace Tetra3Sharp.Solver;
 
 /// <summary>
-/// The lost-in-space acceptance stage (<c>accept_lis_candidate</c> with its <c>LisContext</c>):
+/// The lost-in-space acceptance stage:
 /// verify at the search radius, pre-gate, refine, re-verify the refined attitude at a tightened
 /// radius and apply the sequential multiple-comparison correction. State is reset per solve.
 /// </summary>

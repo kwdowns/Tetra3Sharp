@@ -1,12 +1,11 @@
 namespace Tetra3Sharp;
 
-// Conveniences from the tetra3rs Python binding (python/src/centroid.rs): move a centroid through a
-// distortion model.
+// Conveniences that move a centroid through a distortion model.
 public readonly partial struct Centroid
 {
     /// <summary>
     /// Remove lens distortion from this centroid's position (distorted → ideal): the position goes
-    /// through <see cref="Distortion.Undistort"/> in f64 and back to f32; brightness and covariance
+    /// through <see cref="Distortion.Undistort"/> in double and back to float; brightness and covariance
     /// are kept.
     /// </summary>
     public Centroid Undistort(Distortion distortion)
@@ -18,7 +17,7 @@ public readonly partial struct Centroid
 
     /// <summary>
     /// Apply lens distortion to this centroid's position (ideal → distorted): the position goes
-    /// through <see cref="Distortion.Distort"/> in f64 and back to f32; brightness and covariance
+    /// through <see cref="Distortion.Distort"/> in double and back to float; brightness and covariance
     /// are kept.
     /// </summary>
     public Centroid Distort(Distortion distortion)

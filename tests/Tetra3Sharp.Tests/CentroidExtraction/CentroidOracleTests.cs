@@ -239,7 +239,7 @@ public sealed class CentroidOracleTests
 
     private static bool Has(JsonElement kw, string key) => kw.TryGetProperty(key, out _);
 
-    /// <summary>A float kwarg rounded to f32 as the binding does; null when absent or JSON null.</summary>
+    /// <summary>A float kwarg rounded to float as the binding does; null when absent or JSON null.</summary>
     private static float? F(JsonElement kw, string key) =>
         kw.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number ? (float)v.GetDouble() : null;
 

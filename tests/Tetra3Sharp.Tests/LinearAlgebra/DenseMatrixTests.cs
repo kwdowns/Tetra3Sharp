@@ -5,8 +5,7 @@ namespace Tetra3Sharp.Tests.LinearAlgebra;
 
 /// <summary>
 /// Tests for DenseMatrix / DenseVector (solve, LU, Cholesky, QR, transpose, product, dot, norm),
-/// taken from numeris's DynMatrix / DynVector tests, plus checks that the reductions add in the
-/// SSE2 order. There is no determinant or inverse to test.
+/// plus checks that the reductions add in the SSE2 order. There is no determinant or inverse to test.
 /// </summary>
 public sealed class DenseMatrixTests
 {
@@ -115,7 +114,7 @@ public sealed class DenseMatrixTests
     [Fact]
     public void VectorNorm() => Assert.True(Math.Abs(DenseVector.Norm([3.0, 4.0]) - 5.0) < 1e-12);
 
-    // ── C#-only: summation order ──
+    // ── Summation order ──
 
     [Fact]
     public void DotAddsInTheSse2Order()

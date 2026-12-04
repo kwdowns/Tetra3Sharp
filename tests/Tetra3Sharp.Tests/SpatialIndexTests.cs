@@ -44,7 +44,7 @@ public class SpatialIndexTests
                     catalog.QueryIndicesFromUvec(dir, radius, got);
                     ReadOnlySpan<int> g = got.AsSpan();
 
-                    // Stars within a few f32 ulps of the boundary may fall on either side of the
+                    // Stars within a few float ulps of the boundary may fall on either side of the
                     // query's own dot-product test; every star clearly inside must be returned, and
                     // nothing clearly outside may be.
                     const float Eps = 4e-6f;

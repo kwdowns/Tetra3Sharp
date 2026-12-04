@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Parameters controlling a plate-solve attempt (tetra3 <c>SolveConfig</c>).
+/// Parameters controlling a plate-solve attempt.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,8 +16,7 @@ namespace Tetra3Sharp;
 /// </para>
 /// <para>
 /// Tracking trusts the camera model: it uses its pixel scale, FOV and parity as given (no sweep,
-/// no parity detection), and the hint as given (not normalised). C# difference: the camera model
-/// has no distortion (tetra3's <c>Distortion::None</c>, the only variant ported).
+/// no parity detection), and the hint as given (not normalised).
 /// </para>
 /// </remarks>
 public sealed partial class SolveConfig
@@ -29,7 +28,7 @@ public sealed partial class SolveConfig
     public const uint DefaultPatternCheckingStars = 24;
 
     /// <summary>
-    /// <c>SolveConfig::default()</c>: the unconfigured placeholder camera model (focal length 1, zero
+    /// The unconfigured placeholder camera model (focal length 1, zero
     /// image size), which fails <see cref="Validate"/>.
     /// </summary>
     public SolveConfig()
@@ -38,14 +37,14 @@ public sealed partial class SolveConfig
     }
 
     /// <summary>
-    /// <c>SolveConfig::new</c>: a configuration with the given FOV estimate (radians) and image
+    /// A configuration with the given FOV estimate (radians) and image
     /// dimensions, using a simple pinhole camera model (<see cref="CameraModel.FromFov"/> with the
-    /// FOV widened to f64).
+    /// FOV widened to double).
     /// </summary>
     public static SolveConfig Create(float fovEstimateRad, uint imageWidth, uint imageHeight) =>
         WithCameraModel(CameraModel.FromFov(fovEstimateRad, imageWidth, imageHeight));
 
-    /// <summary><c>SolveConfig::with_camera_model</c>: defaults plus the given camera model.</summary>
+    /// <summary>Defaults plus the given camera model.</summary>
     public static SolveConfig WithCameraModel(CameraModel cameraModel) => new() { CameraModel = cameraModel };
 
     // ── Camera geometry (both modes) ──
@@ -100,7 +99,7 @@ public sealed partial class SolveConfig
     /// <summary>Observer barycentric velocity in km/s (ICRS); null = no aberration correction.</summary>
     public Vector3D? ObserverVelocityKmS { get; set; }
 
-    /// <summary>Estimated horizontal FOV in radians, from the camera model (<c>fov_rad() as f32</c>).</summary>
+    /// <summary>Estimated horizontal FOV in radians, from the camera model (<see cref="CameraModel.FovRad"/> rounded to float).</summary>
     public float FovEstimateRad => (float)CameraModel.FovRad();
 
     /// <summary>Image width in pixels (from the camera model).</summary>
@@ -109,11 +108,11 @@ public sealed partial class SolveConfig
     /// <summary>Image height in pixels (from the camera model).</summary>
     public uint ImageHeight => CameraModel.ImageHeight;
 
-    /// <summary>Pixel scale (rad/px) <c>1/f</c> as f32, or 0 for the unconfigured placeholder model.</summary>
+    /// <summary>Pixel scale (rad/px) <c>1/f</c> as float, or 0 for the unconfigured placeholder model.</summary>
     internal float PixelScale() =>
         CameraModel.ImageWidth > 0 && CameraModel.FocalLengthPx > 0.0 ? (float)CameraModel.PixelScale() : 0.0f;
 
-    /// <summary>Check that this configuration can produce a meaningful solve (tetra3's rules).</summary>
+    /// <summary>Check that this configuration can produce a meaningful solve.</summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>, naming the first offending field.</exception>
     public void Validate()
     {

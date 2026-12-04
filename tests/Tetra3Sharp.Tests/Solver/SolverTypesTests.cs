@@ -54,7 +54,7 @@ public class SolverTypesTests
     }
 
     [Fact]
-    public void GenerateConfigDefaultsMatchTheCrate()
+    public void GenerateConfigDefaults()
     {
         var c = new GenerateDatabaseConfig();
         Assert.Equal(30.0f, c.MaxFovDeg);

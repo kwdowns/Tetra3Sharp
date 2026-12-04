@@ -13,12 +13,12 @@ namespace Tetra3Sharp;
 
 /// <summary>
 /// Complete solver database: a spatial star catalog (brightness-sorted), precomputed unit vectors,
-/// and a pattern hash table for fast geometric matching (<c>solver/mod.rs</c>), plus generation from
-/// a star catalog and the T3DB file codec (<c>solver/database.rs</c>).
+/// and a pattern hash table for fast geometric matching, plus generation from
+/// a star catalog and the T3DB file codec.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Database generation closely follows tetra3's <c>generate_database()</c> algorithm:
+/// Database generation:
 /// </para>
 /// <list type="number">
 /// <item>Load stars, apply magnitude cut, sort by brightness.</item>
@@ -27,16 +27,16 @@ namespace Tetra3Sharp;
 /// <item>In each field, generate 4-star patterns (brightest first) and hash them.</item>
 /// </list>
 /// <para>
-/// C# differences:
+/// Notes:
 /// </para>
 /// <list type="bullet">
-/// <item>The fields are settable, like Rust's <c>pub</c> fields, and the constructor checks nothing
-/// (serde's derived <c>Deserialize</c> doesn't either); <see cref="Validate()"/> is the check.</item>
-/// <item>Logging goes to <see cref="Tetra3Logging.Logger"/> (none by default), including the deprecation
-/// warning Rust logs when it loads a format-1 file (tetra3 0.13 and earlier, or the headerless pre-0.13
-/// payload). Such files load as in Rust; <see cref="ToBytes"/> and <see cref="SaveToFile"/> write format 2.</item>
-/// <item>The Hipparcos generator (Rust feature <c>hipparcos</c>) is always available
-/// (<see cref="GenerateFromHipparcos"/>).</item>
+/// <item>The fields are settable and the constructor checks nothing; <see cref="Validate()"/> is
+/// the check.</item>
+/// <item>Logging goes to <see cref="Tetra3Logging.Logger"/> (none by default), including a deprecation
+/// warning when a format-1 file loads (tetra3 0.13 and earlier, or the headerless pre-0.13
+/// payload). Such files still load; <see cref="ToBytes"/> and <see cref="SaveToFile"/> write format 2.</item>
+/// <item>Databases can be generated from Gaia, Hipparcos (<see cref="GenerateFromHipparcos"/>)
+/// or any star list.</item>
 /// </list>
 /// </remarks>
 public sealed partial class SolverDatabase : IDisposable
@@ -54,7 +54,7 @@ public sealed partial class SolverDatabase : IDisposable
 
     /// <summary>
     /// Current serialized-database format version, written after the magic as a little-endian
-    /// <c>u16</c>. 2: the pattern table as an occupancy bitmap + packed entries
+    /// <c>ushort</c>. 2: the pattern table as an occupancy bitmap + packed entries
     /// (<see cref="PatternWire"/>).
     /// </summary>
     internal const ushort DbFormatVersion = 2;
@@ -123,7 +123,7 @@ public sealed partial class SolverDatabase : IDisposable
 
     /// <summary>
     /// Generate N approximately-uniform points on the unit sphere using the Fibonacci sphere lattice
-    /// (golden spiral). Computed in f64, stored as f32.
+    /// (golden spiral). Computed in double, stored as float.
     /// </summary>
     internal static Float3[] FibonacciSphereLattice(int n)
     {
@@ -164,11 +164,11 @@ public sealed partial class SolverDatabase : IDisposable
     }
 
     /// <summary>
-    /// Generate a database from any star list (<c>generate_from_star_list</c>), for catalogues other
+    /// Generate a database from any star list, for catalogues other
     /// than Gaia. The positions must already be at the epoch the solves will use. The list is copied,
     /// then sorted brightest-first and cut at the magnitude limit. <paramref name="defaultPmYear"/>
     /// is recorded as the proper-motion epoch when <see cref="GenerateDatabaseConfig.EpochProperMotionYear"/>
-    /// is null (tetra3 passes 2016.0 for Gaia and 1991.25 for Hipparcos).
+    /// is null (the Gaia generator uses 2016.0 and the Hipparcos one 1991.25).
     /// </summary>
     /// <exception cref="Tetra3Exception">An invalid config, or a lattice over the size limit.</exception>
     public static SolverDatabase GenerateFromStarList(IReadOnlyList<CatalogStar> stars, GenerateDatabaseConfig config, double defaultPmYear = GaiaDefaultPmYear)
@@ -263,7 +263,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         // ── Generate patterns across all FOV scales ──
         // A pattern is its four ascending star indices, packed most significant first so the numeric
-        // order of the key is the lexicographic order of the [u32; 4].
+        // order of the key is the lexicographic order of the four uint indices.
         var patternSet = new HashSet<UInt128>();
         var nearby = new StarIndexBuffer(64);
         var field = new StarIndexBuffer(1024);
@@ -272,7 +272,7 @@ public sealed partial class SolverDatabase : IDisposable
         Span<int> combo = stackalloc int[Pattern.PatternSize];
         Span<uint> pat = stackalloc uint[Pattern.PatternSize];
 
-        // Process FOVs from largest to smallest (reversed like tetra3)
+        // Process FOVs from largest to smallest
         for (int fi = patternFovs.Length - 1; fi >= 0; fi--)
         {
             float patternFov = patternFovs[fi];
@@ -357,7 +357,7 @@ public sealed partial class SolverDatabase : IDisposable
         if (log is not null) Log.TotalPatterns(log, patternList.Length);
 
         // ── Build hash table ──
-        // Use quadratic probing. Table size = next_prime(2 * num_patterns).
+        // Use quadratic probing. Table size = the next prime at or above 2 * num_patterns.
         ulong catalogLength64 = Pattern.NextPrime(2 * (ulong)patternList.Length);
         if (catalogLength64 > int.MaxValue)
         {
@@ -395,7 +395,7 @@ public sealed partial class SolverDatabase : IDisposable
         if (log is not null)
         {
             Log.GenerationComplete(log);
-            // size_of::<Star>(): i64 id + three f32, padded to 8-byte alignment.
+            // Bytes per star in memory: long id + three floats, padded to 8-byte alignment.
             Log.StarTable(log, numStars, (long)numStars * 24);
             Log.PatternCatalogSize(log, catalogLength, patternCatalog.HeapBytes);
         }
@@ -421,8 +421,7 @@ public sealed partial class SolverDatabase : IDisposable
     // ── Magnitude cutoff computation ──
 
     /// <summary>
-    /// Automatically compute the magnitude cutoff based on required star density. Follows tetra3's
-    /// approach: find the cutoff that gives enough stars to fill verification_stars_per_fov in each FOV.
+    /// Automatically compute the magnitude cutoff based on required star density: find the cutoff that gives enough stars to fill verification_stars_per_fov in each FOV.
     /// <paramref name="stars"/> is sorted brightest first.
     /// </summary>
     internal static float ComputeMagnitudeCutoff(ReadOnlySpan<CatalogStar> stars, float minFov, uint verificationStarsPerFov)
@@ -430,7 +429,7 @@ public sealed partial class SolverDatabase : IDisposable
         if (stars.IsEmpty) return 10.0f;
 
         long numFovs = NumFieldsForSky(minFov);
-        // Total stars needed across the sky, with tetra3's empirical fudge factor
+        // Total stars needed across the sky, with an empirical 0.7 factor
         ulong totalStarsNeeded = ulong.CreateSaturating((double)numFovs * verificationStarsPerFov * 0.7);
 
         // Need all stars in the catalog
@@ -456,7 +455,7 @@ public sealed partial class SolverDatabase : IDisposable
         return w.ToArray();
     }
 
-    /// <summary>The postcard payload alone (the derived <c>Serialize</c> of the Rust struct), without the header.</summary>
+    /// <summary>The postcard payload alone (the fields in wire order), without the header.</summary>
     internal byte[] ToPayloadBytes()
     {
         var w = new PostcardWriter(EstimateSize());
@@ -479,7 +478,7 @@ public sealed partial class SolverDatabase : IDisposable
     public static SolverDatabase FromBytes(ReadOnlySpan<byte> bytes) => Decode(bytes, null);
 
     /// <summary>
-    /// <see cref="FromBytes(ReadOnlySpan{byte})"/>, taking ownership of the buffer (Rust <c>from_vec</c>): a current-format
+    /// <see cref="FromBytes(ReadOnlySpan{byte})"/>, taking ownership of the buffer: a current-format
     /// database keeps it as the pattern table's storage rather than copying the table out of it. The
     /// whole buffer stays alive with the database. A format-1 table is always rebuilt (not shared).
     /// </summary>
@@ -631,7 +630,7 @@ public sealed partial class SolverDatabase : IDisposable
         if (version is not (1 or DbFormatVersion))
         {
             throw Tetra3Exception.InvalidInput(
-                $"unsupported database format version {version} (this crate reads versions 1 and {DbFormatVersion})");
+                $"unsupported database format version {version} (this library reads versions 1 and {DbFormatVersion})");
         }
 
         SolverDatabase db = DecodePayload(bytes[payloadStart..], version, owner, payloadStart);
@@ -651,10 +650,10 @@ public sealed partial class SolverDatabase : IDisposable
         var r = new PostcardReader(payload);
 
         // star_catalog
-        uint nside = r.ReadU32();
-        uint nLat = r.ReadU32();
-        uint nLon = r.ReadU32();
-        // Star: zigzag i64 (≥ 1 byte) + 3 × f32.
+        uint nside = r.ReadUInt32();
+        uint nLat = r.ReadUInt32();
+        uint nLon = r.ReadUInt32();
+        // Star: zigzag long (≥ 1 byte) + 3 × float.
         int nStars = r.ReadSeqLength(13);
         if (nStars < 0) FailOverlongSeq(ref r, ReadStar);
         var stars = new CatalogStar[nStars];
@@ -671,11 +670,11 @@ public sealed partial class SolverDatabase : IDisposable
 
         // star_catalog_ids
         int nIds = r.ReadSeqLength(1);
-        if (nIds < 0) FailOverlongSeq(ref r, ReadI64);
+        if (nIds < 0) FailOverlongSeq(ref r, ReadInt64);
         long[] starCatalogIds = new long[nIds];
-        for (int i = 0; i < starCatalogIds.Length; i++) starCatalogIds[i] = r.ReadI64();
+        for (int i = 0; i < starCatalogIds.Length; i++) starCatalogIds[i] = r.ReadInt64();
 
-        // pattern_catalog: v2 (n_slots, bitmap, packed); v1 a dense Vec<PatternEntry>
+        // pattern_catalog: v2 (n_slots, bitmap, packed); v1 a dense PatternEntry sequence
         PatternEntry[]? dense = null;
         ulong nSlots = 0;
         ReadOnlySpan<byte> bitmap = default;
@@ -687,7 +686,7 @@ public sealed partial class SolverDatabase : IDisposable
         }
         else
         {
-            nSlots = r.ReadU64();
+            nSlots = r.ReadUInt64();
             bitmap = r.ReadBytes();
             packed = r.ReadBytes(out packedOffset);
         }
@@ -695,17 +694,17 @@ public sealed partial class SolverDatabase : IDisposable
         // props
         var props = new DatabaseProperties
         {
-            PatternBins = r.ReadU32(),
-            PatternMaxError = r.ReadF32(),
-            MaxFovRad = r.ReadF32(),
-            MinFovRad = r.ReadF32(),
-            StarMaxMagnitude = r.ReadF32(),
-            NumPatterns = r.ReadU32(),
-            EpochEquinox = r.ReadU16(),
-            EpochProperMotionYear = r.ReadF32(),
-            VerificationStarsPerFov = r.ReadU32(),
-            LatticeFieldOversampling = r.ReadU32(),
-            PatternsPerLatticeField = r.ReadU32(),
+            PatternBins = r.ReadUInt32(),
+            PatternMaxError = r.ReadSingle(),
+            MaxFovRad = r.ReadSingle(),
+            MinFovRad = r.ReadSingle(),
+            StarMaxMagnitude = r.ReadSingle(),
+            NumPatterns = r.ReadUInt32(),
+            EpochEquinox = r.ReadUInt16(),
+            EpochProperMotionYear = r.ReadSingle(),
+            VerificationStarsPerFov = r.ReadUInt32(),
+            LatticeFieldOversampling = r.ReadUInt32(),
+            PatternsPerLatticeField = r.ReadUInt32(),
         };
 
         if (dense is not null)
@@ -713,7 +712,7 @@ public sealed partial class SolverDatabase : IDisposable
             return new SolverDatabase(starCatalog, starVectors, starCatalogIds, PatternCatalog.FromDense(dense), props);
         }
 
-        // The pattern table is unpacked after the whole payload decoded, as Rust's into_db does.
+        // The pattern table is unpacked only after the whole payload has decoded.
         byte[]? copy = owner is null ? packed.ToArray() : null;
         int start = ownerOffset + packedOffset;
         int len = packed.Length;
@@ -731,9 +730,9 @@ public sealed partial class SolverDatabase : IDisposable
     private static uint[] ReadU32Vec(ref PostcardReader r)
     {
         int n = r.ReadSeqLength(1);
-        if (n < 0) FailOverlongSeq(ref r, ReadU32);
+        if (n < 0) FailOverlongSeq(ref r, ReadUInt32);
         uint[] v = new uint[n];
-        for (int i = 0; i < v.Length; i++) v[i] = r.ReadU32();
+        for (int i = 0; i < v.Length; i++) v[i] = r.ReadUInt32();
         return v;
     }
 
@@ -741,24 +740,24 @@ public sealed partial class SolverDatabase : IDisposable
 
     private static CatalogStar ReadStar(ref PostcardReader r)
     {
-        long id = r.ReadI64();
-        float ra = r.ReadF32();
-        float dec = r.ReadF32();
-        float mag = r.ReadF32();
+        long id = r.ReadInt64();
+        float ra = r.ReadSingle();
+        float dec = r.ReadSingle();
+        float mag = r.ReadSingle();
         return new CatalogStar(id, ra, dec, mag);
     }
 
     private static Float3 ReadVec3f(ref PostcardReader r)
     {
-        float x = r.ReadF32();
-        float y = r.ReadF32();
-        float z = r.ReadF32();
+        float x = r.ReadSingle();
+        float y = r.ReadSingle();
+        float z = r.ReadSingle();
         return new Float3(x, y, z);
     }
 
-    private static long ReadI64(ref PostcardReader r) => r.ReadI64();
+    private static long ReadInt64(ref PostcardReader r) => r.ReadInt64();
 
-    private static uint ReadU32(ref PostcardReader r) => r.ReadU32();
+    private static uint ReadUInt32(ref PostcardReader r) => r.ReadUInt32();
 
     /// <summary>
     /// A sequence claimed more elements than the bytes left can hold. Postcard decodes element by
@@ -775,56 +774,56 @@ public sealed partial class SolverDatabase : IDisposable
     private void WritePayload(PostcardWriter w)
     {
         // star_catalog
-        w.WriteU32(StarCatalog.Nside);
-        w.WriteU32(StarCatalog.NLat);
-        w.WriteU32(StarCatalog.NLon);
+        w.WriteUInt32(StarCatalog.Nside);
+        w.WriteUInt32(StarCatalog.NLat);
+        w.WriteUInt32(StarCatalog.NLon);
         ReadOnlySpan<CatalogStar> stars = StarCatalog.Stars;
-        w.WriteUsize(stars.Length);
+        w.WriteLength(stars.Length);
         foreach (CatalogStar s in stars)
         {
-            w.WriteI64(s.Id);
-            w.WriteF32(s.RaRad);
-            w.WriteF32(s.DecRad);
-            w.WriteF32(s.Mag);
+            w.WriteInt64(s.Id);
+            w.WriteSingle(s.RaRad);
+            w.WriteSingle(s.DecRad);
+            w.WriteSingle(s.Mag);
         }
-        WriteU32Vec(w, StarCatalog.CellOffsets);
-        WriteU32Vec(w, StarCatalog.StarIndices);
+        WriteUInt32Array(w, StarCatalog.CellOffsets);
+        WriteUInt32Array(w, StarCatalog.StarIndices);
 
         // star_vectors
-        w.WriteUsize(StarVectors.Length);
+        w.WriteLength(StarVectors.Length);
         foreach (Float3 v in StarVectors)
         {
-            w.WriteF32(v.X);
-            w.WriteF32(v.Y);
-            w.WriteF32(v.Z);
+            w.WriteSingle(v.X);
+            w.WriteSingle(v.Y);
+            w.WriteSingle(v.Z);
         }
 
         // star_catalog_ids
-        w.WriteUsize(StarCatalogIds.Length);
-        foreach (long id in StarCatalogIds) w.WriteI64(id);
+        w.WriteLength(StarCatalogIds.Length);
+        foreach (long id in StarCatalogIds) w.WriteInt64(id);
 
         // pattern_catalog
         PatternWire.Write(w, PatternCatalog);
 
         // props
         DatabaseProperties p = Props;
-        w.WriteU32(p.PatternBins);
-        w.WriteF32(p.PatternMaxError);
-        w.WriteF32(p.MaxFovRad);
-        w.WriteF32(p.MinFovRad);
-        w.WriteF32(p.StarMaxMagnitude);
-        w.WriteU32(p.NumPatterns);
-        w.WriteU16(p.EpochEquinox);
-        w.WriteF32(p.EpochProperMotionYear);
-        w.WriteU32(p.VerificationStarsPerFov);
-        w.WriteU32(p.LatticeFieldOversampling);
-        w.WriteU32(p.PatternsPerLatticeField);
+        w.WriteUInt32(p.PatternBins);
+        w.WriteSingle(p.PatternMaxError);
+        w.WriteSingle(p.MaxFovRad);
+        w.WriteSingle(p.MinFovRad);
+        w.WriteSingle(p.StarMaxMagnitude);
+        w.WriteUInt32(p.NumPatterns);
+        w.WriteUInt16(p.EpochEquinox);
+        w.WriteSingle(p.EpochProperMotionYear);
+        w.WriteUInt32(p.VerificationStarsPerFov);
+        w.WriteUInt32(p.LatticeFieldOversampling);
+        w.WriteUInt32(p.PatternsPerLatticeField);
     }
 
-    private static void WriteU32Vec(PostcardWriter w, ReadOnlySpan<uint> values)
+    private static void WriteUInt32Array(PostcardWriter w, ReadOnlySpan<uint> values)
     {
-        w.WriteUsize(values.Length);
-        foreach (uint v in values) w.WriteU32(v);
+        w.WriteLength(values.Length);
+        foreach (uint v in values) w.WriteUInt32(v);
     }
 
     private int EstimateSize()
@@ -864,7 +863,7 @@ public sealed partial class SolverDatabase : IDisposable
         p[3] = (uint)lo;
     }
 
-    /// <summary><c>a.mag.partial_cmp(&amp;b.mag).unwrap_or(Equal)</c>.</summary>
+    /// <summary>Orders stars by magnitude with <c>&lt;</c>/<c>&gt;</c>; a NaN magnitude ties with everything.</summary>
     private readonly struct StarByMag : IComparer<CatalogStar>
     {
         public int Compare(CatalogStar x, CatalogStar y) => new NaNEqualComparer().Compare(x.Mag, y.Mag);

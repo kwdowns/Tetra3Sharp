@@ -18,26 +18,26 @@ internal sealed class ExtractionResultJsonConverter : JsonConverter<ExtractionRe
         int w = 0, h = 0, raw = 0;
         float mean = float.NaN, sigma = float.NaN, threshold = float.NaN;
         bool hasCentroids = false;
-        JsonRust.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
+        JsonFormat.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
         {
             switch (name)
             {
                 case "centroids":
                     r.Read();
-                    JsonRust.Expect(ref r, JsonTokenType.StartArray);
+                    JsonFormat.Expect(ref r, JsonTokenType.StartArray);
                     while (r.Read() && r.TokenType != JsonTokenType.EndArray) centroids.Add(CentroidConverter.Read(ref r, typeof(Centroid), options));
                     hasCentroids = true;
                     return true;
                 case "image_width": r.Read(); w = r.GetInt32(); return true;
                 case "image_height": r.Read(); h = r.GetInt32(); return true;
-                case "background_mean": mean = JsonRust.ReadSingle(ref r); return true;
-                case "background_sigma": sigma = JsonRust.ReadSingle(ref r); return true;
-                case "threshold": threshold = JsonRust.ReadSingle(ref r); return true;
+                case "background_mean": mean = JsonFormat.ReadSingle(ref r); return true;
+                case "background_sigma": sigma = JsonFormat.ReadSingle(ref r); return true;
+                case "threshold": threshold = JsonFormat.ReadSingle(ref r); return true;
                 case "num_blobs_raw": r.Read(); raw = r.GetInt32(); return true;
                 default: return false;
             }
         });
-        if (!hasCentroids) throw JsonRust.Missing("ExtractionResult", "centroids");
+        if (!hasCentroids) throw JsonFormat.Missing("ExtractionResult", "centroids");
         var stats = new CentroidExtractionStats(w, h, mean, sigma, threshold, raw, centroids.Count);
         return new ExtractionResult([.. centroids], stats);
     }
@@ -52,9 +52,9 @@ internal sealed class ExtractionResultJsonConverter : JsonConverter<ExtractionRe
         writer.WriteEndArray();
         writer.WriteNumber("image_width", value.ImageWidth);
         writer.WriteNumber("image_height", value.ImageHeight);
-        JsonRust.Write(writer, "background_mean", value.BackgroundMean);
-        JsonRust.Write(writer, "background_sigma", value.BackgroundSigma);
-        JsonRust.Write(writer, "threshold", value.Threshold);
+        JsonFormat.Write(writer, "background_mean", value.BackgroundMean);
+        JsonFormat.Write(writer, "background_sigma", value.BackgroundSigma);
+        JsonFormat.Write(writer, "threshold", value.Threshold);
         writer.WriteNumber("num_blobs_raw", value.NumBlobsRaw);
         writer.WriteEndObject();
     }

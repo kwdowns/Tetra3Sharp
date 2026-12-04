@@ -7,9 +7,9 @@ namespace Tetra3Sharp.Tests;
 
 public class StarTests
 {
-    // Gate: star_from_gaia against Oracle/gaia_stars.json, bit for bit, on
-    // every row of both samples. Rows store the file's f64 degrees; the loader narrows them to
-    // f32 (gaia.rs `ra as f32`) before star_from_gaia widens them back.
+    // Gate: StarConversions.FromGaia against Oracle/gaia_stars.json, bit for bit, on
+    // every row of both samples. Rows store the file's double degrees; the loader narrows them to
+    // float before FromGaia widens them back.
     [Fact]
     public void FromGaia_MatchesGoldenBitForBit()
     {
@@ -38,7 +38,7 @@ public class StarTests
                 var g = new GaiaStar(id, (float)raDeg, (float)decDeg, BitConverter.UInt32BitsToSingle(magBits), pmra, pmdec);
                 CatalogStar s = StarConversions.FromGaia(g, epoch);
 
-                // Pole branch as star.rs decides it: |cos dec| > 0.05 applies proper motion.
+                // Pole branch: |cos dec| > 0.05 applies proper motion.
                 bool ourPole = !(Math.Abs(Math.Cos(Tetra3Sharp.FloatMath.ToRadians((double)g.DecDeg))) > 0.05);
                 Assert.Equal(pole, ourPole);
                 if (pole)
@@ -86,7 +86,7 @@ public class StarTests
     }
 
     [Fact]
-    public void UVec_IsRadecToUvec()
+    public void UVec_IsRaDecToUnitVector()
     {
         var s = new CatalogStar(1, 0.7f, -0.3f, 5f);
         var u = s.UVec();
@@ -99,7 +99,7 @@ public class StarTests
     }
 
     [Fact]
-    public void Equality_IsPartialEq()
+    public void Equality_IsFieldwise()
     {
         Assert.Equal(new CatalogStar(1, 0f, 1f, 2f), new CatalogStar(1, -0f, 1f, 2f));
         Assert.NotEqual(new CatalogStar(1, float.NaN, 1f, 2f), new CatalogStar(1, float.NaN, 1f, 2f));

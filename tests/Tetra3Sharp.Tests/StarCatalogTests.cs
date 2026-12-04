@@ -8,7 +8,7 @@ public class StarCatalogTests
 {
     private static float Deg2Rad(float d) => FloatMath.ToRadians(d);
 
-    /// <summary>The test-only <c>query_stars</c>: matching stars, in index order.</summary>
+    /// <summary>The stars a cone query returns, in index order.</summary>
     private static CatalogStar[] QueryStars(StarCatalog catalog, float ra, float dec, float radius)
     {
         var buf = new StarIndexBuffer();
@@ -26,9 +26,7 @@ public class StarCatalogTests
         return ids;
     }
 
-    // validate_accepts_constructed_and_rejects_tampered. The Rust test also round-trips through
-    // postcard; the raw-parts factory stands in for
-    // serde decoding here.
+    // A constructed catalog validates; tampered raw parts (what a decoded file could hold) do not.
     [Fact]
     public void Validate_AcceptsConstructedAndRejectsTampered()
     {
@@ -49,7 +47,7 @@ public class StarCatalogTests
         Array.Fill(sevens, 7u);
         StarCatalog[] cases =
         [
-            StarCatalog.FromRawParts(0, 0, 0, stars, [0], [0]),       // n_lat-1 underflow in z_to_lat_bin
+            StarCatalog.FromRawParts(0, 0, 0, stars, [0], [0]),       // n_lat-1 underflow in the latitude-bin lookup
             StarCatalog.FromRawParts(2, 6, 8, stars, new uint[3], [0]), // too short for 48 cells
             StarCatalog.FromRawParts(2, 6, 8, stars, sevens, [0]),      // offsets past star_indices
             StarCatalog.FromRawParts(2, 6, 8, stars, lastOne, [99]),    // index past the 1-star table
@@ -115,7 +113,7 @@ public class StarCatalogTests
     [Fact]
     public void ConeQuery_MatchesBruteForceNearPoles()
     {
-        // Deterministic xorshift64* (same stream as the Rust test's inline closure).
+        // Deterministic xorshift64* stream.
         var rng = new Rng(0x9E37_79B9_7F4A_7C15UL);
         var stars = new CatalogStar[50_000];
         for (int i = 0; i < stars.Length; i++)
@@ -152,7 +150,7 @@ public class StarCatalogTests
         }
     }
 
-    // ── Our own tests (not in the Rust crate) ──
+    // ── Construction ──
 
     [Fact]
     public void Constructor_RejectsOutOfRangeNside()
@@ -169,7 +167,7 @@ public class StarCatalogTests
         var catalog = new StarCatalog(4, stars);
         catalog.Validate();
 
-        // Reference: Rust's Vec<Vec<u32>> bins concatenated in cell order.
+        // Reference: per-cell lists of star indices, concatenated in cell order.
         int nCells = (int)(catalog.NLat * catalog.NLon);
         var bins = new List<uint>[nCells];
         for (int c = 0; c < nCells; c++) bins[c] = [];

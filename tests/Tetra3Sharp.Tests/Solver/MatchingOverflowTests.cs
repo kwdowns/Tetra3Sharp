@@ -56,7 +56,7 @@ public sealed class MatchingOverflowTests
         }
     }
 
-    /// <summary>tetra3's algorithm verbatim: every pair, a stable sort by distance, greedy acceptance.</summary>
+    /// <summary>The plain algorithm: every pair, a stable sort by distance, greedy acceptance.</summary>
     private static (List<MatchPair> Matches, List<T> D2, int Pairs) Reference<T>(
         (T X, T Y)[] points, int maxPoints, Predicted<T>[] predicted, T radiusSq)
         where T : unmanaged, IFloatingPointIeee754<T>
