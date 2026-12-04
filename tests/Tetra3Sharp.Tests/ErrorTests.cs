@@ -5,7 +5,7 @@ namespace Tetra3Sharp.Tests;
 public class ErrorTests
 {
     [Fact]
-    public void Messages_FollowRustDisplay()
+    public void Messages_HaveKindPrefix()
     {
         Assert.Equal("invalid catalog: bad magic", Tetra3Exception.InvalidCatalog("bad magic").Message);
         Assert.Equal("invalid input: fov", Tetra3Exception.InvalidInput("fov").Message);

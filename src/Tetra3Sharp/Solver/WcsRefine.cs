@@ -504,7 +504,7 @@ internal static class WcsRefine
 
             // Project each cached star to pixels with the camera rows of the current fit; on the
             // fresh-query pass, prune the cache to keep_r.
-            Double3x3 rows = CameraRowsF64(theta, crvalRa, crvalDec);
+            Double3x3 rows = CameraRowsDouble(theta, crvalRa, crvalDec);
             predicted.Clear();
             int[] cache = s.Cache;
             int kept = 0;
@@ -620,13 +620,13 @@ internal static class WcsRefine
     /// boresight]</c>) of the constrained fit, computed in f64 and cast to f32. Always proper.
     /// </summary>
     public static Float3x3 RotationFromThetaCrval(double theta, double crvalRa, double crvalDec) =>
-        CameraRowsF64(theta, crvalRa, crvalDec).ToFloat3x3();
+        CameraRowsDouble(theta, crvalRa, crvalDec).ToFloat3x3();
 
     /// <summary><c>tan_basis</c>: <c>[e_ξ, e_η, boresight]</c> at CRVAL (the camera rows at θ = 0).</summary>
-    private static Double3x3 TanBasis(double crvalRa, double crvalDec) => CameraRowsF64(0.0, crvalRa, crvalDec);
+    private static Double3x3 TanBasis(double crvalRa, double crvalDec) => CameraRowsDouble(0.0, crvalRa, crvalDec);
 
     /// <summary><c>camera_rows_f64</c>: <c>cam_x = normalize(cosθ·e_ξ + sinθ·e_η)</c>, <c>cam_y = normalize(−sinθ·e_ξ + cosθ·e_η)</c>, boresight.</summary>
-    private static Double3x3 CameraRowsF64(double theta, double crvalRa, double crvalDec)
+    private static Double3x3 CameraRowsDouble(double theta, double crvalRa, double crvalDec)
     {
         double sinA = Math.Sin(crvalRa);
         double cosA = Math.Cos(crvalRa);

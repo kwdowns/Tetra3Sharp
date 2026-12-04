@@ -117,7 +117,7 @@ public class VectorMatrixTests
     }
 
     [Fact]
-    public void MatrixProducts_MatchNumerisLoopOrder()
+    public void MatrixProducts_SumInFixedLoopOrder()
     {
         var rng = new Rng(17);
         for (int t = 0; t < 200; t++)

@@ -86,7 +86,7 @@ public class StarTests
     }
 
     [Fact]
-    public void UVec_IsRadecToUvec()
+    public void UVec_IsRaDecToUnitVector()
     {
         var s = new CatalogStar(1, 0.7f, -0.3f, 5f);
         var u = s.UVec();

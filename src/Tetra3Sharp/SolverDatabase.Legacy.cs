@@ -32,13 +32,13 @@ public sealed partial class SolverDatabase
 
     private static PatternEntry ReadPatternEntryV1(ref PostcardReader r)
     {
-        uint i0 = r.ReadU32();
-        uint i1 = r.ReadU32();
-        uint i2 = r.ReadU32();
-        uint i3 = r.ReadU32();
-        float largestEdge = r.ReadF32();
-        ushort keyHash = r.ReadU16();
-        _ = r.ReadU16(); // _pad
+        uint i0 = r.ReadUInt32();
+        uint i1 = r.ReadUInt32();
+        uint i2 = r.ReadUInt32();
+        uint i3 = r.ReadUInt32();
+        float largestEdge = r.ReadSingle();
+        ushort keyHash = r.ReadUInt16();
+        _ = r.ReadUInt16(); // _pad
         return new PatternEntry(i0, i1, i2, i3, largestEdge, keyHash);
     }
 }

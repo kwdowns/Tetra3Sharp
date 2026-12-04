@@ -149,7 +149,7 @@ internal sealed class BackgroundGrid
         for (int bx = 0; bx < nx; bx++)
         {
             Span<float> vals = samples.AsSpan(bx * cap, counts[bx]);
-            float median = ExtractionMath.MidpointF32(vals);
+            float median = ExtractionMath.Midpoint(vals);
             double sq = 0.0;
             long n = 0;
             for (int i = 0; i < vals.Length; i++)
@@ -182,7 +182,7 @@ internal sealed class BackgroundGrid
         EnsureSize(ref _levelScratch, n);
         Span<float> s = _levelScratch.AsSpan(0, n);
         Grid.CopyTo(s);
-        return ExtractionMath.MidpointF32(s);
+        return ExtractionMath.Midpoint(s);
     }
 
     /// <summary>Row-constant part of the interpolation for image row <paramref name="y"/>.</summary>

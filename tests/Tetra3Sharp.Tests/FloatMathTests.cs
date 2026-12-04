@@ -26,7 +26,7 @@ public class FloatMathTests
     [InlineData(180.0f, 0x40490FDBu, 0x462124F6u)]
     [InlineData(360.0f, 0x40C90FDBu, 0x46A124F6u)]
     [InlineData(12.345f, 0x3E5CA1C8u, 0x4430D440u)]
-    public void F32_DegreesRadians_ExpectedBits(float v, uint radBits, uint degBits)
+    public void Single_DegreesRadians_ExpectedBits(float v, uint radBits, uint degBits)
     {
         Assert.Equal(radBits, Bits(FloatMath.ToRadians(v)));
         Assert.Equal(degBits, Bits(FloatMath.ToDegrees(v)));
@@ -39,7 +39,7 @@ public class FloatMathTests
     [InlineData(180.0, 0x400921FB54442D18UL, 0x40C4249EC28E2462UL)]
     [InlineData(360.0, 0x401921FB54442D18UL, 0x40D4249EC28E2462UL)]
     [InlineData(12.345, 0x3FCB9438FF48C393UL, 0x40861A87FBB8A638UL)]
-    public void F64_DegreesRadians_ExpectedBits(double v, ulong radBits, ulong degBits)
+    public void Double_DegreesRadians_ExpectedBits(double v, ulong radBits, ulong degBits)
     {
         Assert.Equal(radBits, Bits(FloatMath.ToRadians(v)));
         Assert.Equal(degBits, Bits(FloatMath.ToDegrees(v)));
@@ -82,7 +82,7 @@ public class FloatMathTests
     [InlineData(0.49999997f, 0f)]
     [InlineData(8388609f, 8388609f)]
     [InlineData(2.4999998f, 2f)]
-    public void RoundHalfAway_F32(float x, float expected) => Assert.Equal(Bits(expected), Bits(MathF.Round(x, MidpointRounding.AwayFromZero)));
+    public void RoundHalfAway_Single(float x, float expected) => Assert.Equal(Bits(expected), Bits(MathF.Round(x, MidpointRounding.AwayFromZero)));
 
     [Fact]
     public void RoundHalfAway_KeepsSignOfZero()
@@ -129,7 +129,7 @@ public class FloatMathTests
     [InlineData(-5f, -3f, 1f)]
     [InlineData(7f, 7f, 0f)]
     [InlineData(-370f, 360f, 350f)]
-    public void EuclideanRemainder_F32(float x, float y, float expected) => Assert.Equal(expected, FloatMath.EuclideanRemainder(x, y));
+    public void EuclideanRemainder_Single(float x, float y, float expected) => Assert.Equal(expected, FloatMath.EuclideanRemainder(x, y));
 
     [Fact]
     public void EuclideanRemainder_Quirks()
@@ -146,7 +146,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void TotalOrder_F32_Order()
+    public void TotalOrder_Single_Order()
     {
         float negNaN = BitConverter.Int32BitsToSingle(unchecked((int)0xFFC00000));
         float posNaN = BitConverter.Int32BitsToSingle(0x7FC00000);
@@ -167,7 +167,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void TotalOrder_F64_Order()
+    public void TotalOrder_Double_Order()
     {
         double negNaN = BitConverter.Int64BitsToDouble(unchecked((long)0xFFF8000000000000UL));
         double posNaN = BitConverter.Int64BitsToDouble(0x7FF8000000000000L);
@@ -213,7 +213,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void SaturatingCasts_F32()
+    public void SaturatingCasts_Single()
     {
         Assert.Equal(0u, uint.CreateSaturating(float.NaN));
         Assert.Equal(0u, uint.CreateSaturating(-1f));
@@ -248,7 +248,7 @@ public class FloatMathTests
     }
 
     [Fact]
-    public void SaturatingCasts_F64()
+    public void SaturatingCasts_Double()
     {
         Assert.Equal(0u, uint.CreateSaturating(double.NaN));
         Assert.Equal(0u, uint.CreateSaturating(-0.5));

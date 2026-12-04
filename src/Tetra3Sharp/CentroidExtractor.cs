@@ -203,7 +203,7 @@ public sealed partial class CentroidExtractor
         return CentroidExtractionStatus.InvalidInput;
     }
 
-    private static string RustFloat(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string FormatInvariant(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Validate u8 luma geometry and convert it into the f32 input buffer; returns an error message or null.</summary>
     private string? LoadLuma(ReadOnlySpan<byte> luma, int width, int height, int stride)

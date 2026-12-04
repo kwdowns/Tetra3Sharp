@@ -354,7 +354,7 @@ internal ref struct PatternSearch
                     {
                         fixed (Float3* pv = patVecs)
                         {
-                            Pattern.SortPatternByCentroidDistance(imgOrder, new SpanVectorSourceI32(pv, patVecs.Length));
+                            Pattern.SortPatternByCentroidDistance(imgOrder, new SpanVectorSourceInt32(pv, patVecs.Length));
                         }
                     }
 

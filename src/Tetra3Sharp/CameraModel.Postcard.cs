@@ -24,35 +24,35 @@ public readonly partial record struct CameraModel
     public byte[] ToBytes()
     {
         var w = new PostcardWriter(64);
-        w.WriteF64(FocalLengthPx);
-        w.WriteU32(ImageWidth);
-        w.WriteU32(ImageHeight);
-        w.WriteF64(CrpixX);
-        w.WriteF64(CrpixY);
+        w.WriteDouble(FocalLengthPx);
+        w.WriteUInt32(ImageWidth);
+        w.WriteUInt32(ImageHeight);
+        w.WriteDouble(CrpixX);
+        w.WriteDouble(CrpixY);
         w.WriteBool(ParityFlip);
         switch (Distortion)
         {
             case null:
-                w.WriteU32(VariantNone);
+                w.WriteUInt32(VariantNone);
                 break;
             case RadialDistortion r:
-                w.WriteU32(VariantRadial);
-                w.WriteF64(r.K1);
-                w.WriteF64(r.K2);
-                w.WriteF64(r.K3);
-                w.WriteF64(r.P1);
-                w.WriteF64(r.P2);
-                w.WriteF64(r.CenterX);
-                w.WriteF64(r.CenterY);
+                w.WriteUInt32(VariantRadial);
+                w.WriteDouble(r.K1);
+                w.WriteDouble(r.K2);
+                w.WriteDouble(r.K3);
+                w.WriteDouble(r.P1);
+                w.WriteDouble(r.P2);
+                w.WriteDouble(r.CenterX);
+                w.WriteDouble(r.CenterY);
                 break;
             case PolynomialDistortion p:
-                w.WriteU32(VariantPolynomial);
-                w.WriteU32(p.Order);
-                w.WriteF64(p.Scale);
-                WriteVec(w, p.ACoeffs);
-                WriteVec(w, p.BCoeffs);
-                WriteVec(w, p.ApCoeffs);
-                WriteVec(w, p.BpCoeffs);
+                w.WriteUInt32(VariantPolynomial);
+                w.WriteUInt32(p.Order);
+                w.WriteDouble(p.Scale);
+                WriteDoubleArray(w, p.ACoeffs);
+                WriteDoubleArray(w, p.BCoeffs);
+                WriteDoubleArray(w, p.ApCoeffs);
+                WriteDoubleArray(w, p.BpCoeffs);
                 break;
             default:
                 throw new InvalidOperationException($"unknown distortion type {Distortion.GetType()}");
@@ -69,16 +69,16 @@ public readonly partial record struct CameraModel
     public static CameraModel FromBytes(ReadOnlySpan<byte> bytes)
     {
         var r = new PostcardReader(bytes);
-        double focal = r.ReadF64();
-        uint width = r.ReadU32();
-        uint height = r.ReadU32();
-        double crpixX = r.ReadF64();
-        double crpixY = r.ReadF64();
+        double focal = r.ReadDouble();
+        uint width = r.ReadUInt32();
+        uint height = r.ReadUInt32();
+        double crpixX = r.ReadDouble();
+        double crpixY = r.ReadDouble();
         bool parity = r.ReadBool();
-        Distortion? distortion = r.ReadU32() switch
+        Distortion? distortion = r.ReadUInt32() switch
         {
             VariantNone => null,
-            VariantRadial => new RadialDistortion(r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64()),
+            VariantRadial => new RadialDistortion(r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble()),
             VariantPolynomial => ReadPolynomial(ref r),
             _ => throw Tetra3Exception.Postcard(Postcard.CustomError),
         };
@@ -129,16 +129,16 @@ public readonly partial record struct CameraModel
         return FromBytes(bytes);
     }
 
-    private static void WriteVec(PostcardWriter w, ReadOnlySpan<double> values)
+    private static void WriteDoubleArray(PostcardWriter w, ReadOnlySpan<double> values)
     {
-        w.WriteUsize(values.Length);
-        foreach (double v in values) w.WriteF64(v);
+        w.WriteLength(values.Length);
+        foreach (double v in values) w.WriteDouble(v);
     }
 
     private static PolynomialDistortion ReadPolynomial(ref PostcardReader r)
     {
-        uint order = r.ReadU32();
-        double scale = r.ReadF64();
+        uint order = r.ReadUInt32();
+        double scale = r.ReadDouble();
         double[] a = ReadVec(ref r);
         double[] b = ReadVec(ref r);
         double[] ap = ReadVec(ref r);
@@ -153,10 +153,10 @@ public readonly partial record struct CameraModel
         {
             // A length longer than the input can hold: read element by element until the input
             // runs out, so the error is an unexpected end (not an allocation of the claimed size).
-            while (true) r.ReadF64();
+            while (true) r.ReadDouble();
         }
         var v = new double[n];
-        for (int i = 0; i < n; i++) v[i] = r.ReadF64();
+        for (int i = 0; i < n; i++) v[i] = r.ReadDouble();
         return v;
     }
 }

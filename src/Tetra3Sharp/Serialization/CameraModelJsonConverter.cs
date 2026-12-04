@@ -21,10 +21,10 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
     internal static void WriteModel(Utf8JsonWriter w, in CameraModel m)
     {
         w.WriteStartObject();
-        JsonRust.Write(w, "focal_length_px", m.FocalLengthPx);
+        JsonFormat.Write(w, "focal_length_px", m.FocalLengthPx);
         w.WriteNumber("image_width", m.ImageWidth);
         w.WriteNumber("image_height", m.ImageHeight);
-        JsonRust.WriteArray(w, "crpix", [m.CrpixX, m.CrpixY]);
+        JsonFormat.WriteArray(w, "crpix", [m.CrpixX, m.CrpixY]);
         w.WriteBoolean("parity_flip", m.ParityFlip);
         w.WritePropertyName("distortion");
         switch (m.Distortion)
@@ -35,12 +35,12 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
             case RadialDistortion r:
                 w.WriteStartObject();
                 w.WriteStartObject("Radial");
-                JsonRust.Write(w, "k1", r.K1);
-                JsonRust.Write(w, "k2", r.K2);
-                JsonRust.Write(w, "k3", r.K3);
-                JsonRust.Write(w, "p1", r.P1);
-                JsonRust.Write(w, "p2", r.P2);
-                JsonRust.WriteArray(w, "center", [r.CenterX, r.CenterY]);
+                JsonFormat.Write(w, "k1", r.K1);
+                JsonFormat.Write(w, "k2", r.K2);
+                JsonFormat.Write(w, "k3", r.K3);
+                JsonFormat.Write(w, "p1", r.P1);
+                JsonFormat.Write(w, "p2", r.P2);
+                JsonFormat.WriteArray(w, "center", [r.CenterX, r.CenterY]);
                 w.WriteEndObject();
                 w.WriteEndObject();
                 break;
@@ -48,11 +48,11 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
                 w.WriteStartObject();
                 w.WriteStartObject("Polynomial");
                 w.WriteNumber("order", p.Order);
-                JsonRust.Write(w, "scale", p.Scale);
-                JsonRust.WriteArray(w, "a_coeffs", p.ACoeffs);
-                JsonRust.WriteArray(w, "b_coeffs", p.BCoeffs);
-                JsonRust.WriteArray(w, "ap_coeffs", p.ApCoeffs);
-                JsonRust.WriteArray(w, "bp_coeffs", p.BpCoeffs);
+                JsonFormat.Write(w, "scale", p.Scale);
+                JsonFormat.WriteArray(w, "a_coeffs", p.ACoeffs);
+                JsonFormat.WriteArray(w, "b_coeffs", p.BCoeffs);
+                JsonFormat.WriteArray(w, "ap_coeffs", p.ApCoeffs);
+                JsonFormat.WriteArray(w, "bp_coeffs", p.BpCoeffs);
                 w.WriteEndObject();
                 w.WriteEndObject();
                 break;
@@ -70,24 +70,24 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
         bool parity = false;
         Distortion? distortion = null;
         bool hasF = false, hasW = false, hasH = false, hasCrpix = false, hasParity = false;
-        JsonRust.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
+        JsonFormat.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
         {
             switch (name)
             {
-                case "focal_length_px": f = JsonRust.ReadDouble(ref r); hasF = true; return true;
+                case "focal_length_px": f = JsonFormat.ReadDouble(ref r); hasF = true; return true;
                 case "image_width": r.Read(); width = r.GetUInt32(); hasW = true; return true;
                 case "image_height": r.Read(); height = r.GetUInt32(); hasH = true; return true;
-                case "crpix": crpix = JsonRust.ReadDoubleArray(ref r); hasCrpix = true; return true;
+                case "crpix": crpix = JsonFormat.ReadDoubleArray(ref r); hasCrpix = true; return true;
                 case "parity_flip": r.Read(); parity = r.GetBoolean(); hasParity = true; return true;
                 case "distortion": r.Read(); distortion = ReadDistortion(ref r); return true;
                 default: return false;
             }
         });
-        if (!hasF) throw JsonRust.Missing("CameraModel", "focal_length_px");
-        if (!hasW) throw JsonRust.Missing("CameraModel", "image_width");
-        if (!hasH) throw JsonRust.Missing("CameraModel", "image_height");
-        if (!hasCrpix || crpix!.Length != 2) throw JsonRust.Missing("CameraModel", "crpix");
-        if (!hasParity) throw JsonRust.Missing("CameraModel", "parity_flip");
+        if (!hasF) throw JsonFormat.Missing("CameraModel", "focal_length_px");
+        if (!hasW) throw JsonFormat.Missing("CameraModel", "image_width");
+        if (!hasH) throw JsonFormat.Missing("CameraModel", "image_height");
+        if (!hasCrpix || crpix!.Length != 2) throw JsonFormat.Missing("CameraModel", "crpix");
+        if (!hasParity) throw JsonFormat.Missing("CameraModel", "parity_flip");
         var model = new CameraModel(f, width, height)
         {
             CrpixX = crpix[0],
@@ -107,9 +107,9 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
             string? v = r.GetString();
             return v == "None" ? null : throw new JsonException($"unknown distortion variant `{v}`");
         }
-        JsonRust.Expect(ref r, JsonTokenType.StartObject);
+        JsonFormat.Expect(ref r, JsonTokenType.StartObject);
         r.Read();
-        JsonRust.Expect(ref r, JsonTokenType.PropertyName);
+        JsonFormat.Expect(ref r, JsonTokenType.PropertyName);
         string variant = r.GetString()!;
         r.Read();
         Distortion? d = variant switch
@@ -120,7 +120,7 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
             _ => throw new JsonException($"unknown distortion variant `{variant}`"),
         };
         r.Read();
-        JsonRust.Expect(ref r, JsonTokenType.EndObject);
+        JsonFormat.Expect(ref r, JsonTokenType.EndObject);
         return d;
     }
 
@@ -135,23 +135,23 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
         double k1 = double.NaN, k2 = double.NaN, k3 = double.NaN, p1 = 0, p2 = 0;
         double[] center = [0.0, 0.0];
         bool h1 = false, h2 = false, h3 = false;
-        JsonRust.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
+        JsonFormat.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
         {
             switch (name)
             {
-                case "k1": k1 = JsonRust.ReadDouble(ref r); h1 = true; return true;
-                case "k2": k2 = JsonRust.ReadDouble(ref r); h2 = true; return true;
-                case "k3": k3 = JsonRust.ReadDouble(ref r); h3 = true; return true;
+                case "k1": k1 = JsonFormat.ReadDouble(ref r); h1 = true; return true;
+                case "k2": k2 = JsonFormat.ReadDouble(ref r); h2 = true; return true;
+                case "k3": k3 = JsonFormat.ReadDouble(ref r); h3 = true; return true;
                 // p1, p2 and center are optional (zero when absent).
-                case "p1": p1 = JsonRust.ReadDouble(ref r); return true;
-                case "p2": p2 = JsonRust.ReadDouble(ref r); return true;
-                case "center": center = JsonRust.ReadDoubleArray(ref r); return true;
+                case "p1": p1 = JsonFormat.ReadDouble(ref r); return true;
+                case "p2": p2 = JsonFormat.ReadDouble(ref r); return true;
+                case "center": center = JsonFormat.ReadDoubleArray(ref r); return true;
                 default: return false;
             }
         });
-        if (!h1) throw JsonRust.Missing("RadialDistortion", "k1");
-        if (!h2) throw JsonRust.Missing("RadialDistortion", "k2");
-        if (!h3) throw JsonRust.Missing("RadialDistortion", "k3");
+        if (!h1) throw JsonFormat.Missing("RadialDistortion", "k1");
+        if (!h2) throw JsonFormat.Missing("RadialDistortion", "k2");
+        if (!h3) throw JsonFormat.Missing("RadialDistortion", "k3");
         if (center.Length != 2) throw new JsonException("RadialDistortion: center must have 2 elements");
         return new RadialDistortion(k1, k2, k3, p1, p2, center[0], center[1]);
     }
@@ -162,26 +162,26 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
         double scale = double.NaN;
         double[]? a = null, b = null, ap = null, bp = null;
         bool hasOrder = false, hasScale = false;
-        JsonRust.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
+        JsonFormat.ReadObject(ref reader, (string name, ref Utf8JsonReader r) =>
         {
             switch (name)
             {
                 case "order": r.Read(); order = r.GetUInt32(); hasOrder = true; return true;
-                case "scale": scale = JsonRust.ReadDouble(ref r); hasScale = true; return true;
-                case "a_coeffs": a = JsonRust.ReadDoubleArray(ref r); return true;
-                case "b_coeffs": b = JsonRust.ReadDoubleArray(ref r); return true;
-                case "ap_coeffs": ap = JsonRust.ReadDoubleArray(ref r); return true;
-                case "bp_coeffs": bp = JsonRust.ReadDoubleArray(ref r); return true;
+                case "scale": scale = JsonFormat.ReadDouble(ref r); hasScale = true; return true;
+                case "a_coeffs": a = JsonFormat.ReadDoubleArray(ref r); return true;
+                case "b_coeffs": b = JsonFormat.ReadDoubleArray(ref r); return true;
+                case "ap_coeffs": ap = JsonFormat.ReadDoubleArray(ref r); return true;
+                case "bp_coeffs": bp = JsonFormat.ReadDoubleArray(ref r); return true;
                 default: return false;
             }
         });
-        if (!hasOrder) throw JsonRust.Missing("PolynomialDistortion", "order");
-        if (!hasScale) throw JsonRust.Missing("PolynomialDistortion", "scale");
+        if (!hasOrder) throw JsonFormat.Missing("PolynomialDistortion", "order");
+        if (!hasScale) throw JsonFormat.Missing("PolynomialDistortion", "scale");
         return new PolynomialDistortion(
             order, scale,
-            a ?? throw JsonRust.Missing("PolynomialDistortion", "a_coeffs"),
-            b ?? throw JsonRust.Missing("PolynomialDistortion", "b_coeffs"),
-            ap ?? throw JsonRust.Missing("PolynomialDistortion", "ap_coeffs"),
-            bp ?? throw JsonRust.Missing("PolynomialDistortion", "bp_coeffs"));
+            a ?? throw JsonFormat.Missing("PolynomialDistortion", "a_coeffs"),
+            b ?? throw JsonFormat.Missing("PolynomialDistortion", "b_coeffs"),
+            ap ?? throw JsonFormat.Missing("PolynomialDistortion", "ap_coeffs"),
+            bp ?? throw JsonFormat.Missing("PolynomialDistortion", "bp_coeffs"));
     }
 }

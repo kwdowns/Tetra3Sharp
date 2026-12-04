@@ -262,35 +262,35 @@ public class DatabaseOracleTests
         var w = new PostcardWriter();
         var ends = new List<(string Name, int End)> { ("header", 6) };
         int at = 6;
-        w.WriteU32(db.StarCatalog.Nside);
-        w.WriteU32(db.StarCatalog.NLat);
-        w.WriteU32(db.StarCatalog.NLon);
-        w.WriteUsize(db.StarCatalog.Count);
+        w.WriteUInt32(db.StarCatalog.Nside);
+        w.WriteUInt32(db.StarCatalog.NLat);
+        w.WriteUInt32(db.StarCatalog.NLon);
+        w.WriteLength(db.StarCatalog.Count);
         foreach (CatalogStar s in db.StarCatalog.Stars)
         {
-            w.WriteI64(s.Id);
-            w.WriteF32(s.RaRad);
-            w.WriteF32(s.DecRad);
-            w.WriteF32(s.Mag);
+            w.WriteInt64(s.Id);
+            w.WriteSingle(s.RaRad);
+            w.WriteSingle(s.DecRad);
+            w.WriteSingle(s.Mag);
         }
         ends.Add(("star_catalog.stars", at + w.Length));
-        w.WriteUsize(db.StarCatalog.CellOffsets.Length);
-        foreach (uint v in db.StarCatalog.CellOffsets) w.WriteU32(v);
-        w.WriteUsize(db.StarCatalog.StarIndices.Length);
-        foreach (uint v in db.StarCatalog.StarIndices) w.WriteU32(v);
+        w.WriteLength(db.StarCatalog.CellOffsets.Length);
+        foreach (uint v in db.StarCatalog.CellOffsets) w.WriteUInt32(v);
+        w.WriteLength(db.StarCatalog.StarIndices.Length);
+        foreach (uint v in db.StarCatalog.StarIndices) w.WriteUInt32(v);
         ends.Add(("star_catalog.cells", at + w.Length));
-        w.WriteUsize(db.StarVectors.Length);
+        w.WriteLength(db.StarVectors.Length);
         foreach (Float3 v in db.StarVectors)
         {
-            w.WriteF32(v.X);
-            w.WriteF32(v.Y);
-            w.WriteF32(v.Z);
+            w.WriteSingle(v.X);
+            w.WriteSingle(v.Y);
+            w.WriteSingle(v.Z);
         }
         ends.Add(("star_vectors", at + w.Length));
-        w.WriteUsize(db.StarCatalogIds.Length);
-        foreach (long id in db.StarCatalogIds) w.WriteI64(id);
+        w.WriteLength(db.StarCatalogIds.Length);
+        foreach (long id in db.StarCatalogIds) w.WriteInt64(id);
         ends.Add(("star_catalog_ids", at + w.Length));
-        w.WriteU64((ulong)db.PatternCatalog.Length);
+        w.WriteUInt64((ulong)db.PatternCatalog.Length);
         w.WriteBytes(db.PatternCatalog.BitmapBytes());
         ends.Add(("pattern_catalog.bitmap", at + w.Length));
         w.WriteBytes(db.PatternCatalog.PackedBytes);

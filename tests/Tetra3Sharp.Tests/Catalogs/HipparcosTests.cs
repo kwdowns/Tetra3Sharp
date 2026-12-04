@@ -116,7 +116,7 @@ public sealed class HipparcosTests : IDisposable
     [InlineData("1e3", false)]
     [InlineData("", false)] // blank column
     [InlineData("1 2", false)] // inner space survives the trim
-    public void HipColumnFollowsU32FromStr(string hip, bool ok)
+    public void HipColumnParsesAsUnsignedInteger(string hip, bool ok)
     {
         string line = Record("1", "0.5", "0.5", "1", "1", "5", "0.5");
         line = new string(' ', 6 - hip.Length) + hip + line[6..];
@@ -198,7 +198,7 @@ public sealed class HipparcosTests : IDisposable
     }
 
     [Fact]
-    public void HpToVMatchesTheF32Polynomial()
+    public void HpToVMatchesTheSinglePrecisionPolynomial()
     {
         // Bits from an independent numpy float32 evaluation of 0.304b − 0.202b² + 0.107b³ − 0.045b⁴,
         // left to right.

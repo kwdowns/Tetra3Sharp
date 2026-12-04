@@ -43,11 +43,11 @@ public sealed partial class CentroidExtractor
         }
         if (!float.IsFinite(config.SigmaThreshold))
         {
-            return Fail($"sigma_threshold must be finite, got {RustFloat(config.SigmaThreshold)}");
+            return Fail($"sigma_threshold must be finite, got {FormatInvariant(config.SigmaThreshold)}");
         }
         if (config.MatchedFilterSigma is float ms && float.IsFinite(ms) && ms > MaxMatchedFilterSigma)
         {
-            return Fail($"matched_filter_sigma must be <= {RustFloat(MaxMatchedFilterSigma)} px, got {RustFloat(ms)}");
+            return Fail($"matched_filter_sigma must be <= {FormatInvariant(MaxMatchedFilterSigma)} px, got {FormatInvariant(ms)}");
         }
         float? filterSigma = config.MatchedFilterSigma is float s0 && float.IsFinite(s0) && s0 > 0f ? s0 : null;
         if (!EnsureCapacity(w, h))
@@ -348,7 +348,7 @@ public sealed partial class CentroidExtractor
     {
         if (values.IsEmpty) return (0f, 0f);
 
-        float median = ExtractionMath.MedianF32(values);
+        float median = ExtractionMath.Median(values);
 
         // retain(v <= median), keeping the (permuted) order.
         int len = 0;
@@ -475,7 +475,7 @@ public sealed partial class CentroidExtractor
         }
 
         // Median of annulus (residual local background in the bg-subtracted image).
-        double localBg = ExtractionMath.MedianF32(annulusVals);
+        double localBg = ExtractionMath.Median(annulusVals);
 
         // --- Single moment pass, tracking the peak in the same sweep ---
         double sumX = 0.0, sumY = 0.0, sumXx = 0.0, sumYy = 0.0, sumXy = 0.0, sumI = 0.0;

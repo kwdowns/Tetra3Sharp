@@ -25,7 +25,7 @@ public sealed partial class SolveConfig
         if (!(float.IsFinite(fovRad) && fovRad > 0.0f && (double)fovRad < Math.PI))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(fovEstimateDeg), fovEstimateDeg, $"fov_estimate must be in (0, 180) degrees, got {RustDisplay(fovRad)} rad");
+                nameof(fovEstimateDeg), fovEstimateDeg, $"fov_estimate must be in (0, 180) degrees, got {FormatPlainDecimal(fovRad)} rad");
         }
         if (imageWidth == 0 || imageHeight == 0)
         {
@@ -106,7 +106,7 @@ public sealed partial class SolveConfig
             rotation.M20, rotation.M21, rotation.M22);
 
     /// <summary>Rust's <c>Display</c> of an f32: shortest round-trip digits, never in exponent form.</summary>
-    internal static string RustDisplay(float v)
+    internal static string FormatPlainDecimal(float v)
     {
         if (float.IsNaN(v)) return "NaN";
         if (float.IsInfinity(v)) return v > 0 ? "inf" : "-inf";

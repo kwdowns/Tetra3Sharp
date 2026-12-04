@@ -64,7 +64,7 @@ public class RngTests
     [InlineData(1UL, new ulong[] { 0x3FD1F93392E25B36, 0x3FE579F4D51C0F2C, 0x3FE73A21B1FD6E63, 0x3FD36D06282EC6C0 })]
     [InlineData(42UL, new ulong[] { 0x3FD5B392ADDC66E8, 0x3FE9083D6A7D7765, 0x3FE948CD7C193300, 0x3FEE3598E6694F6E })]
     [InlineData(0x9E3779B97F4A7C15UL, new ulong[] { 0x3FAB0767C5344290, 0x3FD531131E7C7FA6, 0x3FE508BE68400F41, 0x3FDF5B82E1E29E50 })]
-    public void UnitF64_Bits(ulong seed, ulong[] expected)
+    public void UnitDouble_Bits(ulong seed, ulong[] expected)
     {
         var rng = new Rng(seed);
         foreach (ulong e in expected) Assert.Equal(e, BitConverter.DoubleToUInt64Bits(rng.UnitF64()));

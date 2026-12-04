@@ -18,7 +18,7 @@ public sealed class ImageTypeOracleTests
     private static readonly string[] Kinds = ["u8", "u16", "i16", "f32", "f64", "rgb8", "rgba8", "rgb16", "rgba16", "rgb32f", "rgba32f"];
 
     [Fact]
-    public void ColourConstants_MatchRustLiterals()
+    public void ColourConstants_MatchRecordedLiterals()
     {
         using JsonDocument doc = OracleData.Load("extract_dtypes.json");
         JsonElement c = doc.RootElement.GetProperty("colour_constants");

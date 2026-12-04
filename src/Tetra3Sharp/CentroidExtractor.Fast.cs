@@ -22,7 +22,7 @@ public sealed partial class CentroidExtractor
         int h = height;
         if (!(float.IsFinite(config.SigmaThreshold) && config.SigmaThreshold > 0.0f))
         {
-            return Fail($"sigma_threshold must be finite and positive, got {RustFloat(config.SigmaThreshold)}");
+            return Fail($"sigma_threshold must be finite and positive, got {FormatInvariant(config.SigmaThreshold)}");
         }
         if (config.BgGrid == 0)
         {

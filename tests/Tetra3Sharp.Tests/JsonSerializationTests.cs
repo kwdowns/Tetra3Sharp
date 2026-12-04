@@ -14,7 +14,7 @@ public sealed class JsonSerializationTests
     private static Tetra3JsonContext Ctx => Tetra3JsonContext.Default;
 
     [Fact]
-    public void Centroid_SerdeShapeAndRoundTrip()
+    public void Centroid_JsonShapeAndRoundTrip()
     {
         var c = new Centroid(1.5f, -2.25f, 300f, 0.5f, 0.125f, 0.75f);
         string json = JsonSerializer.Serialize(c, Ctx.Centroid);
@@ -61,7 +61,7 @@ public sealed class JsonSerializationTests
     }
 
     [Fact]
-    public void FailedSolve_IsSerdeErr()
+    public void FailedSolve_IsErrObject()
     {
         SolveResult r = new(null, SolveStatus.TooFew, 0.5f); // a failure without any database (internal constructor)
         string json = JsonSerializer.Serialize(r, Ctx.SolveResult);

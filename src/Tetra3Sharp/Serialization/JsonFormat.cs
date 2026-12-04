@@ -7,7 +7,7 @@ namespace Tetra3Sharp.Serialization;
 /// (and <c>null</c> read back as NaN), fixed-size arrays as JSON arrays, optional values as the
 /// value or <c>null</c>, plain variants as strings and variants with data as <c>{"Variant": …}</c>.
 /// </summary>
-internal static class JsonRust
+internal static class JsonFormat
 {
     public static void Write(Utf8JsonWriter w, string name, double v)
     {

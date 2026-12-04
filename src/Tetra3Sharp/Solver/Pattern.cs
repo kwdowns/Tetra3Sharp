@@ -196,7 +196,7 @@ internal static class Pattern
     {
         fixed (Float3* v = vectors)
         {
-            SortPatternByCentroidDistance(pattern, new SpanVectorSourceU32(v, vectors.Length));
+            SortPatternByCentroidDistance(pattern, new SpanVectorSourceUInt32(v, vectors.Length));
         }
     }
 

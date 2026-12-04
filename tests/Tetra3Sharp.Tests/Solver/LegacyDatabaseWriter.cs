@@ -18,58 +18,58 @@ internal static class LegacyDatabaseWriter
         var w = new PostcardWriter();
 
         // star_catalog
-        w.WriteU32(db.StarCatalog.Nside);
-        w.WriteU32(db.StarCatalog.NLat);
-        w.WriteU32(db.StarCatalog.NLon);
+        w.WriteUInt32(db.StarCatalog.Nside);
+        w.WriteUInt32(db.StarCatalog.NLat);
+        w.WriteUInt32(db.StarCatalog.NLon);
         ReadOnlySpan<CatalogStar> stars = db.StarCatalog.Stars;
-        w.WriteUsize(stars.Length);
+        w.WriteLength(stars.Length);
         foreach (CatalogStar s in stars)
         {
-            w.WriteI64(s.Id);
-            w.WriteF32(s.RaRad);
-            w.WriteF32(s.DecRad);
-            w.WriteF32(s.Mag);
+            w.WriteInt64(s.Id);
+            w.WriteSingle(s.RaRad);
+            w.WriteSingle(s.DecRad);
+            w.WriteSingle(s.Mag);
         }
-        WriteU32s(w, db.StarCatalog.CellOffsets);
-        WriteU32s(w, db.StarCatalog.StarIndices);
+        WriteUInt32Array(w, db.StarCatalog.CellOffsets);
+        WriteUInt32Array(w, db.StarCatalog.StarIndices);
 
         // star_vectors
-        w.WriteUsize(db.StarVectors.Length);
+        w.WriteLength(db.StarVectors.Length);
         foreach (var v in db.StarVectors)
         {
-            w.WriteF32(v.X);
-            w.WriteF32(v.Y);
-            w.WriteF32(v.Z);
+            w.WriteSingle(v.X);
+            w.WriteSingle(v.Y);
+            w.WriteSingle(v.Z);
         }
 
         // star_catalog_ids
-        w.WriteUsize(db.StarCatalogIds.Length);
-        foreach (long id in db.StarCatalogIds) w.WriteI64(id);
+        w.WriteLength(db.StarCatalogIds.Length);
+        foreach (long id in db.StarCatalogIds) w.WriteInt64(id);
 
         // pattern_catalog: PatternCatalogV1 { entries: db.pattern_catalog.to_dense() }
         PatternEntry[] dense = db.PatternCatalog.ToDense();
-        w.WriteUsize(dense.Length);
+        w.WriteLength(dense.Length);
         foreach (PatternEntry e in dense)
         {
-            foreach (uint i in e.StarIndices) w.WriteU32(i);
-            w.WriteF32(e.LargestEdge);
-            w.WriteU16(e.KeyHash);
-            w.WriteU16(pad);
+            foreach (uint i in e.StarIndices) w.WriteUInt32(i);
+            w.WriteSingle(e.LargestEdge);
+            w.WriteUInt16(e.KeyHash);
+            w.WriteUInt16(pad);
         }
 
         // props
         DatabaseProperties p = db.Props;
-        w.WriteU32(p.PatternBins);
-        w.WriteF32(p.PatternMaxError);
-        w.WriteF32(p.MaxFovRad);
-        w.WriteF32(p.MinFovRad);
-        w.WriteF32(p.StarMaxMagnitude);
-        w.WriteU32(p.NumPatterns);
-        w.WriteU16(p.EpochEquinox);
-        w.WriteF32(p.EpochProperMotionYear);
-        w.WriteU32(p.VerificationStarsPerFov);
-        w.WriteU32(p.LatticeFieldOversampling);
-        w.WriteU32(p.PatternsPerLatticeField);
+        w.WriteUInt32(p.PatternBins);
+        w.WriteSingle(p.PatternMaxError);
+        w.WriteSingle(p.MaxFovRad);
+        w.WriteSingle(p.MinFovRad);
+        w.WriteSingle(p.StarMaxMagnitude);
+        w.WriteUInt32(p.NumPatterns);
+        w.WriteUInt16(p.EpochEquinox);
+        w.WriteSingle(p.EpochProperMotionYear);
+        w.WriteUInt32(p.VerificationStarsPerFov);
+        w.WriteUInt32(p.LatticeFieldOversampling);
+        w.WriteUInt32(p.PatternsPerLatticeField);
         return w.ToArray();
     }
 
@@ -83,9 +83,9 @@ internal static class LegacyDatabaseWriter
         return bytes;
     }
 
-    private static void WriteU32s(PostcardWriter w, ReadOnlySpan<uint> values)
+    private static void WriteUInt32Array(PostcardWriter w, ReadOnlySpan<uint> values)
     {
-        w.WriteUsize(values.Length);
-        foreach (uint v in values) w.WriteU32(v);
+        w.WriteLength(values.Length);
+        foreach (uint v in values) w.WriteUInt32(v);
     }
 }

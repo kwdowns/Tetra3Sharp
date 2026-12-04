@@ -12,7 +12,7 @@ internal static class ExtractionMath
     /// Upper-midpoint order statistic <c>v[len/2]</c> (selection in place, <c>total_cmp</c>); 0 for
     /// an empty slice.
     /// </summary>
-    public static float MidpointF32(Span<float> values)
+    public static float Midpoint(Span<float> values)
     {
         if (values.IsEmpty) return 0f;
         return Select.Nth(values, values.Length / 2);
@@ -22,7 +22,7 @@ internal static class ExtractionMath
     /// Median (selection in place): even lengths average <c>v[n/2]</c> and the max of the lower
     /// partition, <c>(prev + nth) / 2</c> in f32. 0 for an empty slice.
     /// </summary>
-    public static float MedianF32(Span<float> values)
+    public static float Median(Span<float> values)
     {
         if (values.IsEmpty) return 0f;
         int n = values.Length;

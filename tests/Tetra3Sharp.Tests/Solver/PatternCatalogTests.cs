@@ -90,7 +90,7 @@ public class PatternCatalogTests
         int prev = -1;
         int count = 0;
         PatternEntry[] dense = a.ToDense();
-        foreach ((int slot, PatternEntry e) in a.Iter())
+        foreach ((int slot, PatternEntry e) in a.Entries())
         {
             Assert.True(slot > prev);
             Assert.Equal(dense[slot], e);
@@ -98,7 +98,7 @@ public class PatternCatalogTests
             count++;
         }
         Assert.Equal(900, count);
-        Assert.Equal(a.PackedEntries().ToArray(), a.Iter().Select(t => t.Entry).ToArray());
+        Assert.Equal(a.PackedEntries().ToArray(), a.Entries().Select(t => t.Entry).ToArray());
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public class PatternCatalogTests
     }
 
     [Fact]
-    public void Entry_EqualityFollowsRustPartialEq()
+    public void Entry_EqualityIsFieldwise()
     {
         Assert.True(PatternEntry.Empty.IsEmpty);
         Assert.True(new PatternEntry(0, 0, 0, 0, 0.5f, 7).IsEmpty);

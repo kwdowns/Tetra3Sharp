@@ -228,7 +228,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     public PatternEntry[] ToDense()
     {
         var output = new PatternEntry[_nSlots];
-        foreach ((int slot, PatternEntry e) in Iter()) output[slot] = e;
+        foreach ((int slot, PatternEntry e) in Entries()) output[slot] = e;
         return output;
     }
 
@@ -277,7 +277,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     public PatternEntry? Get(int idx) => TryGet(idx, out PatternEntry e) ? e : null;
 
     /// <summary>Occupied slots and their entries, in slot order.</summary>
-    public IEnumerable<(int Slot, PatternEntry Entry)> Iter()
+    public IEnumerable<(int Slot, PatternEntry Entry)> Entries()
     {
         int r = 0;
         for (int bi = 0; bi < _blocks.Length; bi++)

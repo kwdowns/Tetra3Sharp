@@ -651,9 +651,9 @@ public sealed partial class SolverDatabase : IDisposable
         var r = new PostcardReader(payload);
 
         // star_catalog
-        uint nside = r.ReadU32();
-        uint nLat = r.ReadU32();
-        uint nLon = r.ReadU32();
+        uint nside = r.ReadUInt32();
+        uint nLat = r.ReadUInt32();
+        uint nLon = r.ReadUInt32();
         // Star: zigzag i64 (≥ 1 byte) + 3 × f32.
         int nStars = r.ReadSeqLength(13);
         if (nStars < 0) FailOverlongSeq(ref r, ReadStar);
@@ -671,9 +671,9 @@ public sealed partial class SolverDatabase : IDisposable
 
         // star_catalog_ids
         int nIds = r.ReadSeqLength(1);
-        if (nIds < 0) FailOverlongSeq(ref r, ReadI64);
+        if (nIds < 0) FailOverlongSeq(ref r, ReadInt64);
         long[] starCatalogIds = new long[nIds];
-        for (int i = 0; i < starCatalogIds.Length; i++) starCatalogIds[i] = r.ReadI64();
+        for (int i = 0; i < starCatalogIds.Length; i++) starCatalogIds[i] = r.ReadInt64();
 
         // pattern_catalog: v2 (n_slots, bitmap, packed); v1 a dense Vec<PatternEntry>
         PatternEntry[]? dense = null;
@@ -687,7 +687,7 @@ public sealed partial class SolverDatabase : IDisposable
         }
         else
         {
-            nSlots = r.ReadU64();
+            nSlots = r.ReadUInt64();
             bitmap = r.ReadBytes();
             packed = r.ReadBytes(out packedOffset);
         }
@@ -695,17 +695,17 @@ public sealed partial class SolverDatabase : IDisposable
         // props
         var props = new DatabaseProperties
         {
-            PatternBins = r.ReadU32(),
-            PatternMaxError = r.ReadF32(),
-            MaxFovRad = r.ReadF32(),
-            MinFovRad = r.ReadF32(),
-            StarMaxMagnitude = r.ReadF32(),
-            NumPatterns = r.ReadU32(),
-            EpochEquinox = r.ReadU16(),
-            EpochProperMotionYear = r.ReadF32(),
-            VerificationStarsPerFov = r.ReadU32(),
-            LatticeFieldOversampling = r.ReadU32(),
-            PatternsPerLatticeField = r.ReadU32(),
+            PatternBins = r.ReadUInt32(),
+            PatternMaxError = r.ReadSingle(),
+            MaxFovRad = r.ReadSingle(),
+            MinFovRad = r.ReadSingle(),
+            StarMaxMagnitude = r.ReadSingle(),
+            NumPatterns = r.ReadUInt32(),
+            EpochEquinox = r.ReadUInt16(),
+            EpochProperMotionYear = r.ReadSingle(),
+            VerificationStarsPerFov = r.ReadUInt32(),
+            LatticeFieldOversampling = r.ReadUInt32(),
+            PatternsPerLatticeField = r.ReadUInt32(),
         };
 
         if (dense is not null)
@@ -731,9 +731,9 @@ public sealed partial class SolverDatabase : IDisposable
     private static uint[] ReadU32Vec(ref PostcardReader r)
     {
         int n = r.ReadSeqLength(1);
-        if (n < 0) FailOverlongSeq(ref r, ReadU32);
+        if (n < 0) FailOverlongSeq(ref r, ReadUInt32);
         uint[] v = new uint[n];
-        for (int i = 0; i < v.Length; i++) v[i] = r.ReadU32();
+        for (int i = 0; i < v.Length; i++) v[i] = r.ReadUInt32();
         return v;
     }
 
@@ -741,24 +741,24 @@ public sealed partial class SolverDatabase : IDisposable
 
     private static CatalogStar ReadStar(ref PostcardReader r)
     {
-        long id = r.ReadI64();
-        float ra = r.ReadF32();
-        float dec = r.ReadF32();
-        float mag = r.ReadF32();
+        long id = r.ReadInt64();
+        float ra = r.ReadSingle();
+        float dec = r.ReadSingle();
+        float mag = r.ReadSingle();
         return new CatalogStar(id, ra, dec, mag);
     }
 
     private static Float3 ReadVec3f(ref PostcardReader r)
     {
-        float x = r.ReadF32();
-        float y = r.ReadF32();
-        float z = r.ReadF32();
+        float x = r.ReadSingle();
+        float y = r.ReadSingle();
+        float z = r.ReadSingle();
         return new Float3(x, y, z);
     }
 
-    private static long ReadI64(ref PostcardReader r) => r.ReadI64();
+    private static long ReadInt64(ref PostcardReader r) => r.ReadInt64();
 
-    private static uint ReadU32(ref PostcardReader r) => r.ReadU32();
+    private static uint ReadUInt32(ref PostcardReader r) => r.ReadUInt32();
 
     /// <summary>
     /// A sequence claimed more elements than the bytes left can hold. Postcard decodes element by
@@ -775,56 +775,56 @@ public sealed partial class SolverDatabase : IDisposable
     private void WritePayload(PostcardWriter w)
     {
         // star_catalog
-        w.WriteU32(StarCatalog.Nside);
-        w.WriteU32(StarCatalog.NLat);
-        w.WriteU32(StarCatalog.NLon);
+        w.WriteUInt32(StarCatalog.Nside);
+        w.WriteUInt32(StarCatalog.NLat);
+        w.WriteUInt32(StarCatalog.NLon);
         ReadOnlySpan<CatalogStar> stars = StarCatalog.Stars;
-        w.WriteUsize(stars.Length);
+        w.WriteLength(stars.Length);
         foreach (CatalogStar s in stars)
         {
-            w.WriteI64(s.Id);
-            w.WriteF32(s.RaRad);
-            w.WriteF32(s.DecRad);
-            w.WriteF32(s.Mag);
+            w.WriteInt64(s.Id);
+            w.WriteSingle(s.RaRad);
+            w.WriteSingle(s.DecRad);
+            w.WriteSingle(s.Mag);
         }
-        WriteU32Vec(w, StarCatalog.CellOffsets);
-        WriteU32Vec(w, StarCatalog.StarIndices);
+        WriteUInt32Array(w, StarCatalog.CellOffsets);
+        WriteUInt32Array(w, StarCatalog.StarIndices);
 
         // star_vectors
-        w.WriteUsize(StarVectors.Length);
+        w.WriteLength(StarVectors.Length);
         foreach (Float3 v in StarVectors)
         {
-            w.WriteF32(v.X);
-            w.WriteF32(v.Y);
-            w.WriteF32(v.Z);
+            w.WriteSingle(v.X);
+            w.WriteSingle(v.Y);
+            w.WriteSingle(v.Z);
         }
 
         // star_catalog_ids
-        w.WriteUsize(StarCatalogIds.Length);
-        foreach (long id in StarCatalogIds) w.WriteI64(id);
+        w.WriteLength(StarCatalogIds.Length);
+        foreach (long id in StarCatalogIds) w.WriteInt64(id);
 
         // pattern_catalog
         PatternWire.Write(w, PatternCatalog);
 
         // props
         DatabaseProperties p = Props;
-        w.WriteU32(p.PatternBins);
-        w.WriteF32(p.PatternMaxError);
-        w.WriteF32(p.MaxFovRad);
-        w.WriteF32(p.MinFovRad);
-        w.WriteF32(p.StarMaxMagnitude);
-        w.WriteU32(p.NumPatterns);
-        w.WriteU16(p.EpochEquinox);
-        w.WriteF32(p.EpochProperMotionYear);
-        w.WriteU32(p.VerificationStarsPerFov);
-        w.WriteU32(p.LatticeFieldOversampling);
-        w.WriteU32(p.PatternsPerLatticeField);
+        w.WriteUInt32(p.PatternBins);
+        w.WriteSingle(p.PatternMaxError);
+        w.WriteSingle(p.MaxFovRad);
+        w.WriteSingle(p.MinFovRad);
+        w.WriteSingle(p.StarMaxMagnitude);
+        w.WriteUInt32(p.NumPatterns);
+        w.WriteUInt16(p.EpochEquinox);
+        w.WriteSingle(p.EpochProperMotionYear);
+        w.WriteUInt32(p.VerificationStarsPerFov);
+        w.WriteUInt32(p.LatticeFieldOversampling);
+        w.WriteUInt32(p.PatternsPerLatticeField);
     }
 
-    private static void WriteU32Vec(PostcardWriter w, ReadOnlySpan<uint> values)
+    private static void WriteUInt32Array(PostcardWriter w, ReadOnlySpan<uint> values)
     {
-        w.WriteUsize(values.Length);
-        foreach (uint v in values) w.WriteU32(v);
+        w.WriteLength(values.Length);
+        foreach (uint v in values) w.WriteUInt32(v);
     }
 
     private int EstimateSize()
