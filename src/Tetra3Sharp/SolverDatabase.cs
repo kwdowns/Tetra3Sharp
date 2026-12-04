@@ -184,7 +184,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// <c>config.EpochProperMotionYear</c> is null.
     /// </summary>
     /// <exception cref="Tetra3Exception">An invalid config, or a lattice over <see cref="MaxLatticePoints"/>.</exception>
-    internal static SolverDatabase GenerateFromStarList(CatalogStar[] stars, GenerateDatabaseConfig config, double defaultPmYear)
+    private static SolverDatabase GenerateFromStarListCore(CatalogStar[] stars, GenerateDatabaseConfig config, double defaultPmYear)
     {
         ArgumentNullException.ThrowIfNull(stars);
         ArgumentNullException.ThrowIfNull(config);
@@ -197,7 +197,7 @@ public sealed partial class SolverDatabase : IDisposable
         if (log is not null) Log.PatternBins(log, patternBins, config.PatternMaxError);
 
         double? epochPmYear = config.EpochProperMotionYear;
-        if (log is not null) Log.ProperMotionEpoch(log, Log.RustDebug(epochPmYear));
+        if (log is not null) Log.ProperMotionEpoch(log, epochPmYear ?? defaultPmYear);
 
         // Sort by brightness (ascending magnitude = brightest first); stable, NaN compares Equal.
         StableSort.Sort(stars.AsSpan(), default(StarByMag));
@@ -258,12 +258,7 @@ public sealed partial class SolverDatabase : IDisposable
             }
         }
 
-        if (log is not null)
-        {
-            float[] fovsDeg = new float[patternFovs.Length];
-            for (int i = 0; i < fovsDeg.Length; i++) fovsDeg[i] = RustMath.ToDegrees(patternFovs[i]);
-            Log.GeneratingPatterns(log, patternFovs.Length, Log.RustDebug(fovsDeg));
-        }
+        if (log is not null) Log.GeneratingPatterns(log, patternFovs.Length, float.RadiansToDegrees(patternFovs[0]), float.RadiansToDegrees(patternFovs[^1]));
 
         // ── Generate patterns across all FOV scales ──
         // A pattern is its four ascending star indices, packed most significant first so the numeric
@@ -610,7 +605,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// <paramref name="owner"/>: the array <paramref name="bytes"/> is, to share as the packed
     /// section's storage; <c>null</c> copies the section.
     /// </summary>
-    private static SolverDatabase Decode(ReadOnlySpan<byte> bytes, byte[]? owner, int workers = 1)
+    private static SolverDatabase DecodeCore(ReadOnlySpan<byte> bytes, byte[]? owner, int workers)
     {
         ushort version;
         int payloadStart;

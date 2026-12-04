@@ -87,6 +87,55 @@ SolveResult r = solver.SolveFromCentroids(centroids.AsSpan(0, Math.Min(stats.Cou
 Set `solveConfig.AttitudeHint` to the last solution's quaternion to track instead of searching the
 whole sky. Convert a database to the mapped format with `db.SaveMapped("stars.t3m")`.
 
+## Metrics and logging
+
+Tetra3Sharp publishes metrics through `System.Diagnostics.Metrics` on a meter named `Tetra3Sharp`
+(no OpenTelemetry dependency; trimming- and AOT-safe). With no listener attached each recording site
+costs a branch, and solves and extractions stay allocation-free with a listener attached too.
+
+Collect them with OpenTelemetry:
+
+```csharp
+builder.Services.AddOpenTelemetry().WithMetrics(m => m
+    .AddMeter("Tetra3Sharp")
+    .AddOtlpExporter());
+```
+
+On .NET 10 the duration histograms carry bucket advice in seconds, which the OpenTelemetry SDK
+uses. On .NET 8 the SDK falls back to its default buckets (sized for milliseconds), so add a view:
+
+```csharp
+    .AddView("tetra3sharp.solve.duration", new ExplicitBucketHistogramConfiguration
+    {
+        Boundaries = [0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+    })
+```
+
+Or watch them live with `dotnet-counters monitor --counters Tetra3Sharp -p <pid>`.
+
+| Instrument | Type | Unit | Tags | Meaning |
+|---|---|---|---|---|
+| `tetra3sharp.solve.duration` | histogram | `s` | `tetra3sharp.solve.status`, `tetra3sharp.solve.mode` | Time of each solve (the result's `SolveTimeMs`) |
+| `tetra3sharp.solves` | counter | `{solve}` | `tetra3sharp.solve.status`, `tetra3sharp.solve.mode` | Solves by outcome |
+| `tetra3sharp.solve.patterns_checked` | histogram | `{pattern}` | `tetra3sharp.solve.status` | Image patterns a lost-in-space search checked |
+| `tetra3sharp.solve.candidates_tested` | histogram | `{candidate}` | `tetra3sharp.solve.status` | Catalogue matches a lost-in-space search verified |
+| `tetra3sharp.extraction.duration` | histogram | `s` | `tetra3sharp.extraction.method` | Time of each successful centroid extraction (after any image conversion) |
+| `tetra3sharp.extraction.centroids` | histogram | `{centroid}` | `tetra3sharp.extraction.method` | Centroids found per extraction |
+| `tetra3sharp.database.generation.duration` | histogram | `s` | | Time to generate a database from its star list (after reading the catalogue) |
+| `tetra3sharp.database.load.duration` | histogram | `s` | `tetra3sharp.database.format` | Time to decode a T3DB database (after reading the file) or open a T3M one |
+
+Tag values: status `match_found`, `no_match`, `timeout`, `too_few`, `invalid_config`; mode
+`lost_in_space` or `tracking` (the path that produced the result, so a hinted solve that fell back
+counts as lost-in-space); method `ccl` or `fast`; format `t3db` or `t3m`. The pattern and candidate
+histograms are recorded only when a lost-in-space search ran (status `match_found`, `no_match` or
+`timeout`).
+
+Log messages go to `Tetra3Logging.Logger`, any `ILogger` (null, the default, turns logging off). They
+are source-generated with structured values and event IDs grouped by area: 100–139 catalogues and
+database generation, loading and saving (Information; Warning for skipped catalogue records and a
+deprecated database format), 300–349 solving (Debug, several messages per solve; Warning for an
+invalid configuration).
+
 ## API compared with tetra3rs
 
 | tetra3rs (Python) | Tetra3Sharp |
@@ -107,8 +156,8 @@ whole sky. Convert a database to the mapped format with `db.SaveMapped("stars.t3
 | `RadialDistortion`, `PolynomialDistortion`, `calibrate_camera` | `RadialDistortion`, `PolynomialDistortion`, `SolverDatabase.CalibrateCamera` |
 | `earth_barycentric_velocity(datetime)` | `Astrometry.EarthBarycentricVelocity(DateTime)` |
 | `pixel_to_world` / `world_to_pixel` (scalars or arrays) | `result.PixelToWorld` / `WorldToPixel` (scalars or spans) |
-| (Rust) `solver::profiling` | `SolverProfiling.Enabled`, `Snapshot()`, `Reset()` |
-| (Rust) `log` output | `Tetra3Logging.Logger` (any `ILogger`; none by default) |
+| (Rust) `solver::profiling` | The `Tetra3Sharp` meter (see [Metrics and logging](#metrics-and-logging)) |
+| (Rust) `log` output | `Tetra3Logging.Logger` (any `ILogger`; none by default; the library's own messages) |
 | pickling | `System.Text.Json` with `Tetra3JsonContext` (serde_json's shapes) |
 
 Angles are radians unless a name says `Deg`; pixel coordinates have their origin at the image centre,

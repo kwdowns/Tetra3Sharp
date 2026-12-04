@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Tests.Fixtures;
 using Tetra3Sharp.Tests.Solver;
@@ -11,10 +10,10 @@ namespace Tetra3Sharp.Tests;
 /// The Python binding's conveniences against <c>Oracle/binding_misc.json</c> (tools/oracle/binding_misc.py,
 /// tetra3rs 0.14.1): star lookup by id, the FOV and image-size checks, the attitude hint from a
 /// quaternion or a matrix, <c>earth_barycentric_velocity(datetime)</c>, the array forms of
-/// <c>pixel_to_world</c> / <c>world_to_pixel</c>, the degree conversions (through tracking's locked
-/// focal length) and the log messages.
+/// <c>pixel_to_world</c> / <c>world_to_pixel</c> and the degree conversions (through tracking's locked
+/// focal length). The golden's <c>logs</c> section is no longer checked: the log messages are the
+/// library's own (see <c>LoggingTests</c>).
 /// </summary>
-[Collection(GlobalStateTests.Name)]
 public sealed class BindingMiscOracleTests
 {
     private static JsonElement Root => Doc.Value.RootElement;
@@ -306,104 +305,5 @@ public sealed class BindingMiscOracleTests
             n++;
         }
         Assert.Equal(15, n);
-    }
-
-    [Fact]
-    public void LogMessages_MatchOracleText()
-    {
-        OraclePlatform.RequireGoldenPlatform();
-        string gaia = PinnedData.RequireGaia();
-        _ = PinnedData.Gaia; // sha256 check
-        JsonElement logs = Root.GetProperty("logs");
-        var capture = new CapturingLogger(LogLevel.Debug);
-        string path = Path.Combine(Path.GetTempPath(), $"tetra3sharp-log-{Environment.ProcessId}-{Guid.NewGuid():N}.t3db");
-        Tetra3Logging.Logger = capture;
-        try
-        {
-            var config = new GenerateDatabaseConfig { MaxFovDeg = 9.5f, MinFovDeg = 7.8f, StarMaxMagnitude = 8.0f, EpochProperMotionYear = 2026.0 };
-            SolverDatabase gen = SolverDatabase.GenerateFromGaia(gaia, config);
-            AssertLog(logs.GetProperty("generate"), capture.Take(), gaia, "<gaia>");
-            gen.SaveToFile(path);
-            AssertLog(logs.GetProperty("save"), capture.Take(), path, "<path>");
-            SolverDatabase loaded = SolverDatabase.LoadFromFile(path);
-            AssertLog(logs.GetProperty("load"), capture.Take(), null, null);
-
-            PlateSolver solver = loaded.CreateSolver();
-            SolveResult r = SolveFrame(solver, out _);
-            Assert.True(r.IsSuccess);
-            AssertLog(logs.GetProperty("solve"), capture.Take(), null, null);
-        }
-        finally
-        {
-            Tetra3Logging.Logger = null;
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public void LogMessages_InvalidConfigWarnsAndNonFiniteCentroidsAreReported()
-    {
-        var capture = new CapturingLogger(LogLevel.Debug);
-        Tetra3Logging.Logger = capture;
-        try
-        {
-            PlateSolver solver = OracleDatabases.T3db.CreateSolver();
-            SolveResult r = solver.SolveFromCentroids([new Centroid(1, 2)], new SolveConfig());
-            Assert.Equal(SolveStatus.InvalidConfig, r.Status);
-            (LogLevel level, string text) = Assert.Single(capture.Take());
-            Assert.Equal(LogLevel.Warning, level);
-            Assert.StartsWith("solve_from_centroids: invalid input: ", text, StringComparison.Ordinal);
-
-            SolveConfig ok = SolveConfig.CreateDeg(8.9, 1280, 720);
-            solver.SolveFromCentroids([new Centroid(float.NaN, 0), new Centroid(1, 1), new Centroid(0, float.PositiveInfinity)], ok);
-            Assert.Contains((LogLevel.Debug, "Dropped 2 non-finite centroid(s) before solve"), capture.Take());
-        }
-        finally
-        {
-            Tetra3Logging.Logger = null;
-        }
-    }
-
-    private static void AssertLog(JsonElement want, List<(LogLevel Level, string Text)> got, string? path, string? placeholder)
-    {
-        var wantList = want.EnumerateArray().Select(e => (Level(e[1].GetString()!), e[2].GetString()!)).ToList();
-        var gotList = got.Select(g => (g.Level, path is null ? g.Text : g.Text.Replace(path, placeholder, StringComparison.Ordinal))).ToList();
-        Assert.Equal(wantList, gotList);
-    }
-
-    private static LogLevel Level(string python) => python switch
-    {
-        "DEBUG" => LogLevel.Debug,
-        "INFO" => LogLevel.Information,
-        "WARNING" => LogLevel.Warning,
-        _ => LogLevel.Error,
-    };
-
-    /// <summary>Records the messages logged on the creating thread.</summary>
-    internal sealed class CapturingLogger(LogLevel minLevel) : ILogger
-    {
-        private readonly int _thread = Environment.CurrentManagedThreadId;
-        private readonly List<(LogLevel, string)> _entries = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= minLevel;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (Environment.CurrentManagedThreadId != _thread || !IsEnabled(logLevel)) return;
-            lock (_entries) _entries.Add((logLevel, formatter(state, exception)));
-        }
-
-        public List<(LogLevel Level, string Text)> Take()
-        {
-            lock (_entries)
-            {
-                List<(LogLevel, string)> copy = [.. _entries];
-                _entries.Clear();
-                return copy;
-            }
-        }
     }
 }

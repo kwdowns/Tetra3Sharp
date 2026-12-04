@@ -143,8 +143,6 @@ internal ref struct PatternSearch
         ReadOnlySpan<int> sortedIndices = _sortedIndices;
         PatternSearchScratch s = _s;
 
-        Profiling.Count(ProfileBucket.FovPass, 1);
-
         // True pinhole pixel scale from the sweep's FOV value.
         float pixelScale = config.ImageWidth > 0 && fovEstimate > 0.0f
             ? (float)FovMath.PixelScaleFromFov(config.ImageWidth, fovEstimate)
@@ -264,13 +262,10 @@ internal ref struct PatternSearch
             PatternsChecked++;
 
             for (int k = 0; k < Pattern.PatternSize; k++) imageVecs[k] = centroidVectors[combo[k]];
-            Profiling.Count(ProfileBucket.Combos, 1);
 
             // Edge angles and ratios.
-            long edgesT0 = Profiling.Start();
             Pattern.ComputeSortedEdgeAngles(imageVecs, edgeAngles);
             Pattern.ComputeEdgeRatios(edgeAngles, imageRatios);
-            Profiling.Stop(ProfileBucket.ImageEdges, edgesT0);
             float imageLargestEdge = edgeAngles[Pattern.NumEdges - 1];
 
             // Broadened range for the pattern key lookup.
@@ -287,11 +282,9 @@ internal ref struct PatternSearch
             }
 
             // Candidate keys, sorted by distance from the image key (stable tie-break).
-            long keysT0 = Profiling.Start();
             int nKeys = EnumerateKeyRange(keyMin, keyMax, imageKey, ref s.Keys);
             Span<KeyEntry> keys = s.Keys.AsSpan(0, nKeys);
             StableSort.Sort(keys, ScratchArray.Ensure(ref s.KeySortScratch, nKeys), default(ByDist));
-            Profiling.Stop(ProfileBucket.KeyEnum, keysT0);
 
             // Try each candidate pattern key.
             for (int ki = 0; ki < nKeys; ki++)
@@ -307,7 +300,6 @@ internal ref struct PatternSearch
                     int tidx = (int)(unchecked(hidx + (c * c)) % tableLen);
                     if (!catalog.TryGet(tidx, out PatternEntry entry)) break; // end of chain
                     if (entry.KeyHash != keyHash16) continue;
-                    Profiling.Count(ProfileBucket.Candidates, 1);
 
                     // FOV consistency check against the stored largest edge.
                     if (config.FovMaxErrorRad is float fovErr)
@@ -318,10 +310,8 @@ internal ref struct PatternSearch
 
                     // Full edge-ratio comparison.
                     for (int k = 0; k < Pattern.PatternSize; k++) catVecs[k] = _starVectors.Get((int)entry.StarIndex(k));
-                    long catT0 = Profiling.Start();
                     Pattern.ComputeSortedEdgeAngles(catVecs, catEdges);
                     Pattern.ComputeEdgeRatios(catEdges, catRatios);
-                    Profiling.Stop(ProfileBucket.CatEdges, catT0);
                     float catLargestEdge = catEdges[Pattern.NumEdges - 1];
 
                     bool ratiosOk = true;
@@ -367,17 +357,13 @@ internal ref struct PatternSearch
                         }
                     }
 
-                    Profiling.Count(ProfileBucket.RatioPass, 1);
-
                     // SVD rotation (camera_vec ≈ R·icrs_vec); a degenerate cross-covariance skips the candidate.
-                    long svdT0 = Profiling.Start();
                     Mat3d h = Mat3d.Zero;
                     for (int k = 0; k < Pattern.PatternSize; k++)
                     {
                         h = Wahba.Accumulate(h, patVecs[imgOrder[k]], catVecs[k]);
                     }
                     bool svdOk = Wahba.TryRotation(h, out Mat3f rotation);
-                    Profiling.Stop(ProfileBucket.Svd, svdT0);
                     if (!svdOk) continue;
 
                     // Parity from the determinant: negate row 0 instead of a second SVD (R' = D·R).
