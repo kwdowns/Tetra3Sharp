@@ -29,28 +29,28 @@ public sealed partial class CentroidExtractor
     public CentroidExtractionStatus Extract(ReadOnlySpan<ushort> image, int width, int height, int stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return CclFromInput(Load(image, width, height, stride, 1, default(GreyU16)), width, height, config, output, out stats);
+        return CclFromInput(Load(image, width, height, stride, 1, default(GreyUInt16)), width, height, config, output, out stats);
     }
 
     /// <summary>The CCL path on short grey rows <paramref name="stride"/> elements apart (each value converted to float).</summary>
     public CentroidExtractionStatus Extract(ReadOnlySpan<short> image, int width, int height, int stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return CclFromInput(Load(image, width, height, stride, 1, default(GreyI16)), width, height, config, output, out stats);
+        return CclFromInput(Load(image, width, height, stride, 1, default(GreyInt16)), width, height, config, output, out stats);
     }
 
     /// <summary>The CCL path on float grey rows <paramref name="stride"/> elements apart (copied into the input buffer).</summary>
     public CentroidExtractionStatus Extract(ReadOnlySpan<float> image, int width, int height, int stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return CclFromInput(Load(image, width, height, stride, 1, default(GreyF32)), width, height, config, output, out stats);
+        return CclFromInput(Load(image, width, height, stride, 1, default(GreySingle)), width, height, config, output, out stats);
     }
 
     /// <summary>The CCL path on double grey rows <paramref name="stride"/> elements apart (each value rounded to the nearest float).</summary>
     public CentroidExtractionStatus Extract(ReadOnlySpan<double> image, int width, int height, int stride, CentroidExtractionConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return CclFromInput(Load(image, width, height, stride, 1, default(GreyF64)), width, height, config, output, out stats);
+        return CclFromInput(Load(image, width, height, stride, 1, default(GreyDouble)), width, height, config, output, out stats);
     }
 
     // ── CCL path, colour ──
@@ -82,28 +82,28 @@ public sealed partial class CentroidExtractor
     public CentroidExtractionStatus ExtractFast(ReadOnlySpan<ushort> image, int width, int height, int stride, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return FastFromInput(Load(image, width, height, stride, 1, default(GreyU16)), width, height, config, output, out stats);
+        return FastFromInput(Load(image, width, height, stride, 1, default(GreyUInt16)), width, height, config, output, out stats);
     }
 
     /// <summary>The fast path on short grey rows <paramref name="stride"/> elements apart.</summary>
     public CentroidExtractionStatus ExtractFast(ReadOnlySpan<short> image, int width, int height, int stride, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return FastFromInput(Load(image, width, height, stride, 1, default(GreyI16)), width, height, config, output, out stats);
+        return FastFromInput(Load(image, width, height, stride, 1, default(GreyInt16)), width, height, config, output, out stats);
     }
 
     /// <summary>The fast path on float grey rows <paramref name="stride"/> elements apart.</summary>
     public CentroidExtractionStatus ExtractFast(ReadOnlySpan<float> image, int width, int height, int stride, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return FastFromInput(Load(image, width, height, stride, 1, default(GreyF32)), width, height, config, output, out stats);
+        return FastFromInput(Load(image, width, height, stride, 1, default(GreySingle)), width, height, config, output, out stats);
     }
 
     /// <summary>The fast path on double grey rows <paramref name="stride"/> elements apart.</summary>
     public CentroidExtractionStatus ExtractFast(ReadOnlySpan<double> image, int width, int height, int stride, FastCentroidConfig config, Span<Centroid> output, out CentroidExtractionStats stats)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return FastFromInput(Load(image, width, height, stride, 1, default(GreyF64)), width, height, config, output, out stats);
+        return FastFromInput(Load(image, width, height, stride, 1, default(GreyDouble)), width, height, config, output, out stats);
     }
 
     // ── Fast path, colour ──
@@ -276,22 +276,22 @@ public sealed partial class CentroidExtractor
 
     private string? LoadColor(ReadOnlySpan<byte> image, int width, int height, int stride, ColorLayout layout) => layout switch
     {
-        ColorLayout.Rgb or ColorLayout.Rgba => Load(image, width, height, stride, (int)layout, new RgbU8((int)layout)),
-        ColorLayout.LumaAlpha => Load(image, width, height, stride, 2, default(LumaAlphaU8)),
+        ColorLayout.Rgb or ColorLayout.Rgba => Load(image, width, height, stride, (int)layout, new RgbByte((int)layout)),
+        ColorLayout.LumaAlpha => Load(image, width, height, stride, 2, default(GreyAlphaByte)),
         _ => BadLayout(layout),
     };
 
     private string? LoadColor(ReadOnlySpan<ushort> image, int width, int height, int stride, ColorLayout layout) => layout switch
     {
-        ColorLayout.Rgb or ColorLayout.Rgba => Load(image, width, height, stride, (int)layout, new RgbU16((int)layout)),
-        ColorLayout.LumaAlpha => Load(image, width, height, stride, 2, default(LumaAlphaU16)),
+        ColorLayout.Rgb or ColorLayout.Rgba => Load(image, width, height, stride, (int)layout, new RgbUInt16((int)layout)),
+        ColorLayout.LumaAlpha => Load(image, width, height, stride, 2, default(GreyAlphaUInt16)),
         _ => BadLayout(layout),
     };
 
     private string? LoadColor(ReadOnlySpan<float> image, int width, int height, int stride, ColorLayout layout) => layout switch
     {
-        ColorLayout.Rgb or ColorLayout.Rgba => Load(image, width, height, stride, (int)layout, new RgbF32((int)layout)),
-        ColorLayout.LumaAlpha => Load(image, width, height, stride, 2, default(LumaAlphaF32)),
+        ColorLayout.Rgb or ColorLayout.Rgba => Load(image, width, height, stride, (int)layout, new RgbSingle((int)layout)),
+        ColorLayout.LumaAlpha => Load(image, width, height, stride, 2, default(GreyAlphaSingle)),
         _ => BadLayout(layout),
     };
 
@@ -325,7 +325,7 @@ public sealed partial class CentroidExtractor
         void Convert(ReadOnlySpan<T> src, Span<float> dst);
     }
 
-    private readonly struct GreyU16 : IRowConverter<ushort>
+    private readonly struct GreyUInt16 : IRowConverter<ushort>
     {
         public void Convert(ReadOnlySpan<ushort> src, Span<float> dst)
         {
@@ -333,7 +333,7 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    private readonly struct GreyI16 : IRowConverter<short>
+    private readonly struct GreyInt16 : IRowConverter<short>
     {
         public void Convert(ReadOnlySpan<short> src, Span<float> dst)
         {
@@ -341,12 +341,12 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    private readonly struct GreyF32 : IRowConverter<float>
+    private readonly struct GreySingle : IRowConverter<float>
     {
         public void Convert(ReadOnlySpan<float> src, Span<float> dst) => src[..dst.Length].CopyTo(dst);
     }
 
-    private readonly struct GreyF64 : IRowConverter<double>
+    private readonly struct GreyDouble : IRowConverter<double>
     {
         public void Convert(ReadOnlySpan<double> src, Span<float> dst)
         {
@@ -354,7 +354,7 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    private readonly struct LumaAlphaU8 : IRowConverter<byte>
+    private readonly struct GreyAlphaByte : IRowConverter<byte>
     {
         public void Convert(ReadOnlySpan<byte> src, Span<float> dst)
         {
@@ -362,7 +362,7 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    private readonly struct LumaAlphaU16 : IRowConverter<ushort>
+    private readonly struct GreyAlphaUInt16 : IRowConverter<ushort>
     {
         public void Convert(ReadOnlySpan<ushort> src, Span<float> dst)
         {
@@ -370,7 +370,7 @@ public sealed partial class CentroidExtractor
         }
     }
 
-    private readonly struct LumaAlphaF32 : IRowConverter<float>
+    private readonly struct GreyAlphaSingle : IRowConverter<float>
     {
         public void Convert(ReadOnlySpan<float> src, Span<float> dst)
         {
@@ -379,7 +379,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>Byte RGB(A) to grey (<see cref="CentroidExtraction.RgbToGrey"/>).</summary>
-    private readonly struct RgbU8(int channels) : IRowConverter<byte>
+    private readonly struct RgbByte(int channels) : IRowConverter<byte>
     {
         public void Convert(ReadOnlySpan<byte> src, Span<float> dst)
         {
@@ -392,7 +392,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>ushort RGB(A) to grey: <see cref="Luma"/> on the channels converted to float.</summary>
-    private readonly struct RgbU16(int channels) : IRowConverter<ushort>
+    private readonly struct RgbUInt16(int channels) : IRowConverter<ushort>
     {
         public void Convert(ReadOnlySpan<ushort> src, Span<float> dst)
         {
@@ -405,7 +405,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>float RGB(A) to grey with <see cref="Luma"/>.</summary>
-    private readonly struct RgbF32(int channels) : IRowConverter<float>
+    private readonly struct RgbSingle(int channels) : IRowConverter<float>
     {
         public void Convert(ReadOnlySpan<float> src, Span<float> dst)
         {
@@ -423,21 +423,21 @@ public sealed partial class CentroidExtractor
     /// <summary>Test hook: the grey conversion of one colour row.</summary>
     internal static void ToGrey(ReadOnlySpan<byte> src, ColorLayout layout, Span<float> dst)
     {
-        if (layout == ColorLayout.LumaAlpha) default(LumaAlphaU8).Convert(src, dst);
-        else new RgbU8((int)layout).Convert(src, dst);
+        if (layout == ColorLayout.LumaAlpha) default(GreyAlphaByte).Convert(src, dst);
+        else new RgbByte((int)layout).Convert(src, dst);
     }
 
     /// <inheritdoc cref="ToGrey(ReadOnlySpan{byte}, ColorLayout, Span{float})"/>
     internal static void ToGrey(ReadOnlySpan<ushort> src, ColorLayout layout, Span<float> dst)
     {
-        if (layout == ColorLayout.LumaAlpha) default(LumaAlphaU16).Convert(src, dst);
-        else new RgbU16((int)layout).Convert(src, dst);
+        if (layout == ColorLayout.LumaAlpha) default(GreyAlphaUInt16).Convert(src, dst);
+        else new RgbUInt16((int)layout).Convert(src, dst);
     }
 
     /// <inheritdoc cref="ToGrey(ReadOnlySpan{byte}, ColorLayout, Span{float})"/>
     internal static void ToGrey(ReadOnlySpan<float> src, ColorLayout layout, Span<float> dst)
     {
-        if (layout == ColorLayout.LumaAlpha) default(LumaAlphaF32).Convert(src, dst);
-        else new RgbF32((int)layout).Convert(src, dst);
+        if (layout == ColorLayout.LumaAlpha) default(GreyAlphaSingle).Convert(src, dst);
+        else new RgbSingle((int)layout).Convert(src, dst);
     }
 }
