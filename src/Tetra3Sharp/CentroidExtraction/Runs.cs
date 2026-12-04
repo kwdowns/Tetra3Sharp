@@ -28,8 +28,7 @@ internal static class Runs
 
     /// <summary>
     /// <see cref="SweepRunsMask"/> with the rows labeled in independent bands of
-    /// <paramref name="bandRows"/> rows and stitched (Rust <c>sweep_runs_mask_banded</c>, sequential
-    /// here). Identical result for every band height; kept for the tests.
+    /// <paramref name="bandRows"/> rows and stitched, one band after another. Identical result for every band height; kept for the tests.
     /// </summary>
     public static void SweepRunsMaskBanded(int w, int h, int wordsPerRow, ReadOnlySpan<ulong> mask, int bandRows, RunRegions regions)
     {

@@ -9,11 +9,12 @@ namespace Tetra3Sharp.Solver;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Serialized as a 3-tuple <c>(n_slots: u64, bitmap: bytes, packed: bytes)</c>. <c>bitmap</c> holds
-/// <c>ceil(n_slots / 64)</c> little-endian <c>u64</c> words with bit <c>i</c> set iff slot <c>i</c> is
-/// occupied; <c>packed</c> holds the occupied entries in slot order,
-/// <see cref="PatternCatalog.PackedEntryBytes"/> each (four <c>u32</c> star indices, <c>f32</c>
-/// largest edge, <c>u16</c> key hash; all little-endian).
+/// Serialized as three fields: the slot count (<see cref="ulong"/>), the bitmap (bytes) and the
+/// packed entries (bytes). The bitmap holds <c>ceil(slots / 64)</c> little-endian <see cref="ulong"/>
+/// words with bit <c>i</c> set iff slot <c>i</c> is occupied; the packed bytes hold the occupied
+/// entries in slot order, <see cref="PatternCatalog.PackedEntryBytes"/> each (four <see cref="uint"/>
+/// star indices, a <see cref="float"/> largest edge, a <see cref="ushort"/> key hash; all
+/// little-endian).
 /// </para>
 /// <para>
 /// This is the in-memory layout of <see cref="PatternCatalog"/> minus its rank directory, so loading
@@ -21,9 +22,8 @@ namespace Tetra3Sharp.Solver;
 /// expanded per slot.
 /// </para>
 /// <para>
-/// C# differences: the serde glue (<c>Bytes</c>, <c>CowBytes</c>, the <c>Serialize</c>/
-/// <c>Deserialize</c> impls) is <see cref="Write"/>/<see cref="Read"/> over the postcard codec. Slot
-/// counts are <c>int</c> here, so a table of more than <see cref="int.MaxValue"/> slots fails the
+/// <see cref="Write"/> and <see cref="Read"/> encode and decode it with the postcard codec. Slot
+/// counts are <c>int</c>, so a table of more than <see cref="int.MaxValue"/> slots fails the
 /// first check ("do not fit in memory").
 /// </para>
 /// </remarks>
@@ -32,8 +32,8 @@ internal static class PatternWire
     /// <summary>
     /// Largest table accepted relative to its occupied entries, plus slack for tiny tables.
     /// Generation always produces load factor ≈ 0.5 (2 slots per entry). The bitmap-length check
-    /// already ties <c>n_slots</c> to the file size (8 slots per bitmap byte); this tightens the
-    /// slots-per-file-byte ratio for a file not written by this crate.
+    /// already ties the slot count to the file size (8 slots per bitmap byte); this tightens the
+    /// slots-per-file-byte ratio for a file written by other software.
     /// </summary>
     private const ulong MaxSlotsPerEntry = 16;
     private const ulong SlotSlack = 1024;
@@ -44,7 +44,7 @@ internal static class PatternWire
     /// <paramref name="store"/> supplies the packed section's storage once the checks pass (a copy,
     /// or a range of the buffer <paramref name="packed"/> borrows from).
     /// </summary>
-    /// <returns><c>null</c> and the reason in <paramref name="error"/> on failure (Rust <c>Err(String)</c>).</returns>
+    /// <returns><c>null</c> and the reason in <paramref name="error"/> on failure.</returns>
     public static PatternCatalog? Unpack(
         ulong nSlots,
         ReadOnlySpan<byte> bitmap,
@@ -97,7 +97,7 @@ internal static class PatternWire
         return PatternCatalog.FromParts(n, words, store());
     }
 
-    /// <summary><c>impl Serialize for PatternCatalog</c>: the 3-tuple of sections.</summary>
+    /// <summary>Write the table's three sections.</summary>
     public static void Write(PostcardWriter writer, PatternCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(writer);
@@ -108,9 +108,9 @@ internal static class PatternWire
     }
 
     /// <summary>
-    /// <c>impl Deserialize for PatternCatalog</c>: the 3-tuple, unpacked into an owned copy. An
-    /// <see cref="Unpack"/> failure is a serde custom error, which postcard reports without its
-    /// message (<see cref="Postcard.SerdeDeCustom"/>).
+    /// Read the table's three sections, unpacked into an owned copy. An <see cref="Unpack"/> failure
+    /// is reported as <see cref="Postcard.CustomError"/>, without its message (as tetra3rs reports
+    /// it).
     /// </summary>
     public static PatternCatalog Read(ref PostcardReader reader)
     {
@@ -119,6 +119,6 @@ internal static class PatternWire
         ReadOnlySpan<byte> packed = reader.ReadBytes();
         byte[] copy = packed.ToArray();
         return Unpack(nSlots, bitmap, copy, () => PackedStore.Owned(copy), out _)
-            ?? throw Tetra3Exception.Postcard(Postcard.SerdeDeCustom);
+            ?? throw Tetra3Exception.Postcard(Postcard.CustomError);
     }
 }

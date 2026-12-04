@@ -1,16 +1,16 @@
 namespace Tetra3Sharp;
 
-// The array forms of pixel_to_world / world_to_pixel in the tetra3rs Python binding
-// (python/src/solve_result.rs): element by element through the scalar transforms.
+// Array forms of PixelToWorld / WorldToPixel: element by element through the scalar transforms,
+// with the results of the tetra3rs Python binding's array forms.
 public sealed partial class Solution
 {
-    /// <summary>Rust's <c>f64::NAN</c> (the positive quiet NaN; .NET's <see cref="double.NaN"/> has the sign bit set).</summary>
-    private static readonly double RustNaN = BitConverter.Int64BitsToDouble(0x7FF8_0000_0000_0000);
+    /// <summary>The positive quiet NaN (.NET's <see cref="double.NaN"/> has the sign bit set).</summary>
+    private static readonly double PositiveNaN = BitConverter.Int64BitsToDouble(0x7FF8_0000_0000_0000);
 
     /// <summary>
     /// <see cref="PixelToWorld(double, double)"/> for each (<paramref name="x"/>[i], <paramref name="y"/>[i]),
-    /// writing degrees to <paramref name="raDeg"/>[i] and <paramref name="decDeg"/>[i] (the binding's
-    /// array form; it is defined everywhere, so it writes no NaN of its own).
+    /// writing degrees to <paramref name="raDeg"/>[i] and <paramref name="decDeg"/>[i] (the
+    /// transform is defined everywhere, so it writes no NaN of its own).
     /// </summary>
     /// <exception cref="ArgumentException">The input lengths differ, or an output is shorter than the input.</exception>
     public void PixelToWorld(ReadOnlySpan<double> x, ReadOnlySpan<double> y, Span<double> raDeg, Span<double> decDeg)
@@ -26,7 +26,7 @@ public sealed partial class Solution
     /// <see cref="WorldToPixel(double, double, out double, out double)"/> for each
     /// (<paramref name="raDeg"/>[i], <paramref name="decDeg"/>[i]), writing centred pixel coordinates to
     /// <paramref name="x"/>[i] and <paramref name="y"/>[i], or NaN for both where the point is behind the
-    /// camera (the binding's array form).
+    /// camera.
     /// </summary>
     /// <exception cref="ArgumentException">The input lengths differ, or an output is shorter than the input.</exception>
     public void WorldToPixel(ReadOnlySpan<double> raDeg, ReadOnlySpan<double> decDeg, Span<double> x, Span<double> y)
@@ -41,8 +41,8 @@ public sealed partial class Solution
             }
             else
             {
-                x[i] = RustNaN;
-                y[i] = RustNaN;
+                x[i] = PositiveNaN;
+                y[i] = PositiveNaN;
             }
         }
     }

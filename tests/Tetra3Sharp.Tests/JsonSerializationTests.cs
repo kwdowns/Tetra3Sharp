@@ -5,8 +5,8 @@ using Xunit;
 namespace Tetra3Sharp.Tests;
 
 /// <summary>
-/// The source-generated JSON context: round trips, and the serde_json shapes of tetra3's types
-/// (field names, <c>{"Ok": …}</c> / <c>{"Err": …}</c>, the distortion enum, <c>#[serde(default)]</c>
+/// The source-generated JSON context: round trips, and the JSON shapes tetra3rs uses for the same
+/// types (field names, <c>{"Ok": …}</c> / <c>{"Err": …}</c>, the tagged distortion, optional
 /// fields, <c>null</c> for non-finite floats).
 /// </summary>
 public sealed class JsonSerializationTests
@@ -43,9 +43,9 @@ public sealed class JsonSerializationTests
     }
 
     [Fact]
-    public void CameraModel_SerdeDefaultsAndValidation()
+    public void CameraModel_OptionalFieldsAndValidation()
     {
-        // p1, p2 and center are #[serde(default)] in RadialDistortion.
+        // A radial distortion's p1, p2 and center are optional (zero when absent).
         CameraModel m = JsonSerializer.Deserialize(
             """{"focal_length_px":1000.0,"image_width":640,"image_height":480,"crpix":[0.0,0.0],"parity_flip":false,"distortion":{"Radial":{"k1":-1e-8,"k2":0.0,"k3":0.0}}}""",
             Ctx.CameraModel);

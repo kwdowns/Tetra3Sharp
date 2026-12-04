@@ -4,15 +4,15 @@ using System.Text;
 namespace Tetra3Sharp.Catalogs;
 
 /// <summary>
-/// Rust's <c>str::trim</c> and the <c>FromStr</c> impls of <c>u32</c>, <c>f64</c> and <c>f32</c>, for
-/// the fixed-width text catalog. .NET's parsers accept more (surrounding whitespace, culture
-/// symbols, <c>"Infinity"</c>, hex), so the Rust grammar is checked here first and .NET only
-/// converts the digits (both round correctly to the nearest value).
+/// Strict trimming and number parsing for the fixed-width text catalog. A field is trimmed of
+/// Unicode white space, then must match a strict grammar: .NET's parsers accept more
+/// (surrounding whitespace, culture symbols, <c>"Infinity"</c>, hex), so the grammar is checked
+/// here first and .NET only converts the digits (rounded correctly to the nearest value).
 /// </summary>
-internal static class RustParse
+internal static class CatalogNumberParser
 {
     /// <summary>
-    /// <c>char::is_whitespace</c>: the Unicode <c>White_Space</c> property. Spelled out rather than
+    /// Whether <paramref name="c"/> has the Unicode <c>White_Space</c> property. Spelled out rather than
     /// <see cref="char.IsWhiteSpace(char)"/> so the set cannot drift with the runtime's tables.
     /// </summary>
     public static bool IsWhiteSpace(char c) => (int)c switch
@@ -24,7 +24,7 @@ internal static class RustParse
         _ => false,
     };
 
-    /// <summary><c>str::trim</c>.</summary>
+    /// <summary><paramref name="s"/> without leading and trailing <see cref="IsWhiteSpace"/> characters.</summary>
     public static ReadOnlySpan<char> Trim(ReadOnlySpan<char> s)
     {
         int start = 0;
@@ -36,7 +36,7 @@ internal static class RustParse
 
     /// <summary>
     /// The text of a column of a UTF-8 record, trimmed, or <c>null</c> if the bytes are not valid
-    /// UTF-8 (Rust <c>std::str::from_utf8(..).ok()</c> then <c>.trim()</c>).
+    /// UTF-8.
     /// </summary>
     public static string? TrimmedUtf8(ReadOnlySpan<byte> bytes)
     {
@@ -44,8 +44,8 @@ internal static class RustParse
         return Trim(Encoding.UTF8.GetString(bytes)).ToString();
     }
 
-    /// <summary><c>u32::from_str</c>: an optional <c>+</c>, then one or more ASCII digits, no overflow.</summary>
-    public static bool TryParseU32(string s, out uint value)
+    /// <summary>Parse a <see cref="uint"/>: an optional <c>+</c>, then one or more ASCII digits, no overflow.</summary>
+    public static bool TryParseUInt32(string s, out uint value)
     {
         value = 0;
         ReadOnlySpan<char> d = s;
@@ -63,8 +63,8 @@ internal static class RustParse
         return true;
     }
 
-    /// <summary><c>f64::from_str</c>.</summary>
-    public static bool TryParseF64(string s, out double value)
+    /// <summary>Parse a <see cref="double"/> written in the grammar of <see cref="Classify"/>.</summary>
+    public static bool TryParseDouble(string s, out double value)
     {
         value = 0;
         switch (Classify(s, out bool negative))
@@ -75,7 +75,8 @@ internal static class RustParse
                 value = negative ? double.NegativeInfinity : double.PositiveInfinity;
                 return true;
             case FloatForm.NaN:
-                // Rust gives F::NAN (sign bit clear) for "nan" and -F::NAN for "-nan"; .NET's NaN constant has the sign bit set.
+                // "nan" gives the positive quiet NaN (sign bit clear) and "-nan" its negation;
+                // .NET's NaN constant has the sign bit set, so the bits are spelled out.
                 value = BitConverter.Int64BitsToDouble(negative ? unchecked((long)0xFFF8_0000_0000_0000UL) : 0x7FF8_0000_0000_0000L);
                 return true;
             default:
@@ -84,8 +85,8 @@ internal static class RustParse
         }
     }
 
-    /// <summary><c>f32::from_str</c> (rounded straight to f32, not through f64).</summary>
-    public static bool TryParseF32(string s, out float value)
+    /// <summary>Parse a <see cref="float"/> like <see cref="TryParseDouble"/> (rounded straight to float, not through double).</summary>
+    public static bool TryParseSingle(string s, out float value)
     {
         value = 0;
         switch (Classify(s, out bool negative))
@@ -115,7 +116,7 @@ internal static class RustParse
     }
 
     /// <summary>
-    /// Rust's float grammar (<c>core::num::dec2flt</c>): an optional sign, then <c>inf</c>,
+    /// The accepted float grammar: an optional sign, then <c>inf</c>,
     /// <c>infinity</c> or <c>nan</c> (any case), or a decimal: digits with an optional <c>.</c> (at least
     /// one digit on either side), then an optional exponent <c>e</c>/<c>E</c>, optional sign, digits.
     /// </summary>

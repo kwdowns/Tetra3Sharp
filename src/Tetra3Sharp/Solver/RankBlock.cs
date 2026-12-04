@@ -8,7 +8,7 @@ using Tetra3Sharp.Format;
 namespace Tetra3Sharp.Solver;
 
 /// <summary>
-/// One cache line of the occupancy bitmap with its rank prefix (Rust <c>#[repr(C, align(64))]</c>).
+/// One cache line of the occupancy bitmap with its rank prefix.
 /// The size is 64 bytes; managed arrays cannot request 64-byte alignment, so a block may straddle
 /// two cache lines.
 /// </summary>

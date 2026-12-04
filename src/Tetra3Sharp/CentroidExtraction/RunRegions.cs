@@ -6,8 +6,8 @@ using System.Runtime.Intrinsics;
 namespace Tetra3Sharp.CentroidExtraction;
 
 /// <summary>
-/// The run-length connected-region core shared by both extraction paths (Rust <c>RunRegions</c> +
-/// <c>Sweep</c>), with every list kept between frames: the runs in creation (row-major) order,
+/// The run-length connected-region core shared by both extraction paths (the runs and the
+/// union-find sweep over them), with every list kept between frames: the runs in creation (row-major) order,
 /// each run's dense region id (first-appearance order), the region count, and the
 /// <see cref="GroupByRegion"/> output. Buffers only grow, so a warmed-up instance allocates nothing.
 /// </summary>
@@ -60,7 +60,7 @@ internal sealed class RunRegions
 
     // ── Sweep (union-find over runs) ──
 
-    /// <summary>Start a fresh sweep (Rust <c>Sweep::new</c>), keeping the buffers.</summary>
+    /// <summary>Start a fresh sweep, keeping the buffers.</summary>
     public void Reset()
     {
         _count = 0;

@@ -7,21 +7,19 @@ namespace Tetra3Sharp.Solver;
 /// <remarks>
 /// <para>
 /// Since the input items are sorted brightest-first (lowest index = brightest), this naturally
-/// prioritizes combinations involving the brightest stars, matching tetra3's
-/// <c>breadth_first_combinations</c>.
+/// prioritizes combinations involving the brightest stars. The order is the same as tetra3rs's.
 /// </para>
 /// <para>
-/// Order: tetra3 pops a min-heap keyed by (index sum, positions) and dedups with a hash set. Every
-/// combination except the first has a predecessor with a smaller sum (one position decremented)
-/// that pushes it before it can be the heap minimum, so the pop order is simply every
+/// Order: the order of popping a min-heap keyed by (index sum, positions), with duplicates removed
+/// by a hash set. Every combination except the first has a predecessor with a smaller sum (one
+/// position decremented) that pushes it before it can be the heap minimum, so the pop order is simply every
 /// k-combination of positions sorted by sum, then lexicographically by position. This class
 /// enumerates that order directly: within a sum, the next combination is the lexicographic
 /// successor with the same sum; past the last one, the first combination of the next sum.
 /// </para>
 /// <para>
-/// C# differences: <c>K</c> is a constructor argument in 1..4 (Rust: a const generic; the crate uses
-/// 3 in tests and 4 in code), the item count is limited to 65 536 (as tetra3's packed 16-bit
-/// positions), and there is no heap or set: the state is the current combination, so how far a
+/// <c>K</c> is a constructor argument in 1..4 (the solver uses 4), the item count is limited to
+/// 65 536 (positions fit in 16 bits), and there is no heap or set: the state is the current combination, so how far a
 /// search enumerates never changes the memory it uses. <see cref="Reset"/> reuses the item copy.
 /// </para>
 /// </remarks>
@@ -30,7 +28,7 @@ internal sealed class BreadthFirstCombinations
     /// <summary>Largest supported <c>K</c>.</summary>
     public const int MaxK = 4;
 
-    /// <summary>Largest supported number of items (tetra3 packs positions in 16 bits).</summary>
+    /// <summary>Largest supported number of items (positions fit in 16 bits).</summary>
     public const int MaxItems = 1 << 16;
 
     private readonly int _k;
@@ -52,7 +50,7 @@ internal sealed class BreadthFirstCombinations
     }
 
     /// <summary>
-    /// <c>BreadthFirstCombinations::&lt;K&gt;::new(items)</c>: create a new iterator yielding
+    /// Create a new iterator yielding
     /// <paramref name="k"/>-combinations from <paramref name="items"/>, which should be sorted in
     /// priority order (e.g. brightest star indices first).
     /// </summary>
@@ -86,7 +84,7 @@ internal sealed class BreadthFirstCombinations
     }
 
     /// <summary>
-    /// <c>Iterator::next</c>: writes the next combination (items, not positions) into the first
+    /// Writes the next combination (items, not positions) into the first
     /// <see cref="K"/> elements of <paramref name="combo"/> and returns <c>true</c>, or returns
     /// <c>false</c> when the combinations are exhausted.
     /// </summary>

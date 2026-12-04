@@ -1,7 +1,7 @@
 # Tetra3Sharp
 
-A C# port of [tetra3rs](https://github.com/ssmichael1/tetra3rs) 0.14.0, the Rust implementation of the
-tetra3 star-pattern plate solver. Give it the star centroids of an image and it tells you where the
+A .NET port of [tetra3rs](https://github.com/ssmichael1/tetra3rs) 0.14.0, the Rust implementation of
+the tetra3 star-pattern plate solver, written entirely in C# (no native code). Give it the star centroids of an image and it tells you where the
 camera points: right ascension, declination, roll and field of view, with no prior knowledge of the
 attitude ("lost in space"), or fast re-solves from an attitude hint when tracking.
 
@@ -11,7 +11,7 @@ centroid extractors give bit-identical results to tetra3rs 0.14.1 on the oracle 
 database and camera-model files move freely between the two.
 
 - Lost-in-space and tracking solves, WCS refinement, stellar-aberration correction.
-- Centroid extraction from u8, u16, i16, f32, f64 and RGB/RGBA images (connected-component and fast paths).
+- Centroid extraction from `byte`, `ushort`, `short`, `float`, `double` and RGB/RGBA images (connected-component and fast paths).
 - Database generation from the Gaia catalogue of the `gaia-catalog` package, Hipparcos, or any star list.
 - Lens distortion (radial, polynomial), distortion fitting and camera calibration.
 - `T3M`, a memory-mapped database format that opens in milliseconds without copying, for small devices.
@@ -164,12 +164,12 @@ invalid configuration).
 | `pixel_to_world` / `world_to_pixel` (scalars or arrays) | `result.PixelToWorld` / `WorldToPixel` (scalars or spans) |
 | (Rust) `solver::profiling` | The `Tetra3Sharp` meter (see [Metrics and logging](#metrics-and-logging)) |
 | (Rust) `log` output | `Tetra3Logging.Logger` (any `ILogger`; none by default; the library's own messages) |
-| pickling | `System.Text.Json` with `Tetra3JsonContext` (serde_json's shapes) |
+| pickling | `System.Text.Json` with `Tetra3JsonContext` (the JSON shapes tetra3rs uses) |
 
 Angles are radians unless a name says `Deg`; pixel coordinates have their origin at the image centre,
 +X right and +Y down, as in tetra3rs. `CentroidExtractor.MaxDegreeOfParallelism` and the
-`maxDegreeOfParallelism` overloads of the database loaders replace tetra3's rayon threads; the
-default is sequential, and the results are identical either way.
+`maxDegreeOfParallelism` overloads of the database loaders set the parallelism; the default is
+sequential, and the results are identical either way.
 
 ### Where results can differ from tetra3rs
 
@@ -179,7 +179,7 @@ between Windows and Linux, so even tetra3rs itself builds a slightly different d
 (the test band has 759,067 patterns there instead of 759,062). Tetra3Sharp matches tetra3rs on the
 same platform: the database gates run on Linux in CI against databases tetra3rs builds there, while
 the solve and calibration goldens, made on Windows, run on Windows x86-64 only. A few operations
-follow the platform the way the Rust build does: `f64::powi` (polynomial distortion) and the
+follow the platform as tetra3rs does: integer powers in polynomial distortion and the
 colour-to-grey step for 8-bit RGB images (fused multiply-add on Arm64), so a Linux or Arm64 run can
 differ from it in the last bits there. `hypot` uses .NET's implementation, which can differ from the
 C runtime's in the last bit; it only shows up in multi-image radial calibration, far below a

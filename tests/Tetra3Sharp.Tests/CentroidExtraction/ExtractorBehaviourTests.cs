@@ -5,14 +5,14 @@ using Xunit;
 namespace Tetra3Sharp.Tests.CentroidExtraction;
 
 /// <summary>
-/// Behaviour of the C# extractor beyond the Rust tests: the numeris blur order against a
-/// whole-image two-pass reference, the caller-span and capacity contracts, and zero allocation
+/// Behaviour of the extractor: the blur's summation order against a whole-image two-pass
+/// reference, the caller-span and capacity contracts, and zero allocation
 /// per frame after warm-up.
 /// </summary>
 public sealed class ExtractorBehaviourTests
 {
     /// <summary>
-    /// The numeris two-pass order with a materialised intermediate: pass 1 along x with clamped
+    /// The blur's two-pass summation order with a materialised intermediate: pass 1 along x with clamped
     /// taps in kernel order; pass 2 along y with in-bounds taps first, then 0..k_lo, then k_hi..klen.
     /// </summary>
     private static float[] ReferenceBlur(float[] src, int w, int h, float[] kernel)
@@ -114,7 +114,7 @@ public sealed class ExtractorBehaviourTests
         Assert.Equal(CentroidExtractionStatus.InvalidInput, ex.Extract(luma, 10, 10, 9, new CentroidExtractionConfig(), [], out _));
         Assert.Equal(CentroidExtractionStatus.InvalidInput, ex.Extract(luma, 10, 11, 10, new CentroidExtractionConfig(), [], out _));
 
-        // A well-formed u8 frame larger than the buffers: rejected on the capacity check.
+        // A well-formed byte frame larger than the buffers: rejected on the capacity check.
         byte[] big = new byte[200 * 100];
         Assert.Equal(CentroidExtractionStatus.InvalidInput, ex.Extract(big, 200, 100, 200, new CentroidExtractionConfig(), [], out _));
         Assert.Contains("exceeds", ex.LastError, StringComparison.Ordinal);

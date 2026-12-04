@@ -12,7 +12,7 @@ namespace Tetra3Sharp.Solver;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The table has <c>n_slots</c> slots (open addressing, quadratic probing), about half of them
+/// The table has a fixed number of slots (open addressing, quadratic probing), about half of them
 /// empty by construction. Instead of a dense array with a sentinel per empty slot, it stores:
 /// </para>
 /// <list type="bullet">
@@ -20,8 +20,9 @@ namespace Tetra3Sharp.Solver;
 /// (one running count + 448 occupancy bits), so a probe's "is slot <c>i</c> empty?" test and the
 /// rank of <c>i</c> (occupied slots before it) cost one block;</item>
 /// <item>the occupied entries packed in slot order, <see cref="PackedEntryBytes"/> each (four
-/// <c>u32</c> star indices, <c>f32</c> largest edge, <c>u16</c> key hash; all little-endian) —
-/// byte-identical to the database file's packed section (<c>pattern_wire</c>), so the table can sit
+/// <see cref="uint"/> star indices, a <see cref="float"/> largest edge, a <see cref="ushort"/> key
+/// hash; all little-endian) — byte-identical to the database file's packed section
+/// (<see cref="PatternWire"/>), so the table can sit
 /// on the file's bytes.</item>
 /// </list>
 /// <para>
@@ -31,9 +32,9 @@ namespace Tetra3Sharp.Solver;
 /// with <see cref="FromDense"/> / <see cref="ToDense"/>.
 /// </para>
 /// <para>
-/// C# differences: slot indices and counts are <c>int</c> (Rust <c>usize</c>); the probe arithmetic
-/// stays wrapping <c>u64</c>. Rust's <c>Option&lt;PatternEntry&gt;</c> is <see cref="TryGet"/> (and
-/// the nullable <see cref="Get"/>). Panics become exceptions with the same messages.
+/// Slot indices and counts are <c>int</c>; the probe arithmetic is unchecked (wrapping)
+/// <see cref="ulong"/>. A slot is read with <see cref="TryGet"/> or the nullable <see cref="Get"/>.
+/// Misuse (a full table, a slot past the end) throws with a message naming the problem.
 /// </para>
 /// </remarks>
 internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
@@ -47,7 +48,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     private readonly int _nSlots;
     private readonly SectionView<RankBlock> _blocks;
 
-    // Entry storage, one of two forms. Managed: `_packed`, the 22-byte wire records (as Rust).
+    // Entry storage, one of two forms. Managed: `_packed`, the 22-byte wire records.
     // Sections (T3M): structure-of-arrays views in rank order, `_soa` set.
     private readonly PackedStore _packed;
     private readonly bool _soa;
@@ -87,7 +88,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     }
 
     /// <summary>
-    /// A table over T3M sections (our own; not in Rust): the precomputed rank directory and
+    /// A table over T3M sections (the memory-mapped format): the precomputed rank directory and
     /// the occupied entries in rank order as structure-of-arrays (<paramref name="starIndices"/> holds
     /// four per entry). Nothing is copied. The caller (<see cref="StarDbFile"/>) has checked every
     /// relation the probe relies on; <paramref name="owner"/> keeps the memory alive.
@@ -129,9 +130,9 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
         }
     }
 
-    // ── Packed entry codec (Rust `impl PatternEntry` in this file) ──
+    // ── Packed entry codec ──
 
-    /// <summary><c>PatternEntry::write_packed</c>: the 22-byte little-endian record.</summary>
+    /// <summary>Write <paramref name="entry"/> as the 22-byte little-endian record.</summary>
     internal static void WritePacked(in PatternEntry entry, Span<byte> dest)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(dest.Length, PackedEntryBytes, nameof(dest));
@@ -143,7 +144,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
         BinaryPrimitives.WriteUInt16LittleEndian(dest[20..], entry.KeyHash);
     }
 
-    /// <summary><c>PatternEntry::read_packed</c>.</summary>
+    /// <summary>Read a 22-byte little-endian record (<see cref="WritePacked"/>).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static PatternEntry ReadPacked(ReadOnlySpan<byte> b)
     {
@@ -160,12 +161,12 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     // ── Construction ──
 
     /// <summary>
-    /// Insert <paramref name="items"/> (<c>(hash_index, entry)</c>, in insertion order) into a table of
+    /// Insert <paramref name="items"/> (hash index and entry, in insertion order) into a table of
     /// <paramref name="nSlots"/> slots by quadratic probing — the slot each entry lands in is the one
     /// a dense table would give it. Only the occupancy bitmap is probed, so no dense table is ever
     /// allocated.
     /// </summary>
-    /// <exception cref="InvalidOperationException">"hash table is full": more items than slots (Rust panics).</exception>
+    /// <exception cref="InvalidOperationException">"hash table is full": more items than slots.</exception>
     public static PatternCatalog Build(int nSlots, ReadOnlySpan<(ulong HashIndex, PatternEntry Entry)> items)
     {
         var builder = new Builder(nSlots, items.Length);
@@ -209,9 +210,9 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     }
 
     /// <summary>
-    /// Assemble from the wire sections: occupancy words (<c>ceil(n_slots/64)</c> of them, no bit at or
-    /// past <c>n_slots</c>) and the packed entries in slot order, one per set bit. The caller has
-    /// checked those relations (<c>pattern_wire::unpack</c>).
+    /// Assemble from the wire sections: occupancy words (<c>ceil(nSlots / 64)</c> of them, no bit at or
+    /// past <paramref name="nSlots"/>) and the packed entries in slot order, one per set bit. The caller has
+    /// checked those relations (<see cref="PatternWire.Unpack"/>).
     /// </summary>
     internal static PatternCatalog FromParts(int nSlots, ReadOnlySpan<ulong> words, PackedStore packed)
     {
@@ -253,7 +254,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     /// <summary>
     /// The entry in slot <paramref name="idx"/>; <c>false</c> if the slot is empty. Allocation-free.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">"slot {idx} past a {n}-slot table" (Rust panics).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">"slot {idx} past a {n}-slot table".</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryGet(int idx, out PatternEntry entry)
     {
@@ -271,8 +272,8 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
         return true;
     }
 
-    /// <summary>The entry in slot <paramref name="idx"/>, or <c>null</c> if the slot is empty (Rust <c>get</c>).</summary>
-    /// <exception cref="ArgumentOutOfRangeException">"slot {idx} past a {n}-slot table" (Rust panics).</exception>
+    /// <summary>The entry in slot <paramref name="idx"/>, or <c>null</c> if the slot is empty.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">"slot {idx} past a {n}-slot table".</exception>
     public PatternEntry? Get(int idx) => TryGet(idx, out PatternEntry e) ? e : null;
 
     /// <summary>Occupied slots and their entries, in slot order.</summary>
@@ -303,7 +304,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
         for (int r = 0; r < n; r++) yield return PackedEntry(r);
     }
 
-    /// <summary>Largest star index of any occupied entry (<c>null</c> if none is). Sequential (the Rust <c>parallel</c> feature is not ported).</summary>
+    /// <summary>Largest star index of any occupied entry (<c>null</c> if none is). Sequential.</summary>
     public uint? MaxStarIndex()
     {
         if (_numOccupied == 0) return null;
@@ -380,7 +381,7 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
         return ReadPacked(_packed.Span.Slice(r * PackedEntryBytes, PackedEntryBytes));
     }
 
-    // ── Equality (Rust derived PartialEq: n_slots, blocks, packed bytes) ──
+    // ── Equality (slot count, blocks, packed bytes) ──
 
     public bool Equals(PatternCatalog? other)
     {
@@ -474,8 +475,8 @@ internal sealed partial class PatternCatalog : IEquatable<PatternCatalog>
     /// <summary>First free slot on <paramref name="hashIndex"/>'s quadratic-probe sequence.</summary>
     private static int ProbeFree(ulong[] words, ulong hashIndex, ulong nSlots)
     {
-        // Like the Rust `for c in 0u64..`, this does not terminate if the probe sequence never
-        // reaches a free slot.
+        // This does not terminate if the probe sequence never reaches a free slot (the builder checks
+        // that the table has room first).
         for (ulong c = 0; ; c++)
         {
             int i = (int)(unchecked(hashIndex + (c * c)) % nSlots);

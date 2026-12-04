@@ -5,7 +5,7 @@ namespace Tetra3Sharp.Tests.CentroidExtraction;
 
 public sealed class RunsTests
 {
-    /// <summary>The pixel-by-pixel reference (Rust's test-only <c>sweep_runs</c>).</summary>
+    /// <summary>The pixel-by-pixel reference sweep.</summary>
     private static RunRegions SweepRuns(int w, int h, Func<int, int, bool> lit)
     {
         var sweep = new RunRegions(16);

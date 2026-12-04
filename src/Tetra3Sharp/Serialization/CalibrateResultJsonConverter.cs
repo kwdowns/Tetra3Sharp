@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Tetra3Sharp.Serialization;
 
-/// <summary><see cref="CalibrateResult"/> as tetra3's serde derive writes it.</summary>
+/// <summary><see cref="CalibrateResult"/> in the JSON shape tetra3rs uses.</summary>
 internal sealed class CalibrateResultJsonConverter : JsonConverter<CalibrateResult>
 {
     public override CalibrateResult Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

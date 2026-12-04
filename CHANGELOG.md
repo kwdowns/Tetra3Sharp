@@ -5,12 +5,13 @@ before 1.0 a minor version may change the public API.
 
 ## 0.1.0 (unreleased)
 
-First release: a complete C# port of the Rust crate tetra3 0.14.0 (tetra3rs 0.14.1 on PyPI).
+First release: a complete .NET port of tetra3rs 0.14.0, bit-identical to tetra3rs 0.14.1 (PyPI) on
+the oracle suite.
 
 - Lost-in-space and tracking (attitude-hint) solves from centroids, with WCS refinement,
   stellar-aberration correction and the false-positive probability test.
-- Centroid extraction: the connected-component path and the fast single-pass path, on u8, u16, i16,
-  f32 and f64 greyscale and RGB/RGBA images, with optional parallelism.
+- Centroid extraction: the connected-component path and the fast single-pass path, on `byte`, `ushort`,
+  `short`, `float` and `double` greyscale and RGB/RGBA images, with optional parallelism.
 - Database generation from the Gaia catalogue file of the `gaia-catalog` package, from Hipparcos, or
   from any star list; tetra3rs database files (T3DB v2, and legacy v1 for reading) load and save
   byte-compatibly with tetra3rs.

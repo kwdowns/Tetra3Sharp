@@ -1,13 +1,13 @@
 namespace Tetra3Sharp;
 
-/// <summary><c>CalibrateConfig</c>: settings for camera calibration.</summary>
+/// <summary>Settings for camera calibration.</summary>
 /// <remarks>
-/// The defaults are Rust's <c>CalibrateConfig::default()</c>. The Python binding's
-/// <c>calibrate_camera</c> defaults <c>max_iterations</c> to 10 instead of 20.
+/// The defaults are those of tetra3rs's own calibration settings. Its Python binding's
+/// calibration call defaults the iteration limit to 10 instead of 20.
 /// </remarks>
 public sealed record CalibrateConfig
 {
-    /// <summary>The distortion model to fit. Default <c>Polynomial { order: 4 }</c>.</summary>
+    /// <summary>The distortion model to fit. Default a polynomial of order 4.</summary>
     public DistortionModelType Model { get; init; } = DistortionModelType.Default;
 
     /// <summary>Maximum sigma-clip iterations. Default 20.</summary>

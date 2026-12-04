@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Tetra3Sharp.Serialization;
 
 /// <summary>
-/// <see cref="CameraModel"/> as tetra3's serde derive writes it: <c>{"focal_length_px", "image_width",
+/// <see cref="CameraModel"/> in the JSON shape tetra3rs uses: <c>{"focal_length_px", "image_width",
 /// "image_height", "crpix", "parity_flip", "distortion"}</c>, the distortion as <c>"None"</c>,
 /// <c>{"Radial": {…}}</c> or <c>{"Polynomial": {…}}</c>. Reading validates the model.
 /// </summary>
@@ -99,7 +99,7 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
         return model;
     }
 
-    // serde's externally tagged enum: "None", or {"Radial": {...}} / {"Polynomial": {...}}.
+    // A tagged value: "None", or {"Radial": {...}} / {"Polynomial": {...}}.
     private static Distortion? ReadDistortion(ref Utf8JsonReader r)
     {
         if (r.TokenType == JsonTokenType.String)
@@ -142,7 +142,7 @@ internal sealed class CameraModelJsonConverter : JsonConverter<CameraModel>
                 case "k1": k1 = JsonRust.ReadDouble(ref r); h1 = true; return true;
                 case "k2": k2 = JsonRust.ReadDouble(ref r); h2 = true; return true;
                 case "k3": k3 = JsonRust.ReadDouble(ref r); h3 = true; return true;
-                // #[serde(default)] on p1, p2 and center.
+                // p1, p2 and center are optional (zero when absent).
                 case "p1": p1 = JsonRust.ReadDouble(ref r); return true;
                 case "p2": p2 = JsonRust.ReadDouble(ref r); return true;
                 case "center": center = JsonRust.ReadDoubleArray(ref r); return true;

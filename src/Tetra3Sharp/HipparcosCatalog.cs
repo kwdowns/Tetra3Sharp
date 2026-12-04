@@ -5,15 +5,12 @@ using Tetra3Sharp.Catalogs;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Reader for the fixed-width Hipparcos catalog (new reduction, I/311, <c>hip2.dat</c>;
-/// <c>catalogs/hipparcos.rs</c>). The catalog can be downloaded from
+/// Reader for the fixed-width Hipparcos catalog (new reduction, I/311, <c>hip2.dat</c>). The catalog can be downloaded from
 /// <c>http://cdsarc.u-strasbg.fr/ftp/I/311/hip2.dat.gz</c> (decompress it first).
 /// </summary>
 /// <remarks>
-/// C# differences: Rust's feature-gated <c>hipparcos</c> module is always available here. The
-/// in-memory <c>load_hipparcos_catalog(&amp;str)</c> is internal (<see cref="ParseRecords"/>); the
-/// public entry point takes a path. The skipped-line count Rust logs is reported through an
-/// internal overload instead.
+/// The public entry point takes a path; lines that do not parse are counted and logged as a
+/// warning.
 /// </remarks>
 public static class HipparcosCatalog
 {
@@ -21,7 +18,7 @@ public static class HipparcosCatalog
     private const int MinRecordBytes = 158;
 
     /// <summary>
-    /// <c>load_hipparcos_catalog_from_file</c>: reads every record of a Hipparcos catalog file. Lines that
+    /// Reads every record of a Hipparcos catalog file. Lines that
     /// are too short or whose fields do not parse are skipped.
     /// </summary>
     /// <exception cref="Tetra3Exception">
@@ -31,7 +28,7 @@ public static class HipparcosCatalog
     /// </exception>
     public static HipparcosStar[] LoadHipparcosCatalog(string path) => LoadHipparcosCatalog(path, out _);
 
-    /// <summary><see cref="LoadHipparcosCatalog(string)"/>, also giving the number of non-empty lines skipped (Rust logs it).</summary>
+    /// <summary><see cref="LoadHipparcosCatalog(string)"/>, also giving the number of non-empty lines skipped.</summary>
     internal static HipparcosStar[] LoadHipparcosCatalog(string path, out int skippedLines)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -45,7 +42,7 @@ public static class HipparcosCatalog
             throw Tetra3Exception.FromFileError(e);
         }
 
-        // std::fs::read_to_string: the whole file must be UTF-8 (a BOM is kept as U+FEFF).
+        // The whole file must be UTF-8 (a BOM is kept as U+FEFF, so the first line does not parse).
         if (!System.Text.Unicode.Utf8.IsValid(data))
         {
             throw Tetra3Exception.Io(new IOException("stream did not contain valid UTF-8"));
@@ -70,7 +67,7 @@ public static class HipparcosCatalog
         return stars;
     }
 
-    /// <summary><c>load_hipparcos_catalog</c>: every line of UTF-8 <paramref name="data"/> that parses, in order.</summary>
+    /// <summary>Every line of UTF-8 <paramref name="data"/> that parses, in order.</summary>
     internal static HipparcosStar[] ParseRecords(ReadOnlySpan<byte> data)
     {
         var stars = new List<HipparcosStar>();
@@ -82,7 +79,7 @@ public static class HipparcosCatalog
     }
 
     /// <summary>
-    /// <c>parse_hipparcos_star</c>: one fixed-width record. Columns are byte ranges; each must be
+    /// Parses one fixed-width record. Columns are byte ranges; each must be
     /// valid UTF-8 on its own (a multi-byte character straddling a column boundary makes the line
     /// malformed), and is trimmed before parsing.
     /// </summary>
@@ -91,13 +88,13 @@ public static class HipparcosCatalog
         star = default;
         if (record.Length < MinRecordBytes) return false;
 
-        if (!RustParse.TryParseU32(Column(record, 0, 6) ?? "", out uint hip)
-            || !RustParse.TryParseF64(Column(record, 15, 28) ?? "", out double ra)
-            || !RustParse.TryParseF64(Column(record, 29, 42) ?? "", out double dec)
-            || !RustParse.TryParseF64(Column(record, 51, 59) ?? "", out double pmRa)
-            || !RustParse.TryParseF64(Column(record, 60, 68) ?? "", out double pmDec)
-            || !RustParse.TryParseF32(Column(record, 129, 136) ?? "", out float hpmag)
-            || !RustParse.TryParseF32(Column(record, 152, 158) ?? "", out float bV))
+        if (!CatalogNumberParser.TryParseUInt32(Column(record, 0, 6) ?? "", out uint hip)
+            || !CatalogNumberParser.TryParseDouble(Column(record, 15, 28) ?? "", out double ra)
+            || !CatalogNumberParser.TryParseDouble(Column(record, 29, 42) ?? "", out double dec)
+            || !CatalogNumberParser.TryParseDouble(Column(record, 51, 59) ?? "", out double pmRa)
+            || !CatalogNumberParser.TryParseDouble(Column(record, 60, 68) ?? "", out double pmDec)
+            || !CatalogNumberParser.TryParseSingle(Column(record, 129, 136) ?? "", out float hpmag)
+            || !CatalogNumberParser.TryParseSingle(Column(record, 152, 158) ?? "", out float bV))
         {
             return false;
         }
@@ -106,14 +103,14 @@ public static class HipparcosCatalog
     }
 
     /// <summary>
-    /// <c>column</c>: bytes <c>start..end</c> as trimmed text, or <c>null</c> if they are not valid
-    /// UTF-8. <c>null</c> never parses (an empty string fails every parser), as Rust's <c>?</c> does.
+    /// Bytes <c>start..end</c> as trimmed text, or <c>null</c> if they are not valid UTF-8. Callers
+    /// pass <c>null</c> on as an empty string, which fails every parser, so the record is skipped.
     /// </summary>
     private static string? Column(ReadOnlySpan<byte> record, int start, int end) =>
-        RustParse.TrimmedUtf8(record[start..end]);
+        CatalogNumberParser.TrimmedUtf8(record[start..end]);
 
     /// <summary>
-    /// <c>str::lines</c>: split at <c>\n</c>, dropping one <c>\r</c> before it; the final line needs no
+    /// The lines of <paramref name="data"/>: split at <c>\n</c>, dropping one <c>\r</c> before it; the final line needs no
     /// terminator and an empty final piece is not a line. A bare <c>\r</c> is not a line break.
     /// </summary>
     private static List<Range> Lines(ReadOnlySpan<byte> data)
@@ -136,14 +133,14 @@ public static class HipparcosCatalog
         return lines;
     }
 
-    /// <summary><c>l.trim().is_empty()</c> on a valid UTF-8 line.</summary>
+    /// <summary>Whether a valid UTF-8 line is empty once trimmed of white space.</summary>
     private static bool IsBlank(ReadOnlySpan<byte> line)
     {
         // Fast path: an ASCII non-whitespace byte decides it.
         foreach (byte b in line)
         {
-            if (b < 0x80 && !RustParse.IsWhiteSpace((char)b)) return false;
+            if (b < 0x80 && !CatalogNumberParser.IsWhiteSpace((char)b)) return false;
         }
-        return RustParse.Trim(Encoding.UTF8.GetString(line)).IsEmpty;
+        return CatalogNumberParser.Trim(Encoding.UTF8.GetString(line)).IsEmpty;
     }
 }

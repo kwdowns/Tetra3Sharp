@@ -63,11 +63,10 @@ uv run --no-project --with tetra3rs==0.14.1 \
   brightness order) in ascending order, which is the order the binding
   returns. `ids` are the catalog ids in the same order.
 - `edge` holds the star indices whose f64 dot product with the centre is
-  within 8 f32 ulps of `cos(radius)`. The crate compares in f32, so a C#
+  within 8 f32 ulps of `cos(radius)`. tetra3rs compares in f32, so a Tetra3Sharp
   mismatch on an edge star points at the rounding path, not at the cell walk.
-- The binding's degree-to-radian conversion is not in the vendored crate,
-  because the Python bindings are not vendored. `StarCatalog::query_indices`
-  takes f32 radians.
+- The binding converts degrees to radians before the query; tetra3rs's
+  `StarCatalog::query_indices` takes f32 radians.
 
 ## solve_fresh.py
 
@@ -188,7 +187,7 @@ uv run --no-project --with tetra3rs==0.14.1 \
   (R3 does not solve, F is too_few; recorded and checked by the C# gate before calibrating).
 - Calibrations pass all kwargs explicitly (`model`, `order`, `max_iterations`, `sigma_clip`,
   `convergence_threshold_px`); lists mix failures and the minority-parity R5.
-- At generation (Windows x86-64) the C# port reproduces 10 of 11 bit for bit (net8.0 and net10.0),
+- At generation (Windows x86-64) Tetra3Sharp reproduces 10 of 11 bit for bit (net8.0 and net10.0),
   and the gate requires that; `multi_radial_R` differs in the last bits through `f64::hypot` (the C
   runtime's `_hypot` vs `double.Hypot`; with `_hypot` it is 11 of 11) and is checked to 1e-3 px over
   the image and 1e-6 px RMSE. On Linux / macOS, `powi` is `__powidf2`: simulated on Windows, the

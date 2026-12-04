@@ -17,7 +17,7 @@ internal struct RegionExtent
     /// <summary>
     /// Border gate shared by both extraction paths: <c>false</c> when the bounding box comes within
     /// <paramref name="margin"/> pixels of any edge of a <paramref name="w"/>×<paramref name="h"/>
-    /// image. <c>margin == 0</c> disables the gate. The <c>min_*</c> tests come first, as in Rust.
+    /// image. <c>margin == 0</c> disables the gate. The minimum-edge tests come first.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool ClearOfBorder(long margin, int w, int h) =>

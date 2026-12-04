@@ -121,7 +121,7 @@ public class PatternWireTests
         }
     }
 
-    // ── Ours: the unpack messages (Rust Err(String)) ──
+    // ── The unpack messages ──
 
     [Fact]
     public void UnpackReportsEachCheck()

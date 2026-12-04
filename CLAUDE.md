@@ -1,6 +1,6 @@
 # Tetra3Sharp
 
-**What it is:** an unofficial C# port of the Rust crate tetra3 0.14.0 (github.com/ssmichael1/tetra3rs,
+**What it is:** an unofficial .NET port of tetra3rs 0.14.0 (github.com/ssmichael1/tetra3rs,
 `tetra3rs` on PyPI), published to NuGet as `Tetra3Sharp`. Licence `MIT AND Apache-2.0`, like upstream.
 The public API follows tetra3rs's Python and Rust APIs in .NET naming; the README maps one to the other.
 
@@ -9,8 +9,11 @@ The public API follows tetra3rs's Python and Rust APIs in .NET naming; the READM
 - **Licence notice.** Source files carry no per-file headers. `NOTICE` holds the one modification
   statement for everything under `src/Tetra3Sharp` (Apache-2.0 §4(b)) and the upstream licence texts;
   keep it current when code from another project is translated in.
-- **Semantics.** Port Rust exactly, including f32/f64 widths and operation order: the oracle tests compare
-  bits against tetra3rs 0.14.1. `Numerics/RustMath.cs` has Rust's float helpers.
+- **Semantics.** Keep results bit-identical to tetra3rs where the oracle tests check bits (against
+  tetra3rs 0.14.1): float vs double widths, operation order and rounding matter there.
+- **Docs and comments** describe what the .NET code does, in .NET terms. Name tetra3rs only for
+  compatibility (database, camera-model and JSON formats, matching results) and in the oracle tests
+  and `tools/oracle` scripts; don't explain code by reference to the upstream source.
 - **One top-level type per `.cs` file**, named after the type. Nested types may stay inside their owner;
   partial files (`SolverDatabase.Api.cs`) extend a type.
 - **Public surface.** Public types live in the root `Tetra3Sharp` namespace; everything else is `internal`
@@ -32,7 +35,7 @@ bench/Tetra3Sharp.Benchmarks/  BenchmarkDotNet suites (centroid, solve, tracking
 samples/QuickStart/         build a database from gaia-catalog, extract, solve (also the AOT check)
 tools/oracle/               Python scripts that regenerate the goldens from tetra3rs on PyPI (README there)
 tools/starfield/            synthetic star-field renderer used by the oracle scripts
-.reference/                 gitignored: the Rust sources being ported (tetra3 0.14.0, numeris 0.6.0, the pyo3 bindings)
+.reference/                 gitignored: the upstream sources for reference (tetra3 0.14.0, numeris 0.6.0, the Python bindings)
 ```
 
 ## Build and test

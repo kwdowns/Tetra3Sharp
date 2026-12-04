@@ -14,7 +14,7 @@
     <PackageId>Tetra3Sharp</PackageId>
     <Version>0.1.0</Version>
     <Title>Tetra3Sharp</Title>
-    <Description>An unofficial C# port of tetra3rs 0.14.0 (the Rust tetra3 star-pattern plate solver): lost-in-space and tracking solves from star centroids, centroid extraction, database generation from Gaia or any star list, lens distortion and camera calibration. Reads and writes tetra3rs database and camera-model files. No star data is included.</Description>
+    <Description>An unofficial .NET port of tetra3rs 0.14.0, the tetra3 star-pattern plate solver: lost-in-space and tracking solves from star centroids, centroid extraction, database generation from Gaia or any star list, lens distortion and camera calibration. Reads and writes tetra3rs database and camera-model files. No star data is included.</Description>
     <PackageTags>astronomy;plate-solving;star-tracker;tetra3;astrometry;star-identification</PackageTags>
     <PackageLicenseExpression>MIT AND Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

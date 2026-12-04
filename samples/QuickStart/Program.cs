@@ -69,7 +69,7 @@ if (!result.IsSuccess)
 }
 Console.WriteLine($"RA {result.RaDeg:F4}°  Dec {result.DecDeg:F4}°  roll {result.RollDeg:F2}°  FOV {result.FovDeg:F3}°");
 Console.WriteLine($"{result.NumMatches} matches, RMSE {result.RmseArcsec:F1}\", p(false) {result.Probability:E1}, {result.SolveTimeMs:F1} ms");
-// The result as JSON (serde_json's shape for tetra3's SolveResult), through the source-generated context.
+// The result as JSON (the shape tetra3rs uses), through the source-generated context.
 string json = JsonSerializer.Serialize(result, Tetra3JsonContext.Default.SolveResult);
 Console.WriteLine($"JSON: {json.Length} chars, starts {json[..Math.Min(60, json.Length)]}…");
 if (truth is { } t)

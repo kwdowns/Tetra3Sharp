@@ -59,9 +59,9 @@ public class CombinationsTests
         Assert.Empty(Collect(4, items));
     }
 
-    // ── Our own tests ──
+    // ── Order and reuse ──
 
-    /// <summary>All C(n,k) position combinations, sorted by (sum, positions lexicographically): the pop order of Rust's min-heap.</summary>
+    /// <summary>All C(n,k) position combinations, sorted by (sum, positions lexicographically): the pop order of a min-heap keyed by (sum, positions).</summary>
     private static List<int[]> ReferenceOrder(int n, int k)
     {
         var all = new List<int[]>();

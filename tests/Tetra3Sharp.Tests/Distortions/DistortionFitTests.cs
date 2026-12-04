@@ -5,9 +5,9 @@ using Xunit;
 namespace Tetra3Sharp.Tests.Distortions;
 
 /// <summary>
-/// The <c>fit.rs</c> unit tests. The noisy-point tests draw their Gaussian noise from the ported
-/// xorshift64* <see cref="Rng"/> instead of <c>StdRng</c> / <c>rand_distr::Normal</c>, so they gate on
-/// the Rust thresholds, not on the exact points.
+/// Distortion fitting, with the cases of tetra3rs's own fit tests. The noisy-point tests draw their
+/// Gaussian noise from the xorshift64* <see cref="Rng"/>, not tetra3rs's generator, so they gate on
+/// the same accuracy thresholds, not on the exact points.
 /// </summary>
 public sealed class DistortionFitTests
 {

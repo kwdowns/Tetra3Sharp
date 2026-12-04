@@ -4,12 +4,12 @@ using Xunit;
 namespace Tetra3Sharp.Tests.CentroidExtraction;
 
 /// <summary>
-/// The grey conversion of the image entries (Rust <c>to_grayscale_f32_into</c> tests, plus
-/// hand-derived values for the <c>image</c> crate's u8 luma rule and the f32 formula).
+/// The grey conversion of the image entries: grey + alpha, the byte RGB rule (hand-derived values)
+/// and the float formula.
 /// </summary>
 public sealed class ImageConversionTests
 {
-    /// <summary><c>test_to_grayscale_f32_luma8_direct_arms_match_to_luma8</c>: LumaA8 drops alpha.</summary>
+    /// <summary>Byte grey + alpha drops the alpha channel.</summary>
     [Fact]
     public void LumaAlpha8_DropsAlpha_MatchesLuma8()
     {
@@ -28,7 +28,7 @@ public sealed class ImageConversionTests
         CentroidExtractor.ToGrey(rawA, ColorLayout.LumaAlpha, lumaA);
         Assert.Equal(luma, lumaA);
 
-        // And the whole pipeline agrees with the u8 luma entry.
+        // And the whole pipeline agrees with the byte greyscale entry.
         var cfg = new CentroidExtractionConfig { LocalBgBlockSize = 8 };
         ExtractionResult a = CentroidExtractor.ExtractCentroids(raw, w, h, cfg);
         ExtractionResult b = CentroidExtractor.ExtractCentroids(rawA, w, h, ColorLayout.LumaAlpha, cfg);
@@ -58,35 +58,35 @@ public sealed class ImageConversionTests
         Assert.Equal(expected, got[0]);
         CentroidExtractor.ToGrey([r, g, b, 7, r, g, b, 200], ColorLayout.Rgba, got);
         Assert.Equal(expected, got[1]);
-        Assert.Equal((byte)expected, ImageLuma8.Luma(r, g, b, fused: false));
-        Assert.Equal((byte)expected, ImageLuma8.Luma(r, g, b, fused: true));
+        Assert.Equal((byte)expected, RgbToGrey.Luma(r, g, b, fused: false));
+        Assert.Equal((byte)expected, RgbToGrey.Luma(r, g, b, fused: true));
     }
 
     [Fact]
     public void Rgb8_MoxcmsCoefficients()
     {
         // The Y row of the BT.709 / D65 RGB-to-XYZ matrix; image's own test bounds them by 1e-4.
-        Assert.Equal(0x3E59C05Bu, BitConverter.SingleToUInt32Bits(ImageLuma8.Kr));
-        Assert.Equal(0x3F3715FCu, BitConverter.SingleToUInt32Bits(ImageLuma8.Kg));
-        Assert.Equal(0x3D93CF75u, BitConverter.SingleToUInt32Bits(ImageLuma8.Kb));
-        Assert.True(Math.Abs(ImageLuma8.Kr - 0.2126) < 1e-4 && Math.Abs(ImageLuma8.Kg - 0.7152) < 1e-4 && Math.Abs(ImageLuma8.Kb - 0.0722) < 1e-4);
-        Assert.Equal(BitConverter.SingleToUInt32Bits(1f / 255f), BitConverter.SingleToUInt32Bits(ImageLuma8.Reciprocal255));
+        Assert.Equal(0x3E59C05Bu, BitConverter.SingleToUInt32Bits(RgbToGrey.Kr));
+        Assert.Equal(0x3F3715FCu, BitConverter.SingleToUInt32Bits(RgbToGrey.Kg));
+        Assert.Equal(0x3D93CF75u, BitConverter.SingleToUInt32Bits(RgbToGrey.Kb));
+        Assert.True(Math.Abs(RgbToGrey.Kr - 0.2126) < 1e-4 && Math.Abs(RgbToGrey.Kg - 0.7152) < 1e-4 && Math.Abs(RgbToGrey.Kb - 0.0722) < 1e-4);
+        Assert.Equal(BitConverter.SingleToUInt32Bits(1f / 255f), BitConverter.SingleToUInt32Bits(RgbToGrey.Reciprocal255));
     }
 
     [Fact]
-    public void Rgb8_ClampFromF32_RoundsHalfAwayAndSaturates()
+    public void Rgb8_ScaleToByte_RoundsHalfAwayAndSaturates()
     {
-        Assert.Equal(1, ImageLuma8.ClampFromF32(0.5f / 255f + 1e-9f));
-        Assert.Equal(3, ImageLuma8.ClampFromF32(2.5f / 255f));
-        Assert.Equal(0, ImageLuma8.ClampFromF32(-1f));
-        Assert.Equal(0, ImageLuma8.ClampFromF32(float.NaN));
-        Assert.Equal(255, ImageLuma8.ClampFromF32(2f));
+        Assert.Equal(1, RgbToGrey.ScaleToByte(0.5f / 255f + 1e-9f));
+        Assert.Equal(3, RgbToGrey.ScaleToByte(2.5f / 255f));
+        Assert.Equal(0, RgbToGrey.ScaleToByte(-1f));
+        Assert.Equal(0, RgbToGrey.ScaleToByte(float.NaN));
+        Assert.Equal(255, RgbToGrey.ScaleToByte(2f));
     }
 
     [Fact]
     public void Rgb8_FusedAndSeparateForms_DifferByAtMostOneLevel()
     {
-        // Rust fuses the multiply-accumulate on aarch64 only; over every colour the two forms stay
+        // The multiply-accumulate is fused on Arm64 only; over every colour the two forms stay
         // within one grey level of each other.
         int differ = 0;
         for (int r = 0; r < 256; r += 3)
@@ -95,19 +95,19 @@ public sealed class ImageConversionTests
             {
                 for (int b = 0; b < 256; b++)
                 {
-                    int a = ImageLuma8.Luma((byte)r, (byte)g, (byte)b, fused: false);
-                    int f = ImageLuma8.Luma((byte)r, (byte)g, (byte)b, fused: true);
+                    int a = RgbToGrey.Luma((byte)r, (byte)g, (byte)b, fused: false);
+                    int f = RgbToGrey.Luma((byte)r, (byte)g, (byte)b, fused: true);
                     Assert.True(Math.Abs(a - f) <= 1);
                     if (a != f) differ++;
                 }
             }
         }
-        Assert.Equal(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64, ImageLuma8.Fused);
+        Assert.Equal(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64, RgbToGrey.Fused);
         Assert.True(differ < 1000, $"{differ} colours differ");
     }
 
     [Fact]
-    public void Rgb16AndF32_UseRoundedProductsLeftToRight()
+    public void Rgb16AndFloat_UseRoundedProductsLeftToRight()
     {
         ushort[] px = [65535, 1, 40000, 9, 12345, 54321, 7, 3];
         float[] got16 = new float[2];
@@ -129,13 +129,13 @@ public sealed class ImageConversionTests
     }
 
     [Fact]
-    public void F64_RoundsToNearestF32()
+    public void Double_RoundsToNearestFloat()
     {
         // 1 + 2^-24 is a tie: rounds to even (1.0); 1 + 3·2^-25 rounds up.
         Assert.Equal(1.0f, (float)(1.0 + Math.Pow(2, -24)));
         Assert.Equal(BitConverter.SingleToUInt32Bits(1.0f) + 1, BitConverter.SingleToUInt32Bits((float)(1.0 + (3 * Math.Pow(2, -25)))));
 
-        // The f64 entry equals the f32 entry on the cast image.
+        // The double entry equals the float entry on the cast image.
         const int w = 96, h = 80;
         float[] scene = Scene(w, h, 3);
         double[] img = new double[w * h];
@@ -152,9 +152,9 @@ public sealed class ImageConversionTests
         Assert.True(CentroidOracleTests.BitIdentical(a, b));
     }
 
-    /// <summary>The <c>ImageLuma16</c> half of <c>test_extractor_reuse_is_bit_identical</c>.</summary>
+    /// <summary>A reused extractor gives bit-identical results across frame sizes on every greyscale input type.</summary>
     [Fact]
-    public void Luma16_ReusedExtractor_IsBitIdenticalAcrossSizes()
+    public void GreyTypes_ReusedExtractor_IsBitIdenticalAcrossSizes()
     {
         var cfg = new CentroidExtractionConfig();
         var extractor = new CentroidExtractor(160, 120);
@@ -240,7 +240,7 @@ public sealed class ImageConversionTests
         Assert.Throws<Tetra3Exception>(() => CentroidExtractor.ExtractCentroids(new float[10], 4, 4, ColorLayout.Rgb, cfg));
     }
 
-    /// <summary>The Rust test's <c>scene</c>: 50 + xorshift noise % 7 plus twelve Gaussian stars.</summary>
+    /// <summary>A test scene: 50 + xorshift noise % 7 plus twelve Gaussian stars.</summary>
     private static float[] Scene(int w, int h, uint seed)
     {
         float[] pixels = new float[w * h];

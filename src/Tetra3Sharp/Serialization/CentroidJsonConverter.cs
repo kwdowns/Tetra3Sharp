@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Tetra3Sharp.Serialization;
 
-/// <summary><see cref="Centroid"/> as tetra3's serde derive writes it: <c>{"x", "y", "mass", "cov"}</c>, <c>cov</c> as rows.</summary>
+/// <summary><see cref="Centroid"/> in the JSON shape tetra3rs uses: <c>{"x", "y", "mass", "cov"}</c>, <c>cov</c> as rows.</summary>
 internal sealed class CentroidJsonConverter : JsonConverter<Centroid>
 {
     public override Centroid Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

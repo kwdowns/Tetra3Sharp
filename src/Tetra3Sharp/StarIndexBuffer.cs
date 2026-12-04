@@ -3,8 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Caller-owned, reusable output buffer for <see cref="StarCatalog"/> cone queries (the C# stand-in
-/// for the <c>Vec&lt;usize&gt;</c> each Rust query returns). A query clears it and appends star
+/// Caller-owned, reusable output buffer for <see cref="StarCatalog"/> cone queries. A query clears it and appends star
 /// indices; storage grows by doubling only when a query needs more room than any earlier one, so a
 /// buffer reused across queries stops allocating once warm. Size it with
 /// <see cref="StarIndexBuffer(int)"/> (for example to <see cref="StarCatalog.Count"/>) to never
@@ -58,7 +57,7 @@ internal sealed class StarIndexBuffer
         _items[Count++] = value;
     }
 
-    /// <summary><c>sort_unstable</c> then <c>dedup</c> on the contents (ints: equal values are indistinguishable, so the order is fully determined).</summary>
+    /// <summary>Sort the contents and drop adjacent duplicates (ints: equal values are indistinguishable, so the order is fully determined).</summary>
     internal void SortAndDedup()
     {
         Span<int> s = _items.AsSpan(0, Count);

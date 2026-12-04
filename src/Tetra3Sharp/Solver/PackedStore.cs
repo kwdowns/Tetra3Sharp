@@ -25,14 +25,14 @@ internal readonly struct PackedStore : IEquatable<PackedStore>
         IsShared = shared;
     }
 
-    /// <summary><c>PackedStore::Owned</c>.</summary>
+    /// <summary>A store that owns all of <paramref name="bytes"/>.</summary>
     public static PackedStore Owned(byte[] bytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         return new PackedStore(bytes, 0, bytes.Length, shared: false);
     }
 
-    /// <summary><c>PackedStore::Shared { buf, start, len }</c>.</summary>
+    /// <summary>A store over <paramref name="length"/> bytes of a shared <paramref name="buffer"/> from <paramref name="start"/>.</summary>
     public static PackedStore Shared(byte[] buffer, int start, int length)
     {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -48,7 +48,7 @@ internal readonly struct PackedStore : IEquatable<PackedStore>
     /// <summary>Length in bytes.</summary>
     public int Length => _length;
 
-    /// <summary>The bytes (Rust <c>Deref&lt;Target = [u8]&gt;</c>).</summary>
+    /// <summary>The bytes.</summary>
     public ReadOnlySpan<byte> Span
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

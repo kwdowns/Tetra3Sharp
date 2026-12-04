@@ -7,8 +7,8 @@ namespace Tetra3Sharp.Tests.CentroidExtraction;
 /// <summary>
 /// Every image input type against <c>extract_dtypes.json</c> (tetra3rs 0.14.1, x86-64), bit for bit:
 /// centroid count, <c>num_blobs_raw</c>, background mean/σ, threshold and every centroid's x, y,
-/// mass and covariance. The grey dtypes go through the binding's own <c>as f32</c> conversion; the
-/// colour arms are the crate's <c>to_grayscale_f32_into</c> rules reproduced in numpy (the binding
+/// mass and covariance. The grey dtypes go through the binding's own conversion to float; the
+/// colour inputs use tetra3rs's colour-to-grey rules reproduced in numpy (the binding
 /// takes 2-D arrays only), so for those the oracle covers the extraction and the sha256 of the grey
 /// covers the conversion. Each input also runs at a padded stride through one reused extractor and
 /// through the static one-shot entry, in SIMD and scalar mode.
@@ -26,9 +26,9 @@ public sealed class ImageTypeOracleTests
         Assert.Equal(OracleData.F32Bits(c.GetProperty("0.7152").GetString()!), BitConverter.SingleToUInt32Bits(0.7152f));
         Assert.Equal(OracleData.F32Bits(c.GetProperty("0.0722").GetString()!), BitConverter.SingleToUInt32Bits(0.0722f));
         JsonElement k = doc.RootElement.GetProperty("luma8_coefficients");
-        Assert.Equal(OracleData.F32Bits(k[0].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.ImageLuma8.Kr));
-        Assert.Equal(OracleData.F32Bits(k[1].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.ImageLuma8.Kg));
-        Assert.Equal(OracleData.F32Bits(k[2].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.ImageLuma8.Kb));
+        Assert.Equal(OracleData.F32Bits(k[0].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.RgbToGrey.Kr));
+        Assert.Equal(OracleData.F32Bits(k[1].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.RgbToGrey.Kg));
+        Assert.Equal(OracleData.F32Bits(k[2].GetString()!), BitConverter.SingleToUInt32Bits(Tetra3Sharp.CentroidExtraction.RgbToGrey.Kb));
         Assert.Equal("0.25.10", doc.RootElement.GetProperty("image_crate").GetString());
     }
 
@@ -57,8 +57,8 @@ public sealed class ImageTypeOracleTests
             JsonElement inputs = f.GetProperty("inputs");
             foreach (string kind in Kinds)
             {
-                // The golden's u8 colour grey is the x86-64 (unfused) Rust rule.
-                if (Tetra3Sharp.CentroidExtraction.ImageLuma8.Fused && kind is "rgb8" or "rgba8") continue;
+                // The golden's byte colour grey uses the x86-64 (unfused) multiply-accumulate.
+                if (Tetra3Sharp.CentroidExtraction.RgbToGrey.Fused && kind is "rgb8" or "rgba8") continue;
                 JsonElement inp = inputs.GetProperty(kind);
                 Assert.True(inp.GetProperty("sha256").GetString() == InputSha(frame, kind), $"{name}/{kind}: rebuilt pixels differ from the script's");
                 Assert.True(inp.GetProperty("grey_sha256").GetString() == DtypeFrame.Sha256(Grey(frame, kind)), $"{name}/{kind}: grey conversion differs from the script's");
@@ -71,7 +71,7 @@ public sealed class ImageTypeOracleTests
                 JsonElement kw = def.GetProperty("kwargs");
                 foreach (string kind in Kinds)
                 {
-                    if (Tetra3Sharp.CentroidExtraction.ImageLuma8.Fused && kind is "rgb8" or "rgba8") continue;
+                    if (Tetra3Sharp.CentroidExtraction.RgbToGrey.Fused && kind is "rgb8" or "rgba8") continue;
                     JsonElement golden = arm.Value.GetProperty(kind);
                     var ex = new CentroidExtractor(frame.Width, frame.Height, simd);
                     ExtractionResult a = Run(ex, frame, kind, fast, kw, pad: 0, viaStatic: false);
@@ -105,7 +105,7 @@ public sealed class ImageTypeOracleTests
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
-    /// <summary>The grey the extractor sees: <c>as f32</c> for the grey dtypes, the library's colour conversion otherwise.</summary>
+    /// <summary>The grey the extractor sees: each value converted to float for the grey dtypes, the library's colour conversion otherwise.</summary>
     private static float[] Grey(DtypeFrame f, string kind)
     {
         int n = f.Width * f.Height;
