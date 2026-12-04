@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -35,7 +35,7 @@ internal sealed class SolveScratch
     internal int[] SortScratch = new int[256];
     internal float[] SortKeys = new float[256];
     internal float[] SigmaPx = new float[256];
-    internal Vec3f[] Reverify = new Vec3f[256];
+    internal Float3[] Reverify = new Float3[256];
     internal (double X, double Y)[] CentroidsPx = new (double X, double Y)[256];
     internal float[] Residuals = new float[64];
     internal float[] ResidualSortScratch = new float[64];

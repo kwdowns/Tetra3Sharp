@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;
@@ -106,7 +105,7 @@ public sealed partial class CentroidExtractor
                 for (int c = (int)run.C0; c <= (int)run.C1; c++)
                 {
                     float p = pixels[rowOff + c];
-                    double weight = RustMath.Max(p - bg.ValueAt(c, rp), 0.0f);
+                    double weight = float.MaxNumber(p - bg.ValueAt(c, rp), 0.0f);
                     double cf = c;
                     double rf = r;
                     sumW += weight;

@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Solver;
 using Xunit;
@@ -86,7 +86,7 @@ public class StarDbFileTests
 
         for (int i = 0; i < 5; i++)
         {
-            Vec3f v = db.StarVectors[i];
+            Float3 v = db.StarVectors[i];
             Assert.Equal((v.X, v.Y, v.Z), (m.StarX[i], m.StarY[i], m.StarZ[i]));
             Assert.Equal(db.StarCatalog.Stars[i], got.StarCatalog.GetStar(i));
         }

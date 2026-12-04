@@ -1,5 +1,4 @@
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 using Tetra3Sharp.Solver;
 

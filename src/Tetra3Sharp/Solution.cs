@@ -1,4 +1,5 @@
-using Tetra3Sharp.Numerics;
+using System.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 using Tetra3Sharp.Solver;
 
@@ -30,14 +31,18 @@ public sealed partial class Solution
     {
     }
 
-    /// <summary>Quaternion rotating ICRS vectors to camera-frame vectors (+X right, +Y down, +Z boresight).</summary>
-    public QuaternionF Quaternion { get; internal set; }
+    /// <summary>
+    /// Unit quaternion (Hamilton convention) rotating ICRS vectors to camera-frame vectors (+X right,
+    /// +Y down, +Z boresight). Note <see cref="System.Numerics.Quaternion"/>'s constructor order is
+    /// <c>(x, y, z, w)</c>; <see cref="Matrix3F.FromQuaternion"/> gives the matrix.
+    /// </summary>
+    public Quaternion Quaternion { get; internal set; }
 
     /// <summary>Estimated (refined) horizontal field of view, radians.</summary>
     public float FovRad { get; internal set; }
 
     /// <summary><see cref="FovRad"/> in degrees (<c>f32::to_degrees</c>).</summary>
-    public float FovDeg => RustMath.ToDegrees(FovRad);
+    public float FovDeg => FloatMath.ToDegrees(FovRad);
 
     /// <summary>Number of matched stars (the WCS refinement's match set).</summary>
     public uint NumMatches { get; internal set; }
@@ -55,28 +60,28 @@ public sealed partial class Solution
     public double Prob { get; internal set; }
 
     /// <summary><see cref="RmseRad"/> in arcseconds, as the Python binding converts it (f32 degrees × 3600).</summary>
-    public double RmseArcsec => (double)RustMath.ToDegrees(RmseRad) * 3600.0;
+    public double RmseArcsec => (double)FloatMath.ToDegrees(RmseRad) * 3600.0;
 
     /// <summary><see cref="P90eRad"/> in arcseconds.</summary>
-    public double P90eArcsec => (double)RustMath.ToDegrees(P90eRad) * 3600.0;
+    public double P90eArcsec => (double)FloatMath.ToDegrees(P90eRad) * 3600.0;
 
     /// <summary><see cref="MaxErrRad"/> in arcseconds.</summary>
-    public double MaxErrArcsec => (double)RustMath.ToDegrees(MaxErrRad) * 3600.0;
+    public double MaxErrArcsec => (double)FloatMath.ToDegrees(MaxErrRad) * 3600.0;
 
     /// <summary><see cref="ThetaRad"/> in degrees.</summary>
-    public double ThetaDeg => RustMath.ToDegrees(ThetaRad);
+    public double ThetaDeg => FloatMath.ToDegrees(ThetaRad);
 
     /// <summary><see cref="CrvalRaRad"/> in degrees, [0, 360).</summary>
-    public double CrvalRaDeg => RustMath.RemEuclid(RustMath.ToDegrees(CrvalRaRad), 360.0);
+    public double CrvalRaDeg => FloatMath.EuclideanRemainder(FloatMath.ToDegrees(CrvalRaRad), 360.0);
 
     /// <summary><see cref="CrvalDecRad"/> in degrees.</summary>
-    public double CrvalDecDeg => RustMath.ToDegrees(CrvalDecRad);
+    public double CrvalDecDeg => FloatMath.ToDegrees(CrvalDecRad);
 
     /// <summary>Wall-clock time spent solving, milliseconds.</summary>
     public float SolveTimeMs { get; internal set; }
 
     /// <summary>Covariance of the refined <c>[θ, ξ₀, η₀]</c> (rad²), row-major.</summary>
-    internal Mat3d AttitudeCov { get; set; }
+    internal Double3x3 AttitudeCov { get; set; }
 
     /// <summary>Element <c>[row, col]</c> of the attitude covariance over <c>[θ, ξ₀, η₀]</c> (rad²).</summary>
     public double AttitudeCovariance(int row, int col) => AttitudeCov[row, col];
@@ -127,7 +132,7 @@ public sealed partial class Solution
     public double ThetaRad { get; internal set; }
 
     /// <summary>The ICRS→camera matrix of <see cref="Quaternion"/> (f32, as the Python binding exposes it).</summary>
-    public Matrix3F RotationMatrixIcrsToCamera => Quaternion.ToRotationMatrix();
+    public Matrix3F RotationMatrixIcrsToCamera => Matrix3F.FromQuaternion(Quaternion);
 
     /// <summary>Boresight right ascension in degrees, [0, 360).</summary>
     public double RaDeg => RaDecRoll().Ra;
@@ -141,7 +146,7 @@ public sealed partial class Solution
     /// <summary>RA, Dec and roll in degrees, derived as the Python binding derives them.</summary>
     public (double Ra, double Dec, double Roll) RaDecRoll()
     {
-        Mat3f m = Quaternion.ToQuatf().ToRotationMatrix();
+        Float3x3 m = QuaternionMath.ToRotationMatrix(Quaternion);
         double bx = m.M20, by = m.M21, bz = m.M22;
         // f32 rotation rows can round a hair past ±1 (cf. wcs_refine.rs); clamp so Dec never goes NaN at the pole.
         double dec = Math.Asin(Math.Clamp(bz, -1.0, 1.0));
@@ -151,7 +156,7 @@ public sealed partial class Solution
         double yNorth = (yx * (-sinD * cosA)) + (yy * (-sinD * sinA)) + (yz * cosD);
         double yEast = (yx * -sinA) + (yy * cosA);
         double roll = Math.Atan2(yEast, yNorth);
-        return (RustMath.RemEuclid(RustMath.ToDegrees(ra), 360.0), RustMath.ToDegrees(dec), RustMath.ToDegrees(roll));
+        return (FloatMath.EuclideanRemainder(FloatMath.ToDegrees(ra), 360.0), FloatMath.ToDegrees(dec), FloatMath.ToDegrees(roll));
     }
 
     /// <summary>
@@ -166,7 +171,7 @@ public sealed partial class Solution
         double xi = (cosT * xiCam) - (sinT * etaCam);
         double eta = (sinT * xiCam) + (cosT * etaCam);
         (double ra, double dec) = WcsRefine.InverseTanProject(xi, eta, CrvalRaRad, CrvalDecRad);
-        return (RustMath.RemEuclid(RustMath.ToDegrees(ra), 360.0), RustMath.ToDegrees(dec));
+        return (FloatMath.EuclideanRemainder(FloatMath.ToDegrees(ra), 360.0), FloatMath.ToDegrees(dec));
     }
 
     /// <summary>
@@ -175,8 +180,8 @@ public sealed partial class Solution
     /// </summary>
     public bool WorldToPixel(double raDeg, double decDeg, out double x, out double y)
     {
-        double ra = RustMath.ToRadians(raDeg);
-        double dec = RustMath.ToRadians(decDeg);
+        double ra = FloatMath.ToRadians(raDeg);
+        double dec = FloatMath.ToRadians(decDeg);
         if (!WcsRefine.TanProject(ra, dec, CrvalRaRad, CrvalDecRad, out double xi, out double eta))
         {
             x = 0.0;

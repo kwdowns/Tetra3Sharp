@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp.Distortions;
@@ -110,8 +110,8 @@ internal static class DistortionFit
     internal static CenteredRadialFitResult FitRadialCenteredSigmaClip(IReadOnlyList<MatchedPoint> points, DistortionFitConfig config)
     {
         double norm = 0.0;
-        foreach (MatchedPoint p in points) norm = RustMath.Max(norm, double.Hypot(p.XIdeal, p.YIdeal));
-        norm = RustMath.Max(norm, 1.0);
+        foreach (MatchedPoint p in points) norm = double.MaxNumber(norm, double.Hypot(p.XIdeal, p.YIdeal));
+        norm = double.MaxNumber(norm, 1.0);
         var npoints = new MatchedPoint[points.Count];
         for (int i = 0; i < npoints.Length; i++)
         {
@@ -226,12 +226,12 @@ internal static class DistortionFit
             return r;
         }
 
-        DynMatrix Jacobian(double[] xv)
+        DenseMatrix Jacobian(double[] xv)
         {
             // R = obs − predicted, so the rows are −∂predicted/∂params.
             double cx = xv[0], cy = xv[1], gamma = xv[2];
             double k1 = xv[3], k2 = xv[4], k3 = xv[5], p1 = xv[6], p2 = xv[7];
-            DynMatrix j = DynMatrix.Zeros(m, 8);
+            DenseMatrix j = DenseMatrix.Zeros(m, 8);
             for (int row = 0; row < inliers.Count; row++)
             {
                 MatchedPoint p = points[inliers[row]];
@@ -270,8 +270,8 @@ internal static class DistortionFit
             return j;
         }
 
-        var settings = new LmSettings { MaxIter = 500, FTol = 1e-11, XTol = 1e-11 };
-        if (!LevenbergMarquardt.TrySolve(Residual, Jacobian, x0, settings, out LeastSquaresResultDyn result, out _)) return false;
+        var settings = new LevenbergMarquardtSettings { MaxIter = 500, FTol = 1e-11, XTol = 1e-11 };
+        if (!LevenbergMarquardt.TrySolve(Residual, Jacobian, x0, settings, out LeastSquaresResult result, out _)) return false;
         x = result.X;
         iterations = (uint)result.Iterations;
         return true;
@@ -304,7 +304,7 @@ internal static class DistortionFit
         if (inlierCount < 3) return (0.0, 0.0, 0.0);
 
         int nrows = inlierCount * 2;
-        DynMatrix a = DynMatrix.Zeros(nrows, 3);
+        DenseMatrix a = DenseMatrix.Zeros(nrows, 3);
         var b = new double[nrows];
         int row = 0;
         for (int i = 0; i < points.Count; i++)
@@ -397,7 +397,7 @@ internal static class DistortionFit
         int nInliers = CountTrue(mask);
         if (nInliers < ncoeffs) return;
 
-        DynMatrix a = DynMatrix.Zeros(nInliers, ncoeffs);
+        DenseMatrix a = DenseMatrix.Zeros(nInliers, ncoeffs);
         var bx = new double[nInliers];
         var by = new double[nInliers];
         int row = 0;
@@ -409,7 +409,7 @@ internal static class DistortionFit
             double v = p.YIdeal / scale;
             for (int j = 0; j < pairs.Length; j++)
             {
-                a[row, j] = RustMath.Powi(u, (int)pairs[j].P) * RustMath.Powi(v, (int)pairs[j].Q);
+                a[row, j] = FloatMath.PowInt(u, (int)pairs[j].P) * FloatMath.PowInt(v, (int)pairs[j].Q);
             }
             bx[row] = (p.XObs - p.XIdeal) / scale;
             by[row] = (p.YObs - p.YIdeal) / scale;
@@ -455,7 +455,7 @@ internal static class DistortionFit
     /// Stars behind the camera and non-finite centroids are skipped.
     /// </summary>
     internal static void ProjectMatches(
-        in Mat3f rot,
+        in Float3x3 rot,
         ReadOnlySpan<MatchPair> pairs,
         ReadOnlySpan<Centroid> centroids,
         in StarVectors starVectors,
@@ -474,11 +474,11 @@ internal static class DistortionFit
     /// <c>project_to_matched_point</c>: the star's ideal pinhole pixel position paired with the
     /// observed centroid; false for a star behind the camera (<c>cam_z ≤ 0</c>) or a non-finite centroid.
     /// </summary>
-    private static bool TryProjectToMatchedPoint(in Mat3f rot, in Vec3f sv, double paritySign, double pixelScale, double xObs, double yObs, out MatchedPoint mp)
+    private static bool TryProjectToMatchedPoint(in Float3x3 rot, in Float3 sv, double paritySign, double pixelScale, double xObs, double yObs, out MatchedPoint mp)
     {
         mp = default;
         if (!(double.IsFinite(xObs) && double.IsFinite(yObs))) return false;
-        Vec3f camV = rot * sv;
+        Float3 camV = rot * sv;
         if (camV.Z <= 0.0f) return false;
         double xIdeal = paritySign * camV.X / camV.Z / pixelScale;
         double yIdeal = (double)camV.Y / camV.Z / pixelScale;

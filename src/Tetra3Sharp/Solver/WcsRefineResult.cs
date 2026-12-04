@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -30,5 +30,5 @@ internal readonly ref struct WcsRefineResult
     public double RmseRad { get; init; }
 
     /// <summary>Covariance of <c>[θ, ξ₀, η₀]</c> (rad²).</summary>
-    public Mat3d Covariance { get; init; }
+    public Double3x3 Covariance { get; init; }
 }

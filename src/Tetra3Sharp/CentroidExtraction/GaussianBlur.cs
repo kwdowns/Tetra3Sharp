@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.CentroidExtraction;
 
@@ -148,7 +148,7 @@ internal sealed class GaussianBlur
         int klen = _kernelLen;
         // Each band recomputes up to klen − 1 pass-1 rows of its neighbour, so bands are at least
         // 4·klen rows: the redundant work stays under a quarter of the band's own.
-        int parts = workers > 1 ? Par.Parts(h, workers, 4 * klen) : 1;
+        int parts = workers > 1 ? ParallelParts.Parts(h, workers, 4 * klen) : 1;
         if (parts > 1)
         {
             BlurParallel(src, w, h, dst, parts);
@@ -160,7 +160,7 @@ internal sealed class GaussianBlur
 
     private unsafe void BlurParallel(ReadOnlySpan<float> src, int w, int h, Span<float> dst, int parts)
     {
-        Par.EnsureSlots(ref _workers, parts);
+        ParallelParts.EnsureSlots(ref _workers, parts);
         int klen = _kernelLen;
         float[] kernel = _kernelBuf;
         bool simd = Simd;
@@ -171,11 +171,11 @@ internal sealed class GaussianBlur
         {
             nint s0 = (nint)ps;
             nint d0 = (nint)pd;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 Worker wk = _workers[i];
                 if (wk.Ring.Length < klen * w) wk.Ring = new float[klen * w];
-                (int y0, int y1) = Par.Chunk(h, parts, i);
+                (int y0, int y1) = ParallelParts.Chunk(h, parts, i);
                 BlurRows(
                     new ReadOnlySpan<float>((float*)s0, srcLen), w, h, kernel.AsSpan(0, klen), y0, y1,
                     wk.Ring.AsSpan(0, klen * w), simd, ref wk.TapOff, ref wk.TapW, new Span<float>((float*)d0, dstLen));

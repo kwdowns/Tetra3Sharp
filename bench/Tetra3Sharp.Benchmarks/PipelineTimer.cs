@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
+using System.Numerics;
 using System.Text.Json;
 using Tetra3Sharp;
 using Tetra3Sharp.CentroidExtraction;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp.Benchmarks;
@@ -145,8 +145,8 @@ internal static class PipelineTimer
 
     private static SolveConfig LisConfig(JsonElement kw, uint w, uint h)
     {
-        SolveConfig c = SolveConfig.Create(RustMath.ToRadians((float)kw.GetProperty("fov_estimate_deg").GetDouble()), w, h);
-        c.FovMaxErrorRad = RustMath.ToRadians((float)kw.GetProperty("fov_max_error_deg").GetDouble());
+        SolveConfig c = SolveConfig.Create(FloatMath.ToRadians((float)kw.GetProperty("fov_estimate_deg").GetDouble()), w, h);
+        c.FovMaxErrorRad = FloatMath.ToRadians((float)kw.GetProperty("fov_max_error_deg").GetDouble());
         c.MatchRadius = (float)kw.GetProperty("match_radius").GetDouble();
         c.MatchThreshold = kw.GetProperty("match_threshold").GetDouble();
         c.SolveTimeoutMs = kw.GetProperty("solve_timeout_ms").ValueKind == JsonValueKind.Null ? null : kw.GetProperty("solve_timeout_ms").GetUInt64();
@@ -158,18 +158,18 @@ internal static class PipelineTimer
     /// <summary>The 10 Hz tracking config of <see cref="TrackSolveBench"/>: refined camera model, strict hint 0.1° off.</summary>
     private static SolveConfig TrackConfig(SolveResult r)
     {
-        QuaternionF q = r.Solution!.Quaternion;
+        Quaternion q = r.Solution!.Quaternion;
         float half = 0.5f * (0.1f * MathF.PI / 180.0f);
         float s = MathF.Sin(half) / MathF.Sqrt(3.0f);
         float c = MathF.Cos(half);
-        var hint = new QuaternionF(
-            (c * q.W) - (s * q.X) - (s * q.Y) - (s * q.Z),
+        var hint = new Quaternion(
             (c * q.X) + (s * q.W) + (s * q.Z) - (s * q.Y),
             (c * q.Y) + (s * q.W) + (s * q.X) - (s * q.Z),
-            (c * q.Z) + (s * q.W) + (s * q.Y) - (s * q.X));
+            (c * q.Z) + (s * q.W) + (s * q.Y) - (s * q.X),
+            (c * q.W) - (s * q.X) - (s * q.Y) - (s * q.Z));
         SolveConfig t = SolveConfig.WithCameraModel(r.Solution.CameraModel);
         t.AttitudeHint = hint;
-        t.HintUncertaintyRad = RustMath.ToRadians(1.0f);
+        t.HintUncertaintyRad = FloatMath.ToRadians(1.0f);
         t.StrictHint = true;
         t.SolveTimeoutMs = null;
         return t;

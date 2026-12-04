@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Sorting;
 
 namespace Tetra3Sharp;
 

@@ -1,6 +1,7 @@
+using System.Numerics;
 using System.Globalization;
 using System.Text.Json;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
@@ -33,10 +34,10 @@ public sealed class SolveTrackOracleTests
         {
             c.CameraModel = new CameraModel(f.GetDouble(), w, h) { ParityFlip = true };
         }
-        c.AttitudeHint = new QuaternionF(
+        c.AttitudeHint = QuaternionMath.Create(
             (float)arm.GetProperty("hint_wxyz")[0].GetDouble(), (float)arm.GetProperty("hint_wxyz")[1].GetDouble(),
             (float)arm.GetProperty("hint_wxyz")[2].GetDouble(), (float)arm.GetProperty("hint_wxyz")[3].GetDouble());
-        c.HintUncertaintyRad = RustMath.ToRadians((float)arm.GetProperty("hint_uncertainty_deg").GetDouble());
+        c.HintUncertaintyRad = FloatMath.ToRadians((float)arm.GetProperty("hint_uncertainty_deg").GetDouble());
         c.StrictHint = true;
         return c;
     }
@@ -54,7 +55,7 @@ public sealed class SolveTrackOracleTests
         var lis = new SolveGolden.Summary();
         var tracked = new SolveGolden.Summary();
         int chainHintsDiffer = 0, chainHints = 0;
-        var chain = new Dictionary<string, QuaternionF?>();
+        var chain = new Dictionary<string, Quaternion?>();
 
         foreach (JsonElement frame in root.GetProperty("frames").EnumerateArray())
         {
@@ -64,14 +65,14 @@ public sealed class SolveTrackOracleTests
             SolveConfig lisConfig = SolveGolden.OracleConfig(root.GetProperty("solve_kwargs"), frame.GetProperty("width").GetUInt32(), frame.GetProperty("height").GetUInt32());
             SolveResult l = solver.SolveFromCentroids(centroids, lisConfig);
             SolveGolden.Compare($"{name}/L", l, frame.GetProperty("arms").GetProperty("L"), lis, solver.LastPatternsChecked);
-            QuaternionF? lq = l.IsSuccess ? l.Solution!.Quaternion : null;
+            Quaternion? lq = l.IsSuccess ? l.Solution!.Quaternion : null;
 
-            QuaternionF? tcOut = null;
+            Quaternion? tcOut = null;
             foreach (string armName in HintedArms)
             {
                 if (!frame.GetProperty("arms").TryGetProperty(armName, out JsonElement arm)) continue;
                 SolveConfig config = HintedConfig(root, frame, arm);
-                if (armName == "TC" && chain.TryGetValue(seq, out QuaternionF? own) && own is QuaternionF ownQ)
+                if (armName == "TC" && chain.TryGetValue(seq, out Quaternion? own) && own is Quaternion ownQ)
                 {
                     // Self-chained check (gated below): the hint C#'s own chain would have passed.
                     chainHints++;
@@ -82,7 +83,7 @@ public sealed class SolveTrackOracleTests
                 SolveGolden.Compare($"{name}/{armName}", r, arm.GetProperty("result"), tracked, 0);
                 if (armName == "TC" && r.IsSuccess) tcOut = r.Solution!.Quaternion;
             }
-            chain[seq] = tcOut ?? lq ?? (chain.TryGetValue(seq, out QuaternionF? prev) ? prev : null);
+            chain[seq] = tcOut ?? lq ?? (chain.TryGetValue(seq, out Quaternion? prev) ? prev : null);
         }
 
         string report = "L: " + lis.Render() + "hinted: " + tracked.Render()

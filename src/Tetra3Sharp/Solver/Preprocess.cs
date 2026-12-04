@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
+using Tetra3Sharp.Sorting;
 
 namespace Tetra3Sharp.Solver;
 
@@ -74,7 +75,7 @@ internal static class Preprocess
     {
         int n = centroids.Length;
         for (int i = 0; i < n; i++) keys[i] = centroids[i].Mass ?? float.MinValue;
-        StableSort.SortIndicesByKey<float, PartialOrderF32Desc>(keys[..n], sortedIndices[..n], scratch[..n], default);
+        StableSort.SortIndicesByKey<float, NaNEqualDescendingComparer>(keys[..n], sortedIndices[..n], scratch[..n], default);
     }
 
     /// <summary>
@@ -86,7 +87,7 @@ internal static class Preprocess
         ReadOnlySpan<int> sortedIndices,
         float pixelScale,
         float paritySign,
-        Span<Vec3f> output)
+        Span<Float3> output)
     {
         for (int k = 0; k < sortedIndices.Length; k++)
         {
@@ -100,12 +101,12 @@ internal static class Preprocess
     /// <c>sqrt((x² + y²) + z²)</c>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vec3f UnitVectorFromPixels(in Centroid centroid, float pixelScale, float paritySign)
+    public static Float3 UnitVectorFromPixels(in Centroid centroid, float pixelScale, float paritySign)
     {
         float x = paritySign * centroid.X * pixelScale;
         float y = centroid.Y * pixelScale;
         const float z = 1.0f;
         float norm = MathF.Sqrt((x * x) + (y * y) + (z * z));
-        return new Vec3f(x / norm, y / norm, z / norm);
+        return new Float3(x / norm, y / norm, z / norm);
     }
 }

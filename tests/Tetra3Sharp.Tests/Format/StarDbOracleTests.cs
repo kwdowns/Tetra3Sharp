@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Tetra3Sharp.Tests.Solver;
@@ -97,7 +97,7 @@ public sealed class StarDbOracleTests
         int starBad = 0;
         for (int i = 0; i < n; i++)
         {
-            Vec3f v = t3.StarVectors[i];
+            Float3 v = t3.StarVectors[i];
             CatalogStar s = stars[i];
             CatalogStar g = sl.StarCatalog.GetStar(i);
             if (Bits(c.Mapped.StarX[i]) != Bits(v.X) || Bits(c.Mapped.StarY[i]) != Bits(v.Y) || Bits(c.Mapped.StarZ[i]) != Bits(v.Z)
@@ -154,7 +154,7 @@ public sealed class StarDbOracleTests
             float r = OracleData.F32(cone[5].GetString()!);
             var want = new List<int>();
             foreach (JsonElement e in cone[6].EnumerateArray()) want.Add(e.GetInt32());
-            catalog.QueryIndices(RustMath.ToRadians(ra), RustMath.ToRadians(dec), RustMath.ToRadians(r), got);
+            catalog.QueryIndices(FloatMath.ToRadians(ra), FloatMath.ToRadians(dec), FloatMath.ToRadians(r), got);
             total += got.Count;
             bool idsOk = true;
             int k = 0;
@@ -177,14 +177,14 @@ public sealed class StarDbOracleTests
         using var c = new Converted(name);
         StarCatalog managed = c.T3db.StarCatalog;
         StarCatalog mapped = c.Mapped.Database.StarCatalog;
-        Vec3f[] vectors = c.T3db.StarVectors;
+        Float3[] vectors = c.T3db.StarVectors;
         var a = new StarIndexBuffer(managed.Count);
         var b = new StarIndexBuffer(managed.Count);
         var rng = new Rng(0x5eed_51db);
         int diffs = 0;
         for (int q = 0; q < 2000; q++)
         {
-            Vec3f dir = rng.Direction();
+            Float3 dir = rng.Direction();
             float radius = q % 10 == 0 ? rng.Unit() * 1.8f : rng.Unit() * 0.15f; // mostly FOV-sized, some ≥ 90°
             managed.QueryIndicesFromUvec(dir, radius, a);
             mapped.QueryIndicesFromUvec(dir, radius, b);

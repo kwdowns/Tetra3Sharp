@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -21,26 +20,26 @@ public sealed partial class SolverDatabase
     /// <summary><see cref="Validate()"/>, scanning the pattern table on up to <paramref name="maxDegreeOfParallelism"/> threads.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDegreeOfParallelism"/> is 0 or below −1.</exception>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
-    public void Validate(int maxDegreeOfParallelism) => Validate(scanPatternIndices: true, Par.Workers(maxDegreeOfParallelism));
+    public void Validate(int maxDegreeOfParallelism) => Validate(scanPatternIndices: true, ParallelParts.Workers(maxDegreeOfParallelism));
 
     /// <summary><see cref="FromBytes(ReadOnlySpan{byte})"/> with a parallel validation.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDegreeOfParallelism"/> is 0 or below −1.</exception>
     public static SolverDatabase FromBytes(ReadOnlySpan<byte> bytes, int maxDegreeOfParallelism) =>
-        Decode(bytes, null, Par.Workers(maxDegreeOfParallelism));
+        Decode(bytes, null, ParallelParts.Workers(maxDegreeOfParallelism));
 
     /// <summary><see cref="FromArray(byte[])"/> with a parallel validation.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDegreeOfParallelism"/> is 0 or below −1.</exception>
     public static SolverDatabase FromArray(byte[] bytes, int maxDegreeOfParallelism)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        return Decode(bytes, bytes, Par.Workers(maxDegreeOfParallelism));
+        return Decode(bytes, bytes, ParallelParts.Workers(maxDegreeOfParallelism));
     }
 
     /// <summary><see cref="LoadFromFile(string)"/> with a parallel validation.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDegreeOfParallelism"/> is 0 or below −1.</exception>
     public static SolverDatabase LoadFromFile(string path, int maxDegreeOfParallelism)
     {
-        int workers = Par.Workers(maxDegreeOfParallelism);
+        int workers = ParallelParts.Workers(maxDegreeOfParallelism);
         byte[] bytes;
         try
         {
@@ -59,7 +58,7 @@ public sealed partial class SolverDatabase
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDegreeOfParallelism"/> is 0 or below −1.</exception>
     public static SolverDatabase OpenMapped(string path, int maxDegreeOfParallelism)
     {
-        int workers = Par.Workers(maxDegreeOfParallelism);
+        int workers = ParallelParts.Workers(maxDegreeOfParallelism);
         ArgumentException.ThrowIfNullOrEmpty(path);
         return StarDbFile.Open(path, workers).Database;
     }
@@ -67,5 +66,5 @@ public sealed partial class SolverDatabase
     /// <summary><see cref="LoadMapped(ReadOnlySpan{byte})"/>, checking the star-index section on up to <paramref name="maxDegreeOfParallelism"/> threads.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDegreeOfParallelism"/> is 0 or below −1.</exception>
     public static SolverDatabase LoadMapped(ReadOnlySpan<byte> bytes, int maxDegreeOfParallelism) =>
-        StarDbFile.Load(bytes, Par.Workers(maxDegreeOfParallelism)).Database;
+        StarDbFile.Load(bytes, ParallelParts.Workers(maxDegreeOfParallelism)).Database;
 }

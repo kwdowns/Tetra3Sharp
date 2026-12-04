@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -83,14 +82,14 @@ public readonly partial record struct CameraModel
         {
             throw new ArgumentOutOfRangeException(imageWidth == 0 ? nameof(imageWidth) : nameof(imageHeight), $"image dimensions must be non-zero, got {imageWidth}x{imageHeight}");
         }
-        return FromFov(RustMath.ToRadians(fovDeg), imageWidth, imageHeight);
+        return FromFov(FloatMath.ToRadians(fovDeg), imageWidth, imageHeight);
     }
 
     /// <summary>Pixel scale in radians per pixel at the image centre: <c>1 / focal_length_px</c>.</summary>
     public double PixelScale() => 1.0 / FocalLengthPx;
 
     /// <summary>Horizontal field of view in degrees, using <see cref="ImageWidth"/>.</summary>
-    public double FovDeg() => RustMath.ToDegrees(FovRad());
+    public double FovDeg() => FloatMath.ToDegrees(FovRad());
 
     /// <summary>Horizontal field of view in radians: <c>2·atan((W / 2) / f)</c>.</summary>
     public double FovRad() => 2.0 * Math.Atan(((double)ImageWidth / 2.0) / FocalLengthPx);

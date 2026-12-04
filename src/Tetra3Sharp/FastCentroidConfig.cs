@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;

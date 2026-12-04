@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.Solver;
 
@@ -9,17 +9,17 @@ namespace Tetra3Sharp.Solver;
 /// </summary>
 internal readonly unsafe struct SpanVectorSourceI32 : IPatternVectorSource<int>
 {
-    private readonly Vec3f* _vectors;
+    private readonly Float3* _vectors;
     private readonly int _length;
 
-    public SpanVectorSourceI32(Vec3f* vectors, int length)
+    public SpanVectorSourceI32(Float3* vectors, int length)
     {
         _vectors = vectors;
         _length = length;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Vec3f VectorOf(int index)
+    public Float3 VectorOf(int index)
     {
         int i = index;
         if ((uint)i >= (uint)_length) ThrowOutOfRange();

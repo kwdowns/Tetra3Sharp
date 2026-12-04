@@ -1,6 +1,7 @@
+using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.Serialization;
 
@@ -174,7 +175,7 @@ internal sealed class SolveResultJsonConverter : JsonConverter<SolveResult>
                             default: return false;
                         }
                     });
-                    s.Quaternion = new QuaternionF(qw, qx, qy, qz);
+                    s.Quaternion = new Quaternion(qx, qy, qz, qw);
                     return true;
                 case "fov_rad": s.FovRad = JsonRust.ReadSingle(ref r); return true;
                 case "num_matches": r.Read(); s.NumMatches = r.GetUInt32(); return true;
@@ -185,7 +186,7 @@ internal sealed class SolveResultJsonConverter : JsonConverter<SolveResult>
                 case "solve_time_ms": s.SolveTimeMs = JsonRust.ReadSingle(ref r); return true;
                 case "attitude_cov_rad2":
                     double[] c = ReadMatrix(ref r, 3);
-                    s.AttitudeCov = new Mat3d(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
+                    s.AttitudeCov = new Double3x3(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
                     return true;
                 case "parity_flip": r.Read(); s.ParityFlip = r.GetBoolean(); return true;
                 case "observer_velocity_km_s":

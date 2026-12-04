@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
@@ -55,7 +56,7 @@ public sealed class PublicApiTests
             int[] idx = [.. golden.GetProperty("matched_centroids").EnumerateArray().Select(e => e.GetInt32())];
             Assert.Equal(idx, s.MatchedCentroidIndices.ToArray());
             float[] q = [.. golden.GetProperty("quaternion_wxyz").EnumerateArray().Select(e => (float)e.GetDouble())];
-            Assert.Equal(new QuaternionF(q[0], q[1], q[2], q[3]), s.Quaternion);
+            Assert.Equal(new Quaternion(q[1], q[2], q[3], q[0]), s.Quaternion);
             // pixel_to_world / world_to_pixel round-trip on a matched centroid.
             Centroid c = centroids[s.MatchedCentroidIndices[0]];
             (double ra, double dec) = s.PixelToWorld(c.X, c.Y);
@@ -92,7 +93,7 @@ public sealed class PublicApiTests
         {
             PlateSolver solver = (OracleDatabases.T3m).CreateSolver();
             float[] q = [.. golden.GetProperty("quaternion_wxyz").EnumerateArray().Select(e => (float)e.GetDouble())];
-            var lisQuat = new QuaternionF(q[0], q[1], q[2], q[3]);
+            var lisQuat = new Quaternion(q[1], q[2], q[3], q[0]);
             double lisRa = golden.GetProperty("ra_deg").GetDouble(), lisDec = golden.GetProperty("dec_deg").GetDouble();
 
             // A good hint tracks (strict: no lost-in-space search runs).
@@ -106,7 +107,7 @@ public sealed class PublicApiTests
             Assert.All(t.Solution.MatchedCentroidIndices.ToArray(), i => Assert.InRange(i, 0, centroids.Length - 1));
 
             // A wrong hint fails under strict_hint ...
-            config.AttitudeHint = new QuaternionF(1f, 0f, 0f, 0f);
+            config.AttitudeHint = Quaternion.Identity;
             SolveResult strict = solver.SolveFromCentroids(centroids, config);
             Assert.False(strict.IsSuccess);
             Assert.Equal(SolveStatus.NoMatch, strict.Status);

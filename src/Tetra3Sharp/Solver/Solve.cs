@@ -1,6 +1,8 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
+using Tetra3Sharp.Sorting;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -47,7 +49,7 @@ internal static partial class Solve
         scratch.ReserveForSolve(db, config, working.AsSpan(0, n));
 
         // ── Tracking-mode shortcut: with a hint, try direct correspondence first ──
-        if (config.AttitudeHint is QuaternionF hint)
+        if (config.AttitudeHint is Quaternion hint)
         {
             if (Track.SolveWithHint(db, working.AsSpan(0, n), starVecs, config, hint, t0, scratch, out SolveStatus trackStatus))
             {
@@ -137,7 +139,7 @@ internal static partial class Solve
     /// </summary>
     internal static bool RefineAndFinalize(
         SolverDatabase db,
-        in Mat3f rotation,
+        in Float3x3 rotation,
         ReadOnlySpan<MatchPair> verifyMatches,
         ReadOnlySpan<Centroid> centroids,
         ReadOnlySpan<int> sortedIndices,
@@ -187,8 +189,8 @@ internal static partial class Solve
     {
         // The rotation comes straight from the constrained-fit parameters (θ, CRVAL); it is proper
         // regardless of parity, and the residuals below use the parity-applied pixels.
-        Mat3f refinedRotation = WcsRefine.RotationFromThetaCrval(wcs.ThetaRad, wcs.CrvalRa, wcs.CrvalDec);
-        Mat3f rt = refinedRotation.Transpose();
+        Float3x3 refinedRotation = WcsRefine.RotationFromThetaCrval(wcs.ThetaRad, wcs.CrvalRa, wcs.CrvalDec);
+        Float3x3 rt = refinedRotation.Transpose();
         float ps = (float)wcs.PixelScale;
         float refinedFov = (float)(2.0 * Math.Atan((wcs.PixelScale * (double)config.ImageWidth) / 2.0));
 
@@ -209,12 +211,12 @@ internal static partial class Solve
             float iy = (float)py * ps;
             const float iz = 1.0f;
             float norm = MathF.Sqrt((ix * ix) + (iy * iy) + (iz * iz));
-            Vec3f imgV = rt * new Vec3f(ix / norm, iy / norm, iz / norm);
-            Vec3f catV = starVectors.Get(catStar);
-            Vec3f cross = imgV.Cross(catV);
+            Float3 imgV = rt * new Float3(ix / norm, iy / norm, iz / norm);
+            Float3 catV = starVectors.Get(catStar);
+            Float3 cross = imgV.Cross(catV);
             residuals[k] = MathF.Atan2(cross.Norm(), imgV.Dot(catV));
         }
-        StableSort.Sort(residuals, ScratchArray.Ensure(ref s.ResidualSortScratch, m), default(PartialOrderF32));
+        StableSort.Sort(residuals, ScratchArray.Ensure(ref s.ResidualSortScratch, m), default(NaNEqualComparer));
         float rmse = 0.0f;
         if (m > 0)
         {
@@ -222,10 +224,10 @@ internal static partial class Solve
             foreach (float r in residuals) sum += r * r;
             rmse = MathF.Sqrt(sum / (float)m);
         }
-        float p90e = m == 0 ? 0.0f : residuals[(int)RustMath.ToU32Sat(0.9f * (float)(m - 1))];
+        float p90e = m == 0 ? 0.0f : residuals[(int)uint.CreateSaturating(0.9f * (float)(m - 1))];
         float maxErr = m == 0 ? 0.0f : residuals[m - 1];
 
-        sol.Quaternion = QuaternionF.From(Quatf.FromRotationMatrix(refinedRotation));
+        sol.Quaternion = QuaternionMath.FromRotationMatrix(refinedRotation);
         sol.FovRad = refinedFov;
         sol.NumMatches = (uint)m;
         sol.RmseRad = rmse;

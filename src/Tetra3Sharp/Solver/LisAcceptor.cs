@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -53,11 +53,11 @@ internal sealed class LisAcceptor : IHypothesisAcceptor
 
         // ── Pre-gate ── every verified candidate consumes one unit of the correction budget.
         CandidatesTested++;
-        if (probMismatch >= RustMath.Max(config.MatchThreshold, PregateCeiling)) return false;
+        if (probMismatch >= double.MaxNumber(config.MatchThreshold, PregateCeiling)) return false;
 
         if (Log.For(LogLevel.Debug) is { } log)
         {
-            Log.CandidateRefining(log, CandidatesTested, s.CoarseMatches.Count, probMismatch, RustMath.ToDegrees(fov));
+            Log.CandidateRefining(log, CandidatesTested, s.CoarseMatches.Count, probMismatch, FloatMath.ToDegrees(fov));
         }
 
         // ── WCS refinement, scale locked to the pattern-match FOV ──
@@ -71,7 +71,7 @@ internal sealed class LisAcceptor : IHypothesisAcceptor
         Solution result = s.Solution;
 
         // ── Post-refinement verification (the acceptance test) ──
-        Mat3f refinedRotation = WcsRefine.RotationFromThetaCrval(result.ThetaRad, result.CrvalRaRad, result.CrvalDecRad);
+        Float3x3 refinedRotation = WcsRefine.RotationFromThetaCrval(result.ThetaRad, result.CrvalRaRad, result.CrvalDecRad);
         // Re-verify at the refined scale: rebuild exactly when the hypothesis vectors sit at another.
         CentroidVectors reverify;
         if (h.Vectors.PixelScale == (float)psFov)
@@ -81,12 +81,12 @@ internal sealed class LisAcceptor : IHypothesisAcceptor
         else
         {
             float sign = h.Vectors.ParityFlip ? -1.0f : 1.0f;
-            Span<Vec3f> buf = ScratchArray.Ensure(ref s.Reverify, _nCentroids).AsSpan(0, _nCentroids);
+            Span<Float3> buf = ScratchArray.Ensure(ref s.Reverify, _nCentroids).AsSpan(0, _nCentroids);
             Preprocess.CentroidUnitVectors(centroids, sortedIndices, (float)psFov, sign, buf);
             reverify = new CentroidVectors((float)psFov, h.Vectors.ParityFlip, buf);
         }
         float psRefined = (float)(1.0 / result.CameraModel.FocalLengthPx);
-        float sigmaRefined = RustMath.Max(result.RmseRad, Solve.RefinedSigmaFloorPx * psRefined);
+        float sigmaRefined = float.MaxNumber(result.RmseRad, Solve.RefinedSigmaFloorPx * psRefined);
         double pRefined = Verify.VerifyAttitude(
             _db, refinedRotation, reverify, _matchCentroidCount, result.FovRad, config, _starVectors,
             h.Pattern, sigmaPx, VerifyStage.Refined(sigmaRefined), s.Verify, s.RefinedMatches);
@@ -102,7 +102,7 @@ internal sealed class LisAcceptor : IHypothesisAcceptor
 
         if (Log.For(LogLevel.Debug) is { } matchLog)
         {
-            Log.Match(matchLog, s.RefinedMatches.Count, CandidatesTested, correctedProb, RustMath.ToDegrees(result.FovRad));
+            Log.Match(matchLog, s.RefinedMatches.Count, CandidatesTested, correctedProb, FloatMath.ToDegrees(result.FovRad));
         }
         result.Prob = correctedProb;
         return true;

@@ -1,6 +1,7 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Tetra3Sharp.Distortions;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using CatalogVectors = Tetra3Sharp.Solver.StarVectors;
 
@@ -143,7 +144,7 @@ public sealed partial class SolverDatabase
         var points = new List<MatchedPoint>();
         List<MatchPair> pairs = DistortionFit.MatchedPairs(solution, cents.Length, idToIdx);
         DistortionFit.ProjectMatches(
-            solution.Quaternion.ToQuatf().ToRotationMatrix(),
+            QuaternionMath.ToRotationMatrix(solution.Quaternion),
             CollectionsMarshal.AsSpan(pairs),
             cents,
             CatalogVectors.WithObserverVelocity(StarVectors, solution.ObserverVelocityKmS),
@@ -172,7 +173,7 @@ public sealed partial class SolverDatabase
     }
 
     /// <summary>One successful, majority-parity image of a multi-image calibration.</summary>
-    private sealed record CalibrationImage(Solution Sol, Centroid[] Centroids, Mat3f Rotation, float FovRad, CatalogVectors Stars);
+    private sealed record CalibrationImage(Solution Sol, Centroid[] Centroids, Float3x3 Rotation, float FovRad, CatalogVectors Stars);
 
     /// <summary>One image after per-image WCS refinement.</summary>
     private sealed record RefinedImage(Centroid[] Centroids, MatchPair[] Matches, double CrvalRa, double CrvalDec, Matrix2D CdMatrix, CatalogVectors Stars);
@@ -202,7 +203,7 @@ public sealed partial class SolverDatabase
         {
             if (s is not null && s.ParityFlip == parityFlip) fovs.Add(s.FovRad);
         }
-        fovs.Sort(RustMath.TotalCmp);
+        fovs.Sort(FloatMath.TotalOrder);
         if (fovs.Count == 0) throw Tetra3Exception.InvalidInput("calibrate_camera: no solves agree on parity");
         float medianFov = fovs[fovs.Count / 2];
         // Anchor pixel scale (1/f) from the median FOV; radial fits fold their γ into it.
@@ -223,7 +224,7 @@ public sealed partial class SolverDatabase
             imageData.Add(new CalibrationImage(
                 sol,
                 centroids[idx],
-                sol.Quaternion.ToQuatf().ToRotationMatrix(),
+                QuaternionMath.ToRotationMatrix(sol.Quaternion),
                 sol.FovRad,
                 CatalogVectors.WithObserverVelocity(StarVectors, sol.ObserverVelocityKmS)));
         }
@@ -281,7 +282,7 @@ public sealed partial class SolverDatabase
             var allPoints = new List<MatchedPoint>();
             foreach (RefinedImage r in refined)
             {
-                (Mat3f rot, _, _) = WcsRefine.WcsToRotation(r.CdMatrix, r.CrvalRa, r.CrvalDec, imageWidth);
+                (Float3x3 rot, _, _) = WcsRefine.WcsToRotation(r.CdMatrix, r.CrvalRa, r.CrvalDec, imageWidth);
                 DistortionFit.ProjectMatches(rot, r.Matches, r.Centroids, r.Stars, paritySign, globalPixelScale, allPoints);
             }
 

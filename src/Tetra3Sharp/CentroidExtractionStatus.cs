@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Tetra3Sharp.Numerics;
 
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;

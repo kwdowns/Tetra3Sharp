@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using System.Numerics;
 using System.Reflection;
 using Tetra3Sharp.Tests.Fixtures;
 using Tetra3Sharp.Tests.Solver;
@@ -65,7 +66,7 @@ public sealed class MetricsTests
         Assert.Empty(collector.Take("tetra3sharp.solve.patterns_checked"));
         Assert.Empty(collector.Take("tetra3sharp.solve.verifications"));
 
-        var hinted = new SolveConfig { AttitudeHint = new QuaternionF(1, 0, 0, 0) };
+        var hinted = new SolveConfig { AttitudeHint = Quaternion.Identity };
         solver.SolveFromCentroids([new Centroid(1, 2)], hinted);
         Assert.Equal("tracking", Assert.Single(collector.Take("tetra3sharp.solves")).Tags[Mode]);
 
@@ -114,7 +115,7 @@ public sealed class MetricsTests
         Assert.Equal("tracking", tv.Tags[Mode]);
 
         // A hint far off with fall-back: the lost-in-space search produces the result.
-        track.AttitudeHint = new QuaternionF(0, 1, 0, 0);
+        track.AttitudeHint = new Quaternion(1, 0, 0, 0);
         track.StrictHint = false;
         Assert.True(solver.SolveFromCentroids(c, track).IsSuccess);
         Assert.Equal("lost_in_space", Assert.Single(collector.Take("tetra3sharp.solves")).Tags[Mode]);

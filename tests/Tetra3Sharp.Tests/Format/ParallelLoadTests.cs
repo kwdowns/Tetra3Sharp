@@ -100,7 +100,7 @@ public sealed class ParallelLoadTests
             using SolverDatabase mapped = SolverDatabase.LoadMapped(t3m, dop);
             DatabaseTests.AssertSame(seqMapped.Database, mapped);
             db.Validate(dop);
-            Assert.Equal(db.PatternCatalog.MaxStarIndex(), db.PatternCatalog.MaxStarIndex(Tetra3Sharp.Numerics.Par.Workers(dop)));
+            Assert.Equal(db.PatternCatalog.MaxStarIndex(), db.PatternCatalog.MaxStarIndex(Tetra3Sharp.ParallelParts.Workers(dop)));
         }
     }
 

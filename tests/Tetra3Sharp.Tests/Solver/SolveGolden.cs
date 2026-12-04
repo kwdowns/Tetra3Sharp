@@ -1,7 +1,8 @@
+using System.Numerics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 
@@ -53,8 +54,8 @@ internal static class SolveGolden
     public static SolveConfig OracleConfig(JsonElement kwargs, uint width, uint height, ulong? maxPatternsOverride = null, double? fovMaxErrorDegOverride = null)
     {
         float fovDeg = (float)kwargs.GetProperty("fov_estimate_deg").GetDouble();
-        SolveConfig c = SolveConfig.Create(RustMath.ToRadians(fovDeg), width, height);
-        c.FovMaxErrorRad = RustMath.ToRadians((float)(fovMaxErrorDegOverride ?? kwargs.GetProperty("fov_max_error_deg").GetDouble()));
+        SolveConfig c = SolveConfig.Create(FloatMath.ToRadians(fovDeg), width, height);
+        c.FovMaxErrorRad = FloatMath.ToRadians((float)(fovMaxErrorDegOverride ?? kwargs.GetProperty("fov_max_error_deg").GetDouble()));
         c.MatchRadius = (float)kwargs.GetProperty("match_radius").GetDouble();
         c.MatchThreshold = kwargs.GetProperty("match_threshold").GetDouble();
         c.SolveTimeoutMs = kwargs.GetProperty("solve_timeout_ms").ValueKind == JsonValueKind.Null ? null : kwargs.GetProperty("solve_timeout_ms").GetUInt64();
@@ -69,9 +70,9 @@ internal static class SolveGolden
     /// </summary>
     public static void ApplyHint(SolveConfig c, JsonElement hintWxyz, JsonElement trackKwargs, double? hintUncertaintyDegOverride = null)
     {
-        c.AttitudeHint = new QuaternionF(
+        c.AttitudeHint = QuaternionMath.Create(
             (float)hintWxyz[0].GetDouble(), (float)hintWxyz[1].GetDouble(), (float)hintWxyz[2].GetDouble(), (float)hintWxyz[3].GetDouble());
-        c.HintUncertaintyRad = RustMath.ToRadians((float)(hintUncertaintyDegOverride ?? trackKwargs.GetProperty("hint_uncertainty_deg").GetDouble()));
+        c.HintUncertaintyRad = FloatMath.ToRadians((float)(hintUncertaintyDegOverride ?? trackKwargs.GetProperty("hint_uncertainty_deg").GetDouble()));
         c.StrictHint = trackKwargs.GetProperty("strict_hint").GetBoolean();
     }
 

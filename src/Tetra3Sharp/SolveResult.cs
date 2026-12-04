@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using System.Numerics;
 using Tetra3Sharp.Scratch;
 using Tetra3Sharp.Solver;
 
@@ -67,7 +67,7 @@ public readonly partial struct SolveResult : IEquatable<SolveResult>
     public ReadOnlySpan<long> MatchedCatalogIds => Required.MatchedCatalogIds;
 
     /// <summary>Quaternion rotating ICRS vectors into the camera frame.</summary>
-    public QuaternionF Quaternion => Required.Quaternion;
+    public Quaternion Quaternion => Required.Quaternion;
 
     /// <summary>The ICRS→camera rotation matrix.</summary>
     public Matrix3F RotationMatrixIcrsToCamera => Required.RotationMatrixIcrsToCamera;

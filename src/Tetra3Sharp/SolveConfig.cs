@@ -1,5 +1,5 @@
+using System.Numerics;
 using System.Diagnostics.CodeAnalysis;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -87,10 +87,10 @@ public sealed partial class SolveConfig
     // ── Tracking (inert unless AttitudeHint is set) ──
 
     /// <summary>Optional attitude hint (ICRS→camera, like <see cref="Solution.Quaternion"/>); selects tracking mode.</summary>
-    public QuaternionF? AttitudeHint { get; set; }
+    public Quaternion? AttitudeHint { get; set; }
 
     /// <summary>Angular uncertainty (radians) of <see cref="AttitudeHint"/>. Default 1°.</summary>
-    public float HintUncertaintyRad { get; set; } = RustMath.ToRadians(1.0f);
+    public float HintUncertaintyRad { get; set; } = FloatMath.ToRadians(1.0f);
 
     /// <summary>When true, a failed hinted solve does not fall back to lost-in-space.</summary>
     public bool StrictHint { get; set; }

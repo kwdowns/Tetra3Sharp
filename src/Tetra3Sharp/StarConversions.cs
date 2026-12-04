@@ -1,5 +1,4 @@
 using Tetra3Sharp.Catalogs;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -68,8 +67,8 @@ internal static class StarConversions
     /// </summary>
     internal static CatalogStar FromGaia(in GaiaStar star, double? epochYear)
     {
-        double raRad = RustMath.ToRadians((double)star.RaDeg);
-        double decRad = RustMath.ToRadians((double)star.DecDeg);
+        double raRad = FloatMath.ToRadians((double)star.RaDeg);
+        double decRad = FloatMath.ToRadians((double)star.DecDeg);
 
         float ra;
         float dec;

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
@@ -60,17 +60,17 @@ public class LegacyDatabaseOracleTests
         SolverDatabase v2 = SolverDatabase.FromBytes(legacy.ToBytes());
 
         // Orion, 30° square field (the databases were built for a 40° maximum FOV, stars to V 5).
-        float ra = RustMath.ToRadians(83.0f);
-        float dec = RustMath.ToRadians(-1.0f);
-        Mat3f rot = SyntheticSky.RotationFromRaDecRoll(ra, dec, 0.3f);
-        var boresight = new Vec3f(MathF.Cos(dec) * MathF.Cos(ra), MathF.Cos(dec) * MathF.Sin(ra), MathF.Sin(dec));
-        float fovRad = RustMath.ToRadians(30.0f);
+        float ra = FloatMath.ToRadians(83.0f);
+        float dec = FloatMath.ToRadians(-1.0f);
+        Float3x3 rot = SyntheticSky.RotationFromRaDecRoll(ra, dec, 0.3f);
+        var boresight = new Float3(MathF.Cos(dec) * MathF.Cos(ra), MathF.Cos(dec) * MathF.Sin(ra), MathF.Sin(dec));
+        float fovRad = FloatMath.ToRadians(30.0f);
         float pixelScale = SyntheticSky.PixelScale(fovRad, 1024);
         List<Centroid> centroids = IntegrationTests.GenerateCentroids(legacy, rot, boresight, fovRad / 2.0f, pixelScale);
         Assert.True(centroids.Count >= 4, $"only {centroids.Count} centroids");
 
         SolveConfig config = SolveConfig.Create(fovRad, 1024, 1024);
-        config.FovMaxErrorRad = RustMath.ToRadians(5.0f);
+        config.FovMaxErrorRad = FloatMath.ToRadians(5.0f);
         SolveResult a = legacy.SolveFromCentroids(centroids.ToArray(), config);
         SolveResult b = v2.SolveFromCentroids(centroids.ToArray(), config);
         Assert.True(a.IsSuccess, a.ToString());
@@ -84,7 +84,7 @@ public class LegacyDatabaseOracleTests
         Assert.Equal(sa.MatchedCatalogIds.ToArray(), sb.MatchedCatalogIds.ToArray());
         Assert.Equal(sa.MatchedCentroidIndices.ToArray(), sb.MatchedCentroidIndices.ToArray());
         float err = IntegrationTests.AngularSeparation(
-            IntegrationTests.Boresight(a.Solution!.Quaternion.ToQuatf()), boresight);
-        Assert.True(err < RustMath.ToRadians(0.5f), $"boresight error {RustMath.ToDegrees(err)}°");
+            IntegrationTests.Boresight(a.Solution!.Quaternion), boresight);
+        Assert.True(err < FloatMath.ToRadians(0.5f), $"boresight error {FloatMath.ToDegrees(err)}°");
     }
 }

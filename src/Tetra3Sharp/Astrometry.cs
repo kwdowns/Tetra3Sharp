@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
@@ -17,7 +17,7 @@ public static class Astrometry
     /// <param name="daysSinceJ2000">Days since J2000.0 (2000 January 1, 12:00 TT).</param>
     public static Vector3D EarthBarycentricVelocity(double daysSinceJ2000)
     {
-        Vec3d v = Aberration.EarthBarycentricVelocity(daysSinceJ2000);
+        Double3 v = Aberration.EarthBarycentricVelocity(daysSinceJ2000);
         return new Vector3D(v.X, v.Y, v.Z);
     }
 

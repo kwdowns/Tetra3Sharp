@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Sorting;
 
 namespace Tetra3Sharp.CentroidExtraction;
 
@@ -31,7 +31,7 @@ internal static class ExtractionMath
         {
             float prev = float.NegativeInfinity;
             ReadOnlySpan<float> lower = values[..(n / 2)];
-            for (int i = 0; i < lower.Length; i++) prev = RustMath.Max(prev, lower[i]);
+            for (int i = 0; i < lower.Length; i++) prev = float.MaxNumber(prev, lower[i]);
             return (prev + nth) / 2.0f;
         }
         return nth;
@@ -45,9 +45,9 @@ internal static class ExtractionMath
     {
         double trace = cxx + cyy;
         double det = (cxx * cyy) - (cxy * cxy);
-        double disc = Math.Sqrt(RustMath.Max((trace * trace) - (4.0 * det), 0.0));
+        double disc = Math.Sqrt(double.MaxNumber((trace * trace) - (4.0 * det), 0.0));
         double lambdaMax = (trace + disc) / 2.0;
-        double lambdaMin = RustMath.Max(trace - disc, 1e-12) / 2.0;
+        double lambdaMin = double.MaxNumber(trace - disc, 1e-12) / 2.0;
         return (float)Math.Sqrt(lambdaMax / lambdaMin);
     }
 

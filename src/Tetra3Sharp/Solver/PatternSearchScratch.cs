@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -12,9 +12,9 @@ internal sealed class PatternSearchScratch
 {
     internal float[] FovValues = new float[64];
     internal int FovCount;
-    internal Vec3f[] CentroidVectors = new Vec3f[256];
-    internal Vec3f[] Flipped = new Vec3f[256];
-    internal Vec3f[] Rebuilt = new Vec3f[256];
+    internal Float3[] CentroidVectors = new Float3[256];
+    internal Float3[] Flipped = new Float3[256];
+    internal Float3[] Rebuilt = new Float3[256];
     internal bool[] Keep = new bool[256];
     internal int[] PatternInds = new int[256];
     internal KeyEntry[] Keys = new KeyEntry[64];

@@ -1,5 +1,6 @@
+using System.Numerics;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -29,7 +30,7 @@ internal static class Track
         ReadOnlySpan<Centroid> preprocessed,
         in StarVectors starVectors,
         SolveConfig config,
-        in QuaternionF hint,
+        in Quaternion hint,
         SolveClock t0,
         SolveScratch s,
         out SolveStatus status)
@@ -52,15 +53,15 @@ internal static class Track
         }
 
         // ── Hint geometry ── boresight in ICRS = Rᵀ·[0,0,1] = third row of R.
-        Mat3f rHint = hint.ToQuatf().ToRotationMatrix();
-        var boresightIcrs = new Vec3f(rHint.M20, rHint.M21, rHint.M22);
+        Float3x3 rHint = QuaternionMath.ToRotationMatrix(hint);
+        var boresightIcrs = new Float3(rHint.M20, rHint.M21, rHint.M22);
 
         // Cone radius: half the diagonal FOV + hint uncertainty + a small margin.
         float fovDiagonal = fovRad * Verify.DiagonalFactor(config);
         float coneRadius = (fovDiagonal / 2.0f) + config.HintUncertaintyRad + (2.0f * pixelScale);
         db.StarCatalog.QueryIndicesFromUvecCached(boresightIcrs, coneRadius, db.StarVectors, ts.Nearby);
         ReadOnlySpan<int> nearby = ts.Nearby.AsSpan();
-        if (Log.For(LogLevel.Debug) is { } log) Log.TrackingHintCone(log, RustMath.ToDegrees(coneRadius), nearby.Length);
+        if (Log.For(LogLevel.Debug) is { } log) Log.TrackingHintCone(log, FloatMath.ToDegrees(coneRadius), nearby.Length);
         if (nearby.Length < MinHintMatches) return false;
 
         // ── Sort centroids by brightness (as lost-in-space) and trim to the verification budget ──
@@ -70,7 +71,7 @@ internal static class Track
         int matchCentroidCount = (int)Math.Min((uint)n, db.Props.VerificationStarsPerFov);
 
         // ── Centroid unit vectors in the camera frame, parity applied ──
-        Span<Vec3f> centroidVectors = ScratchArray.Ensure(ref ts.CentroidVectors, n).AsSpan(0, n);
+        Span<Float3> centroidVectors = ScratchArray.Ensure(ref ts.CentroidVectors, n).AsSpan(0, n);
         Preprocess.CentroidUnitVectors(preprocessed, sorted, pixelScale, paritySign, centroidVectors);
 
         // ── Project candidate catalog stars to camera-plane angles through the hint (cam = R·icrs) ──
@@ -80,7 +81,7 @@ internal static class Track
         projected.Clear();
         foreach (int catIdx in nearby)
         {
-            Vec3f camV = rHint * starVectors.Get(catIdx);
+            Float3 camV = rHint * starVectors.Get(catIdx);
             if (camV.Z > 0.0f)
             {
                 float cx = camV.X / camV.Z;
@@ -92,23 +93,23 @@ internal static class Track
         if (projected.Count < MinHintMatches) return false;
 
         // ── Initial centroid → catalog matching: the larger of the hint uncertainty and the LIS radius ──
-        float hintMatchRadius = RustMath.Max(config.HintUncertaintyRad, config.MatchRadius * fovRad);
+        float hintMatchRadius = float.MaxNumber(config.HintUncertaintyRad, config.MatchRadius * fovRad);
         ScratchList<MatchPair> initial = ts.InitialMatches;
         Verify.FindCentroidMatches(
             centroidVectors[..Math.Min(matchCentroidCount, centroidVectors.Length)], projected.Span, hintMatchRadius, s.Verify, initial);
         if (Log.For(LogLevel.Debug) is { } nnLog)
         {
-            Log.TrackingInitialMatch(nnLog, initial.Count, RustMath.ToDegrees(hintMatchRadius) * 3600.0f);
+            Log.TrackingInitialMatch(nnLog, initial.Count, FloatMath.ToDegrees(hintMatchRadius) * 3600.0f);
         }
         if (initial.Count < MinHintMatches) return false;
 
         // ── Wahba SVD on the initial correspondences ── a failed SVD or det ≤ 0 (parity mismatch) fails.
-        Mat3d h = Mat3d.Zero;
+        Double3x3 h = Double3x3.Zero;
         foreach (ref readonly MatchPair m in initial.Span)
         {
             h = Wahba.Accumulate(h, centroidVectors[m.Point], starVectors.Get(m.Cat));
         }
-        if (!Wahba.TryRotation(h, out Mat3f rotation)) return false;
+        if (!Wahba.TryRotation(h, out Float3x3 rotation)) return false;
         float det = rotation.Det();
         if (float.IsNaN(det) || det <= 0.0f) return false;
 

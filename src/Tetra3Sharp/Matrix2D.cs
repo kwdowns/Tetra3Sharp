@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
 using Tetra3Sharp.Catalogs;

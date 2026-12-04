@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
 using Tetra3Sharp;
@@ -34,26 +35,26 @@ public class TrackSolveBench
         (_db, _path) = SolveBenchData.OpenDatabase("tracksolvebench");
         _solver = _db.CreateSolver();
         (_centroids, uint w, uint h) = SolveBenchData.LoadFrame(Frame);
-        SolveConfig lis = SolveConfig.Create(Tetra3Sharp.Numerics.RustMath.ToRadians(8.9f), w, h);
-        lis.FovMaxErrorRad = Tetra3Sharp.Numerics.RustMath.ToRadians(0.5f);
+        SolveConfig lis = SolveConfig.Create(Tetra3Sharp.FloatMath.ToRadians(8.9f), w, h);
+        lis.FovMaxErrorRad = Tetra3Sharp.FloatMath.ToRadians(0.5f);
         lis.SolveTimeoutMs = null;
         lis.MaxPatternsChecked = 200_000;
         SolveResult r = _solver.SolveFromCentroids(_centroids, lis);
         if (!r.IsSuccess) throw new InvalidOperationException($"{Frame}: lost-in-space setup solve failed ({r.Status})");
 
         // Hint: the solution rotated 0.1° about a fixed oblique axis (q_perturb · q).
-        QuaternionF q = r.Solution!.Quaternion;
+        Quaternion q = r.Solution!.Quaternion;
         float half = 0.5f * (0.1f * MathF.PI / 180.0f);
         float s = MathF.Sin(half) / MathF.Sqrt(3.0f);
         float c = MathF.Cos(half);
-        var hint = new QuaternionF(
-            (c * q.W) - (s * q.X) - (s * q.Y) - (s * q.Z),
+        var hint = new Quaternion(
             (c * q.X) + (s * q.W) + (s * q.Z) - (s * q.Y),
             (c * q.Y) + (s * q.W) + (s * q.X) - (s * q.Z),
-            (c * q.Z) + (s * q.W) + (s * q.Y) - (s * q.X));
+            (c * q.Z) + (s * q.W) + (s * q.Y) - (s * q.X),
+            (c * q.W) - (s * q.X) - (s * q.Y) - (s * q.Z));
         _config = SolveConfig.WithCameraModel(r.Solution.CameraModel);
         _config.AttitudeHint = hint;
-        _config.HintUncertaintyRad = Tetra3Sharp.Numerics.RustMath.ToRadians(1.0f);
+        _config.HintUncertaintyRad = Tetra3Sharp.FloatMath.ToRadians(1.0f);
         _config.StrictHint = true;
         _config.SolveTimeoutMs = null;
         if (!_solver.SolveFromCentroids(_centroids, _config).IsSuccess) throw new InvalidOperationException($"{Frame}: tracking setup solve failed");

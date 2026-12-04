@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;

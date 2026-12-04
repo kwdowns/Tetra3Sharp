@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
@@ -6,7 +6,7 @@ namespace Tetra3Sharp.Tests;
 
 public class StarCatalogTests
 {
-    private static float Deg2Rad(float d) => RustMath.ToRadians(d);
+    private static float Deg2Rad(float d) => FloatMath.ToRadians(d);
 
     /// <summary>The test-only <c>query_stars</c>: matching stars, in index order.</summary>
     private static CatalogStar[] QueryStars(StarCatalog catalog, float ra, float dec, float radius)
@@ -134,7 +134,7 @@ public class StarCatalogTests
             {
                 foreach (float raDeg in new[] { 10f, 100f, 200f, 300f })
                 {
-                    Vec3f dir = StarCatalogMath.RadecToUvec(Deg2Rad(raDeg), Deg2Rad(decDeg));
+                    Float3 dir = StarCatalogMath.RadecToUvec(Deg2Rad(raDeg), Deg2Rad(decDeg));
                     float radius = Deg2Rad(radiusDeg);
                     catalog.QueryIndicesFromUvec(dir, radius, got);
                     float cosR = MathF.Cos(radius);
@@ -193,7 +193,7 @@ public class StarCatalogTests
     {
         CatalogStar[] stars = SyntheticSky.UniformSky(20_000, 0xABCD_EF01_2345_6789UL);
         var catalog = new StarCatalog(16, stars);
-        var cache = new Vec3f[stars.Length];
+        var cache = new Float3[stars.Length];
         for (int i = 0; i < stars.Length; i++) cache[i] = stars[i].UVec();
 
         var rng = new Rng(0x0F0F_0F0F_1234_5678UL);
@@ -201,7 +201,7 @@ public class StarCatalogTests
         var b = new StarIndexBuffer();
         for (int q = 0; q < 300; q++)
         {
-            Vec3f dir = rng.Direction();
+            Float3 dir = rng.Direction();
             float radius = Deg2Rad(0.5f + (rng.Unit() * 100f));
             catalog.QueryIndicesFromUvec(dir, radius, a);
             catalog.QueryIndicesFromUvecCached(dir, radius, cache, b);
@@ -220,13 +220,13 @@ public class StarCatalogTests
         var catalog = new StarCatalog(4, stars);
 
         // Zero direction falls back to +X; radius clamps to [0, π].
-        Assert.Equal(1, catalog.QueryIndicesFromUvec(new Vec3f(0f, 0f, 0f), 0.01f, buf));
+        Assert.Equal(1, catalog.QueryIndicesFromUvec(new Float3(0f, 0f, 0f), 0.01f, buf));
         Assert.Equal(0, buf[0]);
         Assert.Equal(2, catalog.QueryIndices(0f, 0f, 10f, buf));
         Assert.Equal(1, catalog.QueryIndices(0f, 0f, -1f, buf));
 
         // Non-unit direction is normalized.
-        Assert.Equal(1, catalog.QueryIndicesFromUvec(new Vec3f(-5f, 0f, 0f), 0.01f, buf));
+        Assert.Equal(1, catalog.QueryIndicesFromUvec(new Float3(-5f, 0f, 0f), 0.01f, buf));
         Assert.Equal(1, buf[0]);
     }
 
@@ -237,7 +237,7 @@ public class StarCatalogTests
         var catalog = new StarCatalog(16, stars);
         var buf = new StarIndexBuffer(stars.Length);
         var rng = new Rng(42);
-        var dirs = new Vec3f[200];
+        var dirs = new Float3[200];
         for (int i = 0; i < dirs.Length; i++) dirs[i] = rng.Direction();
 
         // Warm up (JIT, tiering).

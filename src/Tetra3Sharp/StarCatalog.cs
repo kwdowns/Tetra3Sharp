@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
@@ -294,7 +294,7 @@ internal sealed class StarCatalog
     /// </summary>
     public int QueryIndices(float raRad, float decRad, float radiusRad, StarIndexBuffer output)
     {
-        Vec3f dir = StarCatalogMath.RadecToUvec(raRad, decRad);
+        Float3 dir = StarCatalogMath.RadecToUvec(raRad, decRad);
         return QueryIndicesFromUvec(dir, radiusRad, output);
     }
 
@@ -303,7 +303,7 @@ internal sealed class StarCatalog
     /// <paramref name="dir"/> is normalized internally; <paramref name="radiusRad"/> is clamped to
     /// [0, π]. Each candidate's unit vector is recomputed from its (RA, Dec).
     /// </summary>
-    public int QueryIndicesFromUvec(Vec3f dir, float radiusRad, StarIndexBuffer output) =>
+    public int QueryIndicesFromUvec(Float3 dir, float radiusRad, StarIndexBuffer output) =>
         QueryUncached(dir, radiusRad, output);
 
     /// <summary>
@@ -311,7 +311,7 @@ internal sealed class StarCatalog
     /// candidate's unit vector from <paramref name="unitVectors"/>, which MUST be index-aligned with
     /// <see cref="Stars"/>. The result is then identical, without the per-star trigonometry.
     /// </summary>
-    internal int QueryIndicesFromUvecCached(Vec3f dir, float radiusRad, ReadOnlySpan<Vec3f> unitVectors, StarIndexBuffer output)
+    internal int QueryIndicesFromUvecCached(Float3 dir, float radiusRad, ReadOnlySpan<Float3> unitVectors, StarIndexBuffer output)
     {
         Debug.Assert(unitVectors.Length == _count, "unit_vectors cache must be index-aligned with stars");
         var src = new CandidateSource(this, CandidateMode.CachedVectors) { Vectors = unitVectors };
@@ -319,13 +319,13 @@ internal sealed class StarCatalog
     }
 
     /// <summary>
-    /// <see cref="QueryIndicesFromUvecCached(Vec3f, float, ReadOnlySpan{Vec3f}, StarIndexBuffer)"/>
+    /// <see cref="QueryIndicesFromUvecCached(Float3, float, ReadOnlySpan{Float3}, StarIndexBuffer)"/>
     /// with the unit vectors as structure-of-arrays (the T3M <c>StarX/Y/Z</c> sections), each
     /// index-aligned with <see cref="Stars"/>. Our own overload: the dot product is formed exactly as
-    /// <see cref="Vec3f.Dot"/> forms it, so the result is identical.
+    /// <see cref="Float3.Dot"/> forms it, so the result is identical.
     /// </summary>
     internal int QueryIndicesFromUvecCached(
-        Vec3f dir,
+        Float3 dir,
         float radiusRad,
         ReadOnlySpan<float> x,
         ReadOnlySpan<float> y,
@@ -337,7 +337,7 @@ internal sealed class StarCatalog
         return QueryImpl(dir, radiusRad, ref src, output);
     }
 
-    private int QueryUncached(Vec3f dir, float radiusRad, StarIndexBuffer output)
+    private int QueryUncached(Float3 dir, float radiusRad, StarIndexBuffer output)
     {
         var src = new CandidateSource(this, _soa ? CandidateMode.RadecSoA : CandidateMode.Stars);
         return QueryImpl(dir, radiusRad, ref src, output);
@@ -370,13 +370,13 @@ internal sealed class StarCatalog
         public readonly ReadOnlySpan<CatalogStar> Stars;
         public readonly ReadOnlySpan<float> Ra;
         public readonly ReadOnlySpan<float> Dec;
-        public ReadOnlySpan<Vec3f> Vectors;
+        public ReadOnlySpan<Float3> Vectors;
         public ReadOnlySpan<float> X;
         public ReadOnlySpan<float> Y;
         public ReadOnlySpan<float> Z;
     }
 
-    private int QueryImpl(Vec3f dir, float radiusRad, ref CandidateSource src, StarIndexBuffer output)
+    private int QueryImpl(Float3 dir, float radiusRad, ref CandidateSource src, StarIndexBuffer output)
     {
         ArgumentNullException.ThrowIfNull(output);
         output.Clear();
@@ -407,8 +407,8 @@ internal sealed class StarCatalog
         float zCenter = Math.Clamp(dir.Z, -1f, 1f);
         float decCenter = MathF.Asin(zCenter);
         // Exact declination band of the cone, [δc − r, δc + r] clamped to the poles.
-        float zMin = MathF.Sin(RustMath.Max(decCenter - radius, -FracPi2));
-        float zMax = MathF.Sin(RustMath.Min(decCenter + radius, FracPi2));
+        float zMin = MathF.Sin(float.MaxNumber(decCenter - radius, -FracPi2));
+        float zMax = MathF.Sin(float.MinNumber(decCenter + radius, FracPi2));
 
         float phi = MathF.Atan2(dir.Y, dir.X);
         if (phi < 0f)
@@ -474,7 +474,7 @@ internal sealed class StarCatalog
         ref CandidateSource src,
         uint latBin,
         uint lonBin,
-        Vec3f dir,
+        Float3 dir,
         float cosRadius,
         StarIndexBuffer output)
     {
@@ -484,7 +484,7 @@ internal sealed class StarCatalog
         ReadOnlySpan<uint> indices = src.StarIndices;
 
         // One loop per source, so the mode test stays out of the per-star loop. Every branch forms
-        // the same unit vector and the same `Vec3f.Dot`.
+        // the same unit vector and the same `Float3.Dot`.
         switch (src.Mode)
         {
             case CandidateMode.CachedVectors:
@@ -498,7 +498,7 @@ internal sealed class StarCatalog
                 for (int flat = start; flat < end; flat++)
                 {
                     int starIdx = (int)indices[flat];
-                    if (dir.Dot(new Vec3f(src.X[starIdx], src.Y[starIdx], src.Z[starIdx])) >= cosRadius) output.Add(starIdx);
+                    if (dir.Dot(new Float3(src.X[starIdx], src.Y[starIdx], src.Z[starIdx])) >= cosRadius) output.Add(starIdx);
                 }
                 break;
             case CandidateMode.RadecSoA:
@@ -534,7 +534,7 @@ internal sealed class StarCatalog
     internal static uint ZToLatBin(uint nLat, float z)
     {
         float u = Math.Clamp((Math.Clamp(z, -1f, 1f) + 1f) * 0.5f, 0f, 1f);
-        uint idx = RustMath.ToU32Sat(MathF.Floor(u * (float)nLat));
+        uint idx = uint.CreateSaturating(MathF.Floor(u * (float)nLat));
         if (idx >= nLat)
         {
             idx = nLat - 1;
@@ -544,8 +544,8 @@ internal sealed class StarCatalog
 
     internal static uint PhiToLonBin(uint nLon, float phi)
     {
-        float u = Math.Clamp(phi / Tau, 0f, 1f - RustMath.F32Epsilon);
-        uint idx = RustMath.ToU32Sat(MathF.Floor(u * (float)nLon));
+        float u = Math.Clamp(phi / Tau, 0f, 1f - FloatMath.SingleEpsilon);
+        uint idx = uint.CreateSaturating(MathF.Floor(u * (float)nLon));
         if (idx >= nLon)
         {
             idx = nLon - 1;
@@ -588,7 +588,7 @@ internal sealed class StarCatalog
     /// </summary>
     internal static float ConeRaHalfSpan(float decLo, float decHi, float decC, float r)
     {
-        float span = RustMath.Max(ConeWidthAtDec(decLo, decC, r), ConeWidthAtDec(decHi, decC, r));
+        float span = float.MaxNumber(ConeWidthAtDec(decLo, decC, r), ConeWidthAtDec(decHi, decC, r));
         float cosR = MathF.Cos(r);
         if (cosR > 0f)
         {
@@ -596,10 +596,10 @@ internal sealed class StarCatalog
             if (MathF.Abs(s) <= 1f)
             {
                 float decStar = Math.Clamp(MathF.Asin(s), decLo, decHi);
-                span = RustMath.Max(span, ConeWidthAtDec(decStar, decC, r));
+                span = float.MaxNumber(span, ConeWidthAtDec(decStar, decC, r));
             }
         }
-        return RustMath.Min(span, Pi);
+        return float.MinNumber(span, Pi);
     }
 
     /// <summary>
@@ -678,12 +678,12 @@ internal sealed class StarCatalog
         return most;
     }
 
-    private static float WrapAngle(float thetaRad) => RustMath.RemEuclid(thetaRad, Tau);
+    private static float WrapAngle(float thetaRad) => FloatMath.EuclideanRemainder(thetaRad, Tau);
 
     /// <summary><c>normalize_or_fallback</c>: per-component division by the norm (not a reciprocal multiply).</summary>
-    private static Vec3f NormalizeOrFallback(Vec3f v)
+    private static Float3 NormalizeOrFallback(Float3 v)
     {
         float n = v.Norm();
-        return n > 0f ? v / n : new Vec3f(1f, 0f, 0f);
+        return n > 0f ? v / n : new Float3(1f, 0f, 0f);
     }
 }

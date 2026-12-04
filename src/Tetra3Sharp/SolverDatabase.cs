@@ -2,7 +2,8 @@ using System.Buffers.Binary;
 using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
+using Tetra3Sharp.Sorting;
 
 using Tetra3Sharp.CentroidExtraction;
 using Tetra3Sharp.Scratch;
@@ -63,7 +64,7 @@ public sealed partial class SolverDatabase : IDisposable
 
     internal SolverDatabase(
         StarCatalog starCatalog,
-        Vec3f[] starVectors,
+        Float3[] starVectors,
         long[] starCatalogIds,
         PatternCatalog patternCatalog,
         DatabaseProperties props)
@@ -82,7 +83,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// Precomputed ICRS unit vectors for each star, matching the star catalog's ordering:
     /// <c>x = cos(ra)cos(dec), y = sin(ra)cos(dec), z = sin(dec)</c>.
     /// </summary>
-    internal Vec3f[] StarVectors { get; set; }
+    internal Float3[] StarVectors { get; set; }
 
     /// <summary>Original catalog IDs (e.g. Gaia source_id) for each star.</summary>
     internal long[] StarCatalogIds { get; set; }
@@ -106,7 +107,7 @@ public sealed partial class SolverDatabase : IDisposable
         float halfFov = fovRad / 2.0f;
         float coneSolidAngle = 2.0f * MathF.PI * (1.0f - MathF.Cos(halfFov));
         if (coneSolidAngle <= 0.0f) return 1;
-        long n = (long)RustMath.ToU64Sat(MathF.Ceiling(4.0f * MathF.PI / coneSolidAngle));
+        long n = (long)ulong.CreateSaturating(MathF.Ceiling(4.0f * MathF.PI / coneSolidAngle));
         return Math.Max(n, 1);
     }
 
@@ -124,10 +125,10 @@ public sealed partial class SolverDatabase : IDisposable
     /// Generate N approximately-uniform points on the unit sphere using the Fibonacci sphere lattice
     /// (golden spiral). Computed in f64, stored as f32.
     /// </summary>
-    internal static Vec3f[] FibonacciSphereLattice(int n)
+    internal static Float3[] FibonacciSphereLattice(int n)
     {
         double goldenRatio = (1.0 + Math.Sqrt(5.0)) / 2.0;
-        var points = new Vec3f[n];
+        var points = new Float3[n];
         for (int i = 0; i < n; i++)
         {
             // z uniformly spaced from ~+1 to ~-1
@@ -136,7 +137,7 @@ public sealed partial class SolverDatabase : IDisposable
             double theta = 2.0 * Math.PI * i / goldenRatio;
             double x = r * Math.Cos(theta);
             double y = r * Math.Sin(theta);
-            points[i] = new Vec3f((float)x, (float)y, (float)z);
+            points[i] = new Float3((float)x, (float)y, (float)z);
         }
         return points;
     }
@@ -189,10 +190,10 @@ public sealed partial class SolverDatabase : IDisposable
         ArgumentNullException.ThrowIfNull(stars);
         ArgumentNullException.ThrowIfNull(config);
         config.Validate();
-        float maxFov = RustMath.ToRadians(config.MaxFovDeg);
-        float minFov = config.MinFovDeg is float minDeg ? RustMath.ToRadians(minDeg) : maxFov;
+        float maxFov = FloatMath.ToRadians(config.MaxFovDeg);
+        float minFov = config.MinFovDeg is float minDeg ? FloatMath.ToRadians(minDeg) : maxFov;
 
-        uint patternBins = RustMath.ToU32Sat(RustMath.RoundHalfAway(0.25f / config.PatternMaxError));
+        uint patternBins = uint.CreateSaturating(MathF.Round(0.25f / config.PatternMaxError, MidpointRounding.AwayFromZero));
         ILogger? log = Log.For(LogLevel.Information);
         if (log is not null) Log.PatternBins(log, patternBins, config.PatternMaxError);
 
@@ -218,7 +219,7 @@ public sealed partial class SolverDatabase : IDisposable
         int numStars = stars.Length;
 
         // Precompute unit vectors and save catalog IDs before building the spatial index
-        var starVectors = new Vec3f[numStars];
+        var starVectors = new Float3[numStars];
         long[] starCatalogIds = new long[numStars];
         for (int i = 0; i < numStars; i++)
         {
@@ -240,7 +241,7 @@ public sealed partial class SolverDatabase : IDisposable
         else
         {
             float logRatio = MathF.Log(fovRatio) / MathF.Log(config.MultiscaleStep);
-            fovDivisions = (long)RustMath.ToU64Sat(MathF.Ceiling(logRatio)) + 1;
+            fovDivisions = (long)ulong.CreateSaturating(MathF.Ceiling(logRatio)) + 1;
         }
 
         float[] patternFovs;
@@ -278,7 +279,7 @@ public sealed partial class SolverDatabase : IDisposable
             float patternStarsSeparation = fovDivisions <= 1
                 ? SeparationForDensity(minFov, config.VerificationStarsPerFov)
                 : SeparationForDensity(patternFov, config.VerificationStarsPerFov);
-            if (log is not null) Log.ClusterBusterSeparation(log, RustMath.ToDegrees(patternFov), RustMath.ToDegrees(patternStarsSeparation));
+            if (log is not null) Log.ClusterBusterSeparation(log, FloatMath.ToDegrees(patternFov), FloatMath.ToDegrees(patternStarsSeparation));
 
             // ── Cluster buster: select well-separated pattern stars ──
             bool[] keepForPatterns = new bool[numStars];
@@ -306,13 +307,13 @@ public sealed partial class SolverDatabase : IDisposable
             if (nFields > MaxLatticePoints)
             {
                 throw Tetra3Exception.InvalidInput(
-                    $"lattice would need {nFields} field centers at FOV {RustMath.ToDegrees(patternFov):F3}° "
+                    $"lattice would need {nFields} field centers at FOV {FloatMath.ToDegrees(patternFov):F3}° "
                     + $"(limit {MaxLatticePoints}); raise min_fov_deg or lower lattice_field_oversampling");
             }
 
-            Vec3f[] latticePoints = FibonacciSphereLattice((int)nFields);
+            Float3[] latticePoints = FibonacciSphereLattice((int)nFields);
 
-            foreach (Vec3f center in latticePoints)
+            foreach (Float3 center in latticePoints)
             {
                 // Find pattern stars within this lattice field
                 starCatalog.QueryIndicesFromUvecCached(center, fovAngle, starVectors, field);
@@ -366,7 +367,7 @@ public sealed partial class SolverDatabase : IDisposable
         if (log is not null) Log.HashTableSize(log, catalogLength64, (double)patternList.Length / (double)catalogLength64);
 
         var items = new (ulong HashIndex, PatternEntry Entry)[patternList.Length];
-        Span<Vec3f> vectors = stackalloc Vec3f[Pattern.PatternSize];
+        Span<Float3> vectors = stackalloc Float3[Pattern.PatternSize];
         Span<float> edgeAngles = stackalloc float[Pattern.NumEdges];
         Span<float> edgeRatios = stackalloc float[Pattern.NumEdgeRatios];
         Span<uint> pkey = stackalloc uint[Pattern.NumEdgeRatios];
@@ -430,7 +431,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         long numFovs = NumFieldsForSky(minFov);
         // Total stars needed across the sky, with tetra3's empirical fudge factor
-        ulong totalStarsNeeded = RustMath.ToU64Sat((double)numFovs * verificationStarsPerFov * 0.7);
+        ulong totalStarsNeeded = ulong.CreateSaturating((double)numFovs * verificationStarsPerFov * 0.7);
 
         // Need all stars in the catalog
         if (totalStarsNeeded >= (ulong)stars.Length) return stars[^1].Mag;
@@ -561,7 +562,7 @@ public sealed partial class SolverDatabase : IDisposable
         }
         // Generation always derives bins from the error tolerance; a file claiming a different (huge)
         // bin count inflates the solver's 5-D candidate-key enumeration without bound.
-        uint expectedBins = RustMath.ToU32Sat(RustMath.RoundHalfAway(0.25f / p.PatternMaxError));
+        uint expectedBins = uint.CreateSaturating(MathF.Round(0.25f / p.PatternMaxError, MidpointRounding.AwayFromZero));
         if (p.PatternBins != expectedBins)
         {
             throw Tetra3Exception.InvalidInput(
@@ -665,7 +666,7 @@ public sealed partial class SolverDatabase : IDisposable
         // star_vectors
         int nVectors = r.ReadSeqLength(12);
         if (nVectors < 0) FailOverlongSeq(ref r, ReadVec3f);
-        var starVectors = new Vec3f[nVectors];
+        var starVectors = new Float3[nVectors];
         for (int i = 0; i < starVectors.Length; i++) starVectors[i] = ReadVec3f(ref r);
 
         // star_catalog_ids
@@ -747,12 +748,12 @@ public sealed partial class SolverDatabase : IDisposable
         return new CatalogStar(id, ra, dec, mag);
     }
 
-    private static Vec3f ReadVec3f(ref PostcardReader r)
+    private static Float3 ReadVec3f(ref PostcardReader r)
     {
         float x = r.ReadF32();
         float y = r.ReadF32();
         float z = r.ReadF32();
-        return new Vec3f(x, y, z);
+        return new Float3(x, y, z);
     }
 
     private static long ReadI64(ref PostcardReader r) => r.ReadI64();
@@ -791,7 +792,7 @@ public sealed partial class SolverDatabase : IDisposable
 
         // star_vectors
         w.WriteUsize(StarVectors.Length);
-        foreach (Vec3f v in StarVectors)
+        foreach (Float3 v in StarVectors)
         {
             w.WriteF32(v.X);
             w.WriteF32(v.Y);
@@ -866,7 +867,7 @@ public sealed partial class SolverDatabase : IDisposable
     /// <summary><c>a.mag.partial_cmp(&amp;b.mag).unwrap_or(Equal)</c>.</summary>
     private readonly struct StarByMag : IComparer<CatalogStar>
     {
-        public int Compare(CatalogStar x, CatalogStar y) => new PartialOrderF32().Compare(x.Mag, y.Mag);
+        public int Compare(CatalogStar x, CatalogStar y) => new NaNEqualComparer().Compare(x.Mag, y.Mag);
     }
 
     private readonly struct UIntAscending : IComparer<uint>

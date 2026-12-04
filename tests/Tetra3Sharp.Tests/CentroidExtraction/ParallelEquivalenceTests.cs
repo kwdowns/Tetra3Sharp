@@ -80,7 +80,7 @@ public sealed class ParallelEquivalenceTests
         Assert.True(failures.Count == 0, string.Join("\n", failures.Take(30)));
 
         (int bands, int blobs, int workers) = par.ParallelSlots;
-        int expect = Math.Min(Tetra3Sharp.Numerics.Par.Workers(dop), 2);
+        int expect = Math.Min(Tetra3Sharp.ParallelParts.Workers(dop), 2);
         if (expect < 2) return; // one processor: every degree runs sequentially
         Assert.True(bands >= expect && blobs >= expect && workers >= expect, $"parallel stages did not run: {bands} bands, {blobs} blob scratch, {workers} workers");
 

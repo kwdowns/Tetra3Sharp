@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -245,7 +244,7 @@ public sealed class PolynomialDistortion : Distortion
             for (uint p = s + 1; p-- > 0;)
             {
                 uint q = s - p;
-                result += coeffs[idx] * RustMath.Powi(x, (int)p) * RustMath.Powi(y, (int)q);
+                result += coeffs[idx] * FloatMath.PowInt(x, (int)p) * FloatMath.PowInt(y, (int)q);
                 idx++;
             }
         }
@@ -265,11 +264,11 @@ public sealed class PolynomialDistortion : Distortion
             {
                 uint q = s - p;
                 double c = coeffs[idx];
-                double xp = RustMath.Powi(x, (int)p);
-                double yq = RustMath.Powi(y, (int)q);
+                double xp = FloatMath.PowInt(x, (int)p);
+                double yq = FloatMath.PowInt(y, (int)q);
                 value += c * xp * yq;
-                if (p > 0) dfDx += c * p * RustMath.Powi(x, (int)p - 1) * yq;
-                if (q > 0) dfDy += c * q * xp * RustMath.Powi(y, (int)q - 1);
+                if (p > 0) dfDx += c * p * FloatMath.PowInt(x, (int)p - 1) * yq;
+                if (q > 0) dfDy += c * q * xp * FloatMath.PowInt(y, (int)q - 1);
                 idx++;
             }
         }

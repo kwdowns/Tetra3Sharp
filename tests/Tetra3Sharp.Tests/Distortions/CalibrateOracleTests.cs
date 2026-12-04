@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using Tetra3Sharp.Tests.Fixtures;
@@ -17,7 +18,7 @@ namespace Tetra3Sharp.Tests.Distortions;
 /// On the kind of OS the golden was made on (Windows), every case must match bit for bit except
 /// <c>multi_radial_R</c>, which differs in the last bits through <c>f64::hypot</c> (the C runtime's
 /// <c>_hypot</c> in Rust, <see cref="double.Hypot"/> here). On the other kind, rustc's <c>powi</c>
-/// differs too (<see cref="Numerics.RustMath.Powi"/>), so polynomial cases may also fall back. A
+/// differs too (<see cref="FloatMath.PowInt"/>), so polynomial cases may also fall back. A
 /// fall-back must agree to 1e-3 px over the image and 1e-6 px RMSE.
 /// </remarks>
 public sealed class CalibrateOracleTests
@@ -45,7 +46,7 @@ public sealed class CalibrateOracleTests
             if (r.IsSuccess)
             {
                 Solution s = r.Solution!;
-                QuaternionF q = s.Quaternion;
+                Quaternion q = s.Quaternion;
                 uint[] qBits = [BitConverter.SingleToUInt32Bits(q.W), BitConverter.SingleToUInt32Bits(q.X), BitConverter.SingleToUInt32Bits(q.Y), BitConverter.SingleToUInt32Bits(q.Z)];
                 Assert.Equal(want.GetProperty("quaternion_wxyz").EnumerateArray().Select(e => OracleData.F32Bits(e.GetString()!)).ToArray(), qBits);
                 Assert.Equal(want.GetProperty("parity_flip").GetBoolean(), s.ParityFlip);

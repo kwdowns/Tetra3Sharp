@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp.Solver;
 
@@ -16,12 +15,12 @@ internal sealed partial class PatternCatalog
     public uint? MaxStarIndex(int workers)
     {
         int n = _numOccupied;
-        int parts = Par.Parts(n, workers, MinEntriesPerPart);
+        int parts = ParallelParts.Parts(n, workers, MinEntriesPerPart);
         if (parts <= 1) return MaxStarIndex();
         uint[] partial = new uint[parts];
-        Par.For(parts, i =>
+        ParallelParts.For(parts, i =>
         {
-            (int r0, int r1) = Par.Chunk(n, parts, i);
+            (int r0, int r1) = ParallelParts.Chunk(n, parts, i);
             uint max = 0;
             if (_soa)
             {

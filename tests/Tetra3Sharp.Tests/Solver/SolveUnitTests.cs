@@ -1,4 +1,5 @@
-using Tetra3Sharp.Numerics;
+using System.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Xunit;
 
@@ -19,9 +20,9 @@ public sealed class SolveUnitTests
     public void AberrationCorrect_ShiftDirection()
     {
         // Star along +X, velocity 30 km/s along +Y: the apparent position shifts toward +Y.
-        var star = new Vec3f(1.0f, 0.0f, 0.0f);
-        var beta = new Vec3d(0.0, 30.0 / CKmS, 0.0);
-        Vec3f a = StarVectors.AberrationCorrect(star, beta);
+        var star = new Float3(1.0f, 0.0f, 0.0f);
+        var beta = new Double3(0.0, 30.0 / CKmS, 0.0);
+        Float3 a = StarVectors.AberrationCorrect(star, beta);
         double norm = Math.Sqrt(((double)a.X * a.X) + ((double)a.Y * a.Y) + ((double)a.Z * a.Z));
         Assert.True(Math.Abs(norm - 1.0) < 1e-6, $"output not unit length: {norm}");
         Assert.True(a.Y > 0.0f);
@@ -33,16 +34,16 @@ public sealed class SolveUnitTests
     public void AberrationCorrect_ZeroVelocity()
     {
         float s = 1.0f / MathF.Sqrt(3.0f);
-        var star = new Vec3f(s, s, s);
-        Vec3f a = StarVectors.AberrationCorrect(star, default);
+        var star = new Float3(s, s, s);
+        Float3 a = StarVectors.AberrationCorrect(star, default);
         for (int i = 0; i < 3; i++) Assert.True(MathF.Abs(a[i] - star[i]) < 1e-6f);
     }
 
     [Fact]
     public void AberrationCorrect_ParallelVelocity()
     {
-        var star = new Vec3f(1.0f, 0.0f, 0.0f);
-        Vec3f a = StarVectors.AberrationCorrect(star, new Vec3d(30.0 / CKmS, 0.0, 0.0));
+        var star = new Float3(1.0f, 0.0f, 0.0f);
+        Float3 a = StarVectors.AberrationCorrect(star, new Double3(30.0 / CKmS, 0.0, 0.0));
         Assert.True(MathF.Abs(a.Y) < 1e-7f);
         Assert.True(MathF.Abs(a.Z) < 1e-7f);
         Assert.True(MathF.Abs(a.X - 1.0f) < 1e-6f);
@@ -124,7 +125,7 @@ public sealed class SolveUnitTests
     [Fact]
     public void BuildFovSweep_TerminatesOnExtremeMaxError()
     {
-        float fov = RustMath.ToRadians(10.0f);
+        float fov = FloatMath.ToRadians(10.0f);
         float[] values = new float[1];
         foreach (float maxError in new[] { float.PositiveInfinity, float.MaxValue, 1e30f })
         {
@@ -145,7 +146,7 @@ public sealed class SolveUnitTests
     [Fact]
     public void SolveConfig_Validate()
     {
-        static SolveConfig Good() => SolveConfig.Create(RustMath.ToRadians(10.0f), 1024, 768);
+        static SolveConfig Good() => SolveConfig.Create(FloatMath.ToRadians(10.0f), 1024, 768);
         Good().Validate();
 
         // The unconfigured default placeholder camera must fail.
@@ -170,7 +171,7 @@ public sealed class SolveUnitTests
         Bad(c => c.ObserverVelocityKmS = new Vector3D(double.NaN, 0.0, 0.0));
         Bad(c =>
         {
-            c.AttitudeHint = new QuaternionF(1f, 0f, 0f, 0f);
+            c.AttitudeHint = QuaternionMath.Create(1f, 0f, 0f, 0f);
             c.HintUncertaintyRad = float.NaN;
         });
 
@@ -198,7 +199,7 @@ public sealed class SolveUnitTests
         Assert.Equal(5000UL, c.SolveTimeoutMs);
         Assert.Equal(SolveConfig.DefaultMaxPatternsChecked, c.MaxPatternsChecked);
         Assert.Equal(24u, c.PatternCheckingStars);
-        Assert.Equal(RustMath.ToRadians(1.0f), c.HintUncertaintyRad);
+        Assert.Equal(FloatMath.ToRadians(1.0f), c.HintUncertaintyRad);
         Assert.Null(c.FovMaxErrorRad);
         Assert.Null(c.AttitudeHint);
         Assert.Equal(1.0, c.CameraModel.FocalLengthPx);

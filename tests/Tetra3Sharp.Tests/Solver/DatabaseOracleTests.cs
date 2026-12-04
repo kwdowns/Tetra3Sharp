@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
@@ -55,7 +55,7 @@ public class DatabaseOracleTests
         string path = PinnedData.RequireOracleDb(name);
         SolverDatabase db = SolverDatabase.LoadFromFile(path);
         uint nStars = (uint)db.StarCatalog.Count;
-        Vec3f[] vectors = db.StarVectors;
+        Float3[] vectors = db.StarVectors;
         long[] ids = db.StarCatalogIds;
         PatternCatalog patterns = db.PatternCatalog;
         DatabaseProperties props = db.Props;
@@ -181,8 +181,8 @@ public class DatabaseOracleTests
         }
         for (int i = 0; i < Math.Min(ours.StarVectors.Length, oracle.StarVectors.Length); i++)
         {
-            Vec3f u = ours.StarVectors[i];
-            Vec3f v = oracle.StarVectors[i];
+            Float3 u = ours.StarVectors[i];
+            Float3 v = oracle.StarVectors[i];
             if (Bits(u.X) != Bits(v.X) || Bits(u.Y) != Bits(v.Y) || Bits(u.Z) != Bits(v.Z))
             {
                 report.Append(CultureInfo.InvariantCulture, $"star_vectors: first difference at index {i}\n");
@@ -280,7 +280,7 @@ public class DatabaseOracleTests
         foreach (uint v in db.StarCatalog.StarIndices) w.WriteU32(v);
         ends.Add(("star_catalog.cells", at + w.Length));
         w.WriteUsize(db.StarVectors.Length);
-        foreach (Vec3f v in db.StarVectors)
+        foreach (Float3 v in db.StarVectors)
         {
             w.WriteF32(v.X);
             w.WriteF32(v.Y);

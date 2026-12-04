@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
@@ -31,11 +31,11 @@ internal static class Aberration
     /// into a NaN velocity.
     /// </param>
     /// <returns><c>(vx, vy, vz)</c> in km/s, ICRS equatorial frame.</returns>
-    public static Vec3d EarthBarycentricVelocity(double daysSinceJ2000)
+    public static Double3 EarthBarycentricVelocity(double daysSinceJ2000)
     {
         // Sun's mean ecliptic longitude
         double lambdaDeg = L0Deg + LRateDeg * daysSinceJ2000;
-        double lambda = RustMath.ToRadians(lambdaDeg);
+        double lambda = FloatMath.ToRadians(lambdaDeg);
 
         double sinL = Math.Sin(lambda);
         double cosL = Math.Cos(lambda);
@@ -44,7 +44,7 @@ internal static class Aberration
 
         // Earth velocity in ecliptic: [v_orb * sin(λ), -v_orb * cos(λ), 0]
         // Rotate ecliptic → equatorial (ICRS)
-        return new Vec3d(
+        return new Double3(
             VOrbKmS * sinL,
             -VOrbKmS * cosL * cosE,
             -VOrbKmS * cosL * sinE);

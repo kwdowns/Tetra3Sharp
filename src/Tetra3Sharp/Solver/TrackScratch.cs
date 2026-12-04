@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -17,5 +17,5 @@ internal sealed class TrackScratch
     internal readonly StarIndexBuffer Nearby;
     internal readonly ScratchList<Predicted<float>> Projected = new(512);
     internal readonly ScratchList<MatchPair> InitialMatches = new(64);
-    internal Vec3f[] CentroidVectors = new Vec3f[256];
+    internal Float3[] CentroidVectors = new Float3[256];
 }
