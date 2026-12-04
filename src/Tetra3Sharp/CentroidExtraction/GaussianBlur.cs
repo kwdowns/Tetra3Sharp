@@ -9,7 +9,7 @@ namespace Tetra3Sharp.CentroidExtraction;
 /// numeris 0.6.0 <c>gaussian_blur_into(src, sigma, BorderMode::Replicate, dst)</c> on an f32
 /// image, with numeris's exact tap order, scalar.
 /// <para>
-/// tetra3 hands numeris the row-major image as a column-major <c>DenseMatrix(w, h)</c>, so numeris's
+/// tetra3 hands numeris the row-major image as a column-major <c>DynMatrix(w, h)</c>, so numeris's
 /// "vertical" pass runs along image x and its "horizontal" pass along image y:
 /// </para>
 /// <list type="bullet">

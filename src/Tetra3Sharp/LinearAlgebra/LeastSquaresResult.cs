@@ -1,6 +1,6 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>LeastSquaresResult&lt;f64&gt;</c>.</summary>
+/// <summary>The result of a successful <see cref="LevenbergMarquardt.TrySolve"/>.</summary>
 /// <param name="X">The approximate minimiser of <c>0.5·‖r(x)‖²</c>.</param>
 /// <param name="Cost">The final cost <c>0.5·‖r(x)‖²</c>.</param>
 /// <param name="GradNorm">The gradient norm <c>‖Jᵀr‖</c> of the last iteration.</param>

@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>Vector3&lt;f64&gt;</c>; see <see cref="Float3"/> for the conventions.</summary>
+/// <summary>A 3-vector of f64 with fixed rounding; see <see cref="Float3"/> for the conventions.</summary>
 internal readonly struct Double3
 {
     public readonly double X;
@@ -19,7 +19,7 @@ internal readonly struct Double3
 
     public static Double3 Zero => default;
 
-    /// <summary><c>Vector3::from_array</c>.</summary>
+    /// <summary>The vector of <c>a[0..3]</c>.</summary>
     public static Double3 FromArray(ReadOnlySpan<double> a) => new(a[0], a[1], a[2]);
 
     public double this[int i] => i switch
@@ -31,7 +31,7 @@ internal readonly struct Double3
     };
 
     /// <summary>
-    /// <c>dot</c>, as numeris's f64 SSE2 kernel evaluates three elements: the 8-wide loop runs zero
+    /// Dot product in the order of the two-lane f64 kernel (<see cref="FixedOrderKernels.Dot"/>) on three elements: the 8-wide loop runs zero
     /// times, one 2-lane remainder step forms <c>(+0 + x·x', +0 + y·y')</c>, its lanes are added
     /// into the +0 running sum, then the last element is added in scalar.
     /// </summary>
@@ -98,12 +98,12 @@ internal readonly struct Double3
 
     public static Double3 operator -(in Double3 a, in Double3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
 
-    /// <summary>numeris negation is <c>0 − x</c>, so −(+0) is +0.</summary>
+    /// <summary>Negation as <c>0 − x</c>, so −(+0) is +0 (unlike a sign flip).</summary>
     public static Double3 operator -(in Double3 a) => new(0.0 - a.X, 0.0 - a.Y, 0.0 - a.Z);
 
     public static Double3 operator *(in Double3 a, double s) => new(a.X * s, a.Y * s, a.Z * s);
 
-    /// <summary>numeris <c>scalar * matrix</c> forwards to <c>matrix * scalar</c>.</summary>
+    /// <summary>Same as <c>a * s</c>.</summary>
     public static Double3 operator *(double s, in Double3 a) => a * s;
 
     public static Double3 operator /(in Double3 a, double s) => new(a.X / s, a.Y / s, a.Z / s);

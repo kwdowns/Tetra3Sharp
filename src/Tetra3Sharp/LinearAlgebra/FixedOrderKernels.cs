@@ -1,19 +1,21 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris's f64 dot product and matrix product, in scalar C# that adds in exactly the order the
-/// x86-64 baseline (SSE2, two lanes) kernels do, so reductions round as they do in tetra3rs.
-/// The element-wise kernels (AXPY, scaling) round the same as a scalar loop and are written inline
-/// by their callers.
+/// f64 dot product and matrix product summed in exactly the order of two-lane (SSE2) SIMD kernels,
+/// written as scalar code so every runtime and CPU rounds them the same way, matching tetra3rs's
+/// x86-64 build. The element-wise kernels (AXPY, scaling) round the same as a scalar loop and are
+/// written inline by their callers.
 /// </summary>
 /// <remarks>
-/// C# differences: numeris picks AVX / AVX-512 kernels when the crate is built for them and NEON
-/// (fused multiply-add) on aarch64; those sum in other orders. Only the SSE2 order is reproduced.
+/// Wider kernels (AVX, AVX-512) and fused multiply-adds (NEON) sum in other orders, so
+/// <c>TensorPrimitives.Dot</c> and <c>Vector.Dot</c> cannot stand in. Explicit
+/// <c>Vector128&lt;double&gt;</c> accumulators would round the same as these scalar lanes; the scalar
+/// form is kept because only the distortion fit and calibration use it, off the solve path.
 /// </remarks>
 internal static class FixedOrderKernels
 {
     /// <summary>
-    /// <c>f64_sse2::dot</c>: four two-lane accumulators over blocks of 8, combined as
+    /// Dot product: four two-lane accumulators over blocks of 8, combined as
     /// <c>((l0 + l2) + (l4 + l6)) + ((l1 + l3) + (l5 + l7))</c>; then one two-lane accumulator over
     /// the remaining pairs, added as <c>sum + (r0 + r1)</c>; then the last odd element.
     /// </summary>
@@ -63,7 +65,7 @@ internal static class FixedOrderKernels
     }
 
     /// <summary>
-    /// <c>f64_sse2::matmul</c>: <c>C += A·B</c> for column-major <c>A</c> (m×n), <c>B</c> (n×p) and
+    /// Matrix product <c>C += A·B</c> for column-major <c>A</c> (m×n), <c>B</c> (n×p) and
     /// <c>C</c> (m×p). The k-sum runs in blocks of 256. Rows covered by the 4×4 and 2×4 tiles
     /// (columns below <c>p − p mod 4</c>) sum each block from zero and add it to C; a last odd row
     /// and the columns past the tiles add each product straight into C.

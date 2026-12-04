@@ -3,9 +3,14 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris <c>Vector3&lt;f32&gt;</c>. Every operation reproduces numeris's arithmetic in order, with
-/// scalar instructions only: no FMA, no vector dot, no horizontal add.
+/// A 3-vector of f32 whose operations round the same on every runtime and CPU: scalar instructions
+/// in a fixed order, no FMA, no vector dot, no horizontal add.
 /// </summary>
+/// <remarks>
+/// <see cref="System.Numerics.Vector3"/> is not a substitute: its negation flips the sign of zero,
+/// <see cref="System.Numerics.Vector3.Length"/> is not compensated, and its dot product and
+/// transforms are vectorised (and fused on some CPUs and runtimes), so their bits are not fixed.
+/// </remarks>
 internal readonly struct Float3
 {
     public readonly float X;
@@ -22,7 +27,7 @@ internal readonly struct Float3
 
     public static Float3 Zero => default;
 
-    /// <summary><c>Vector3::from_array</c>.</summary>
+    /// <summary>The vector of <c>a[0..3]</c>.</summary>
     public static Float3 FromArray(ReadOnlySpan<float> a) => new(a[0], a[1], a[2]);
 
     public float this[int i] => i switch
@@ -34,8 +39,7 @@ internal readonly struct Float3
     };
 
     /// <summary>
-    /// <c>dot</c>. numeris dispatches to its SSE2 kernel on x86-64 (the oracle); for three elements
-    /// that kernel's vector loops run zero times and the result is <c>((+0 + x·x') + y·y') + z·z'</c>.
+    /// Dot product <c>((+0 + x·x') + y·y') + z·z'</c>, the order of the SSE2 kernel on three elements.
     /// The leading +0 turns an all-(−0) sum into +0.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -100,12 +104,12 @@ internal readonly struct Float3
 
     public static Float3 operator -(in Float3 a, in Float3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
 
-    /// <summary>numeris negation is <c>0 − x</c>, so −(+0) is +0.</summary>
+    /// <summary>Negation as <c>0 − x</c>, so −(+0) is +0 (unlike a sign flip or <see cref="System.Numerics.Vector3"/>'s negation).</summary>
     public static Float3 operator -(in Float3 a) => new(0f - a.X, 0f - a.Y, 0f - a.Z);
 
     public static Float3 operator *(in Float3 a, float s) => new(a.X * s, a.Y * s, a.Z * s);
 
-    /// <summary>numeris <c>scalar * matrix</c> forwards to <c>matrix * scalar</c>.</summary>
+    /// <summary>Same as <c>a * s</c>.</summary>
     public static Float3 operator *(float s, in Float3 a) => a * s;
 
     public static Float3 operator /(in Float3 a, float s) => new(a.X / s, a.Y / s, a.Z / s);

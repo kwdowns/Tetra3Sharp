@@ -1,13 +1,13 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>CholeskyDecomposition&lt;f64&gt;</c>: the lower-triangular factor of <c>A = L·Lᵀ</c>.</summary>
+/// <summary>Cholesky decomposition of a symmetric positive-definite matrix: the lower-triangular factor of <c>A = L·Lᵀ</c>.</summary>
 internal sealed class CholeskyDecomposition
 {
     private readonly DenseMatrix _l;
 
     private CholeskyDecomposition(DenseMatrix l) => _l = l;
 
-    /// <summary><c>CholeskyDecomposition::new</c>: fails with <see cref="DecompositionError.NotPositiveDefinite"/> on a diagonal ≤ 0.</summary>
+    /// <summary>Factors the matrix; fails with <see cref="DecompositionError.NotPositiveDefinite"/> on a diagonal ≤ 0.</summary>
     public static bool TryNew(DenseMatrix a, out CholeskyDecomposition chol, out DecompositionError error)
     {
         if (!a.IsSquare) throw new ArgumentException("Cholesky decomposition requires a square matrix", nameof(a));
@@ -18,9 +18,9 @@ internal sealed class CholeskyDecomposition
     }
 
     /// <summary>
-    /// <c>cholesky_in_place</c>: column by column, subtract <c>l[j, k]·col_k</c> from rows j.. of
+    /// In place, column by column: subtract <c>l[j, k]·col_k</c> from rows j.. of
     /// column j, take the square root of the diagonal and scale the rows below it by its reciprocal.
-    /// The upper triangle is left unchanged. A NaN diagonal passes the check, as in numeris.
+    /// The upper triangle is left unchanged. A NaN diagonal passes the check.
     /// </summary>
     internal static DecompositionError CholeskyInPlace(DenseMatrix a)
     {

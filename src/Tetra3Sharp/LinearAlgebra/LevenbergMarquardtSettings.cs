@@ -1,9 +1,9 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>LevenbergMarquardtSettings&lt;f64&gt;</c>: Levenberg–Marquardt tolerances and damping schedule.</summary>
+/// <summary>Levenberg–Marquardt tolerances and damping schedule.</summary>
 internal readonly record struct LevenbergMarquardtSettings
 {
-    /// <summary><c>LevenbergMarquardtSettings::&lt;f64&gt;::default()</c>.</summary>
+    /// <summary>The default tolerances and schedule.</summary>
     public LevenbergMarquardtSettings()
     {
     }

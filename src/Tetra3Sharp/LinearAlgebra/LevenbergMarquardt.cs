@@ -1,21 +1,20 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris's dynamically sized Levenberg–Marquardt (<c>least_squares_lm_dyn</c>) and the
-/// forward-difference Jacobian (<c>finite_difference_jacobian_dyn</c>).
+/// Dynamically sized Levenberg–Marquardt least squares and a forward-difference Jacobian.
 /// </summary>
 /// <remarks>
-/// C# differences: <c>Result&lt;_, OptimizationError&gt;</c> becomes a <c>Try</c> method with an
-/// <see cref="OptimizationError"/> out parameter. Vectors are <c>double[]</c>. tetra3 supplies an
-/// analytic Jacobian; the finite-difference one is ported to check it in tests.
+/// Failures come back as an <see cref="OptimizationError"/> out parameter of a <c>Try</c> method.
+/// Vectors are <c>double[]</c>. The distortion fitters supply an analytic Jacobian; the
+/// finite-difference one checks it in tests.
 /// </remarks>
 internal static class LevenbergMarquardt
 {
     /// <summary>
-    /// <c>least_squares_lm_dyn</c>: minimise <c>0.5·‖r(x)‖²</c> with damped normal equations
+    /// Minimise <c>0.5·‖r(x)‖²</c> with damped normal equations
     /// <c>(JᵀJ + μI)·δ = −Jᵀr</c> and a trust-region gain ratio. Converges on the gradient norm, the
     /// relative step or the relative cost change; fails with <see cref="OptimizationError.MaxIterations"/>
-    /// (the iterate is discarded, as in numeris) or <see cref="OptimizationError.Singular"/>.
+    /// (the iterate is discarded) or <see cref="OptimizationError.Singular"/>.
     /// </summary>
     public static bool TrySolve(
         Func<double[], double[]> residual,

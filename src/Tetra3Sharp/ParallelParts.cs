@@ -3,7 +3,7 @@ using System.Runtime.ExceptionServices;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// The parallel option that replaces tetra3's rayon <c>parallel</c> feature. Work is split into a
+/// Deterministic parallelism for the build and extraction paths. Work is split into a
 /// fixed number of contiguous parts, one per worker, and every reduction runs sequentially in index
 /// order afterwards, so the result is bit-identical for every degree of parallelism.
 /// </summary>

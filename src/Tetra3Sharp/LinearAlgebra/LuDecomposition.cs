@@ -1,6 +1,6 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>LuDecomposition&lt;f64&gt;</c>: packed L/U factors with partial pivoting (LAPACK dgetf2 order).</summary>
+/// <summary>LU decomposition: packed L/U factors with partial pivoting (LAPACK dgetf2 order).</summary>
 internal sealed class LuDecomposition
 {
     private readonly DenseMatrix _lu;
@@ -12,7 +12,7 @@ internal sealed class LuDecomposition
         _perm = perm;
     }
 
-    /// <summary><c>LuDecomposition::new</c>: fails with <see cref="DecompositionError.Singular"/> when a pivot is below ε.</summary>
+    /// <summary>Factors the matrix; fails with <see cref="DecompositionError.Singular"/> when a pivot is below ε.</summary>
     public static bool TryNew(DenseMatrix a, out LuDecomposition lu, out DecompositionError error)
     {
         if (!a.IsSquare) throw new ArgumentException("LU decomposition requires a square matrix", nameof(a));

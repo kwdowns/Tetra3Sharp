@@ -78,7 +78,7 @@ public sealed partial class SolveConfig
     /// Set <see cref="AttitudeHint"/> from a 3×3 ICRS→camera rotation matrix (like
     /// <see cref="Solution.RotationMatrixIcrsToCamera"/>), as the binding does: the columns must be
     /// orthonormal to 1e-3 (every <c>Mᵀ·M</c> element within 1e-3 of the identity, checked in f64);
-    /// the matrix is then rounded to f32 and converted with numeris <c>from_rotation_matrix</c>.
+    /// the matrix is then rounded to f32 and converted to a quaternion (Shepperd's method).
     /// The determinant is not checked.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="rotation"/> is null.</exception>

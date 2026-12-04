@@ -1,6 +1,6 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>DecompositionError</c>: why a decomposition failed.</summary>
+/// <summary>Why a decomposition failed.</summary>
 internal enum DecompositionError
 {
     /// <summary>No error.</summary>

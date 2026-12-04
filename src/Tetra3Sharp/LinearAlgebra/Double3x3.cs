@@ -3,10 +3,9 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris <c>Matrix3&lt;f64&gt;</c>; same conventions as <see cref="Float3x3"/>. Fields are row-major <c>M{row}{col}</c>; numeris stores column-major,
-/// which changes nothing observable because every product below is written out in numeris's own
-/// order: <c>out[i, j] = ((+0 + a[i,0]·b[0,j]) + a[i,1]·b[1,j]) + a[i,2]·b[2,j]</c> (the j-k-i loop of
-/// the ≤3×3 path, accumulating from a zero matrix). Scalar only, no FMA.
+/// A 3×3 f64 matrix with the conventions of <see cref="Float3x3"/>: acts on column vectors, fields
+/// row-major <c>M{row}{col}</c>, products summed as <c>((+0 + a[i,0]·b[0,j]) + a[i,1]·b[1,j]) + a[i,2]·b[2,j]</c>,
+/// scalar only, no FMA.
 /// </summary>
 internal readonly struct Double3x3
 {
@@ -27,10 +26,10 @@ internal readonly struct Double3x3
 
     public static Double3x3 Zero => default;
 
-    /// <summary><c>Matrix::eye</c>.</summary>
+    /// <summary>The identity matrix.</summary>
     public static Double3x3 Identity => new(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
 
-    /// <summary><c>Matrix::new([[row0], [row1], [row2]])</c>.</summary>
+    /// <summary>The matrix with rows <paramref name="r0"/>, <paramref name="r1"/>, <paramref name="r2"/>.</summary>
     public static Double3x3 FromRows(in Double3 r0, in Double3 r1, in Double3 r2) => new(
         r0.X, r0.Y, r0.Z,
         r1.X, r1.Y, r1.Z,
@@ -60,7 +59,7 @@ internal readonly struct Double3x3
         M01, M11, M21,
         M02, M12, M22);
 
-    /// <summary><c>det</c>, the numeris 3×3 cofactor formula: <c>a(ei − fh) − b(di − fg) + c(dh − eg)</c>.</summary>
+    /// <summary>Determinant by the cofactor formula <c>a(ei − fh) − b(di − fg) + c(dh − eg)</c>.</summary>
     public double Det()
     {
         double a = M00, b = M01, c = M02;
@@ -69,7 +68,7 @@ internal readonly struct Double3x3
         return (a * ((e * i) - (f * h))) - (b * ((d * i) - (f * g))) + (c * ((d * h) - (e * g)));
     }
 
-    /// <summary>numeris <c>cast::&lt;f32&gt;()</c>: element-wise <c>as f32</c> (round to nearest even).</summary>
+    /// <summary>Element-wise f64 → f32 (round to nearest even).</summary>
     public Float3x3 ToFloat3x3() => new(
         (float)M00, (float)M01, (float)M02,
         (float)M10, (float)M11, (float)M12,
@@ -85,7 +84,7 @@ internal readonly struct Double3x3
         return acc;
     }
 
-    /// <summary>Matrix × matrix (numeris ≤3×3 j-k-i path).</summary>
+    /// <summary>Matrix × matrix, each element summed as <c>((+0 + p0) + p1) + p2</c>.</summary>
     public static Double3x3 operator *(in Double3x3 a, in Double3x3 b) => new(
         Sum3(a.M00 * b.M00, a.M01 * b.M10, a.M02 * b.M20),
         Sum3(a.M00 * b.M01, a.M01 * b.M11, a.M02 * b.M21),
@@ -97,7 +96,7 @@ internal readonly struct Double3x3
         Sum3(a.M20 * b.M01, a.M21 * b.M11, a.M22 * b.M21),
         Sum3(a.M20 * b.M02, a.M21 * b.M12, a.M22 * b.M22));
 
-    /// <summary>Matrix × column vector (numeris (3×3)·(3×1), same j-k-i path).</summary>
+    /// <summary>Matrix × column vector, summed the same way.</summary>
     public static Double3 operator *(in Double3x3 a, in Double3 v) => new(
         Sum3(a.M00 * v.X, a.M01 * v.Y, a.M02 * v.Z),
         Sum3(a.M10 * v.X, a.M11 * v.Y, a.M12 * v.Z),
@@ -113,7 +112,7 @@ internal readonly struct Double3x3
         a.M10 - b.M10, a.M11 - b.M11, a.M12 - b.M12,
         a.M20 - b.M20, a.M21 - b.M21, a.M22 - b.M22);
 
-    /// <summary>numeris negation is <c>0 − x</c>.</summary>
+    /// <summary>Negation as <c>0 − x</c>.</summary>
     public static Double3x3 operator -(in Double3x3 a) => new(
         0.0 - a.M00, 0.0 - a.M01, 0.0 - a.M02,
         0.0 - a.M10, 0.0 - a.M11, 0.0 - a.M12,

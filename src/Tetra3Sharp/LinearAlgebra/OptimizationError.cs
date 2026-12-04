@@ -1,6 +1,6 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>numeris <c>OptimizationError</c>, the variants the Levenberg–Marquardt solver returns.</summary>
+/// <summary>Why <see cref="LevenbergMarquardt.TrySolve"/> failed.</summary>
 internal enum OptimizationError
 {
     /// <summary>No error.</summary>

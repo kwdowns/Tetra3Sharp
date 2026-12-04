@@ -4,14 +4,13 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.Sorting;
 
 /// <summary>
-/// Stable sorts standing in for Rust's <c>sort_by</c> / <c>sort_by_key</c>. The BCL's
+/// Stable sorts. The BCL's
 /// sorts are unstable introsorts and can throw on a comparer that is inconsistent under NaN, so
 /// these are our own: insertion sort up to <see cref="InsertionThreshold"/> elements, otherwise a
 /// top-down merge sort that always takes the left run on ties. The result is the unique
 /// (key, original index) order whenever the comparer is a consistent preorder, which is exactly
-/// what Rust's stable sort produces. Comparers are pluggable struct types (see
-/// <see cref="NaNEqualComparer"/>), because tetra3's call sites mostly use
-/// <c>partial_cmp(..).unwrap_or(Equal)</c>, which ties −0 with +0.
+/// what any stable sort produces. Comparers are struct types passed as generic arguments; most call
+/// sites use <see cref="NaNEqualComparer"/>, which ties −0 with +0 and a NaN with everything.
 /// </summary>
 internal static class StableSort
 {
@@ -72,7 +71,7 @@ internal static class StableSort
 
     /// <summary>
     /// Writes 0..n−1 into <paramref name="indices"/> and sorts them by (<c>keys[i]</c> under
-    /// <paramref name="keyCmp"/>, then <c>i</c>): the argsort a Rust <c>sort_by</c> over indices produces.
+    /// <paramref name="keyCmp"/>, then <c>i</c>): a stable argsort.
     /// </summary>
     public static unsafe void SortIndicesByKey<TKey, TKeyCmp>(ReadOnlySpan<TKey> keys, Span<int> indices, Span<int> scratch, TKeyCmp keyCmp)
         where TKey : unmanaged

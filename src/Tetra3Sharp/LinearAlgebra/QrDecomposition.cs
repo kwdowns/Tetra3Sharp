@@ -1,7 +1,7 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris <c>QrDecomposition&lt;f64&gt;</c>: packed Householder QR of an M×N matrix (M ≥ N) — R in the upper
+/// Packed Householder QR of an M×N matrix (M ≥ N) — R in the upper
 /// triangle, the scaled reflectors below it and the scalars τ — and the least-squares solve.
 /// </summary>
 internal sealed class QrDecomposition
@@ -15,7 +15,7 @@ internal sealed class QrDecomposition
         _tau = tau;
     }
 
-    /// <summary><c>QrDecomposition::new</c>: fails with <see cref="DecompositionError.Singular"/> when a sub-column's squared norm is below ε.</summary>
+    /// <summary>Factors the matrix; fails with <see cref="DecompositionError.Singular"/> when a sub-column's squared norm is below ε.</summary>
     public static bool TryNew(DenseMatrix a, out QrDecomposition qr, out DecompositionError error)
     {
         if (a.NRows < a.NCols) throw new ArgumentException("QR decomposition requires M >= N", nameof(a));

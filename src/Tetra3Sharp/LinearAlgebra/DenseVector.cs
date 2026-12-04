@@ -1,7 +1,7 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris <c>DenseVector&lt;f64&gt;</c> operations on a plain <c>double[]</c> / span: the dot product
+/// Vector operations on a plain <c>double[]</c> / span: the fixed-order dot product
 /// and the compensated (Kahan) L2 norm.
 /// </summary>
 internal static class DenseVector

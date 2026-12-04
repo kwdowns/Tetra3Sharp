@@ -4,14 +4,13 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.Sorting;
 
 /// <summary>
-/// In-place selection, the counterpart of Rust's <c>select_nth_unstable_by</c>.
+/// In-place selection (nth element).
 /// After <c>Nth(v, k)</c>, <c>v[k]</c> is the element a full sort would put there, everything left of
-/// it compares ≤ and everything right of it compares ≥. The permutation inside each side is not
-/// Rust's: it cannot be bit-identical by
-/// construction. Most callers read only <c>v[k]</c> and side extrema, where it is unobservable, but
+/// it compares ≤ and everything right of it compares ≥. The permutation inside each side is
+/// unspecified and differs from tetra3rs's. Most callers read only <c>v[k]</c> and side extrema, where it is unobservable, but
 /// two read the whole permuted slice in order: the f64 σ sums of the CCL background
-/// (<c>Ccl.EstimateBackgroundFinite</c>, ccl.rs) and of the fast-path grid
-/// (<c>BackgroundGrid.Build</c>, mod.rs). There the summation order differs from Rust, so σ can
+/// (<c>Ccl.EstimateBackgroundFinite</c>) and of the fast-path grid
+/// (<c>BackgroundGrid.Build</c>). There the summation order differs from tetra3rs, so σ can
 /// differ in the last f64 bit (and, at a rounding boundary, by 1 f32 ulp). The centroid gates
 /// (extract_synth, extract_sizes) assert σ to 1e-6 relative and measure it bit-equal on their
 /// frames; that is evidence on those frames, not a guarantee.
@@ -22,14 +21,14 @@ internal static class Select
 {
     private const int SmallRange = 16;
 
-    /// <summary><c>v.select_nth_unstable_by(k, f32::total_cmp)</c>; returns <c>v[k]</c>.</summary>
+    /// <summary>Selects the <paramref name="k"/>-th element by <see cref="TotalOrderComparer"/>; returns <c>v[k]</c>.</summary>
     public static float Nth(Span<float> v, int k) => Nth(v, k, default(TotalOrderComparer));
 
-    /// <summary><c>v.select_nth_unstable_by(k, f64::total_cmp)</c>; returns <c>v[k]</c>.</summary>
+    /// <summary>Selects the <paramref name="k"/>-th element by <see cref="TotalOrderComparer"/>; returns <c>v[k]</c>.</summary>
     public static double Nth(Span<double> v, int k) => Nth(v, k, default(TotalOrderComparer));
 
     /// <summary>Selects index <paramref name="k"/> under <paramref name="cmp"/>, which must be a total order.</summary>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="k"/> is not an index of <paramref name="v"/> (Rust panics).</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="k"/> is not an index of <paramref name="v"/>.</exception>
     public static T Nth<T, TCmp>(Span<T> v, int k, TCmp cmp)
         where TCmp : IComparer<T>
     {

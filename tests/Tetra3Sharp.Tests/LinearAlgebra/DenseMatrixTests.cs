@@ -4,9 +4,9 @@ using Xunit;
 namespace Tetra3Sharp.Tests.LinearAlgebra;
 
 /// <summary>
-/// numeris's DenseMatrix / DenseVector unit tests for the pieces ported (solve, LU, Cholesky, QR,
-/// transpose, product, dot, norm), plus C#-only checks that the reductions add in the SSE2 order.
-/// Not ported: the determinant / inverse tests (those functions are not ported).
+/// Tests for DenseMatrix / DenseVector (solve, LU, Cholesky, QR, transpose, product, dot, norm),
+/// taken from numeris's DynMatrix / DynVector tests, plus checks that the reductions add in the
+/// SSE2 order. There is no determinant or inverse to test.
 /// </summary>
 public sealed class DenseMatrixTests
 {

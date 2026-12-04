@@ -1,13 +1,13 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris <c>DenseMatrix&lt;f64&gt;</c>: a heap-allocated, dynamically sized matrix stored
+/// A heap-allocated, dynamically sized f64 matrix stored
 /// column-major (element <c>(row, col)</c> at <c>col * nrows + row</c>), with the operations
-/// tetra3's distortion fitters use: zeros, element access, transpose, the product (through
-/// <see cref="FixedOrderKernels.Matmul"/>, in numeris's summation order) and the LU / Cholesky / QR solves.
+/// the distortion fitters use: zeros, element access, transpose, the product (through
+/// <see cref="FixedOrderKernels.Matmul"/>, in a fixed summation order) and the LU / Cholesky / QR solves.
 /// </summary>
 /// <remarks>
-/// C# differences: numeris's <c>Result&lt;_, DecompositionError&gt;</c> becomes a <c>Try</c> method with an
+/// Decompositions and solves are <c>Try</c> methods with a
 /// <see cref="DecompositionError"/> out parameter. DenseVector is a plain <c>double[]</c>
 /// (see <see cref="DenseVector"/>).
 /// </remarks>
@@ -37,7 +37,7 @@ internal sealed class DenseMatrix
     /// <summary>Element <c>(row, col)</c>.</summary>
     public ref double this[int row, int col] => ref _data[(col * NRows) + row];
 
-    /// <summary><c>DenseMatrix::zeros(nrows, ncols)</c>.</summary>
+    /// <summary>An <paramref name="nrows"/>×<paramref name="ncols"/> zero matrix.</summary>
     public static DenseMatrix Zeros(int nrows, int ncols)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(nrows);
@@ -45,7 +45,7 @@ internal sealed class DenseMatrix
         return new DenseMatrix(nrows, ncols, new double[checked(nrows * ncols)]);
     }
 
-    /// <summary><c>DenseMatrix::from_rows(nrows, ncols, data)</c>: <paramref name="rowMajor"/> is read row by row.</summary>
+    /// <summary>A matrix from <paramref name="rowMajor"/>, read row by row.</summary>
     public static DenseMatrix FromRows(int nrows, int ncols, ReadOnlySpan<double> rowMajor)
     {
         if (rowMajor.Length != nrows * ncols) throw new ArgumentException("data length must equal nrows * ncols", nameof(rowMajor));
@@ -74,7 +74,7 @@ internal sealed class DenseMatrix
         return t;
     }
 
-    /// <summary><c>&amp;a * &amp;b</c>: the (M×N)·(N×P) product, summed as numeris's x86-64 matmul kernel does.</summary>
+    /// <summary>The (M×N)·(N×P) product, summed in the order of <see cref="FixedOrderKernels.Matmul"/>.</summary>
     public static DenseMatrix operator *(DenseMatrix a, DenseMatrix b)
     {
         ArgumentNullException.ThrowIfNull(a);

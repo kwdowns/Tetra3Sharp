@@ -3,12 +3,12 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// numeris <c>Matrix3&lt;f64&gt;::svd()</c>, specialised to 3×3 real matrices: pre-scaling by the
+/// Singular value decomposition of a real 3×3 f64 matrix: pre-scaling by the
 /// largest |element|, Householder bidiagonalisation, Golub–Kahan implicit-shift QR with a 5ε
-/// deflation threshold, sign fix and a descending selection sort, exactly as numeris orders them.
-/// The only failure is numeris's <c>ConvergenceFailure</c> (more than 30·3 = 90 QR sweeps). There is
-/// no rank or finiteness check: a zero matrix succeeds with U = V = I and S = 0, as in numeris.
-/// Scratch is column-major (<c>[col * 3 + row]</c>), as numeris stores it. Allocation-free.
+/// deflation threshold, sign fix and a descending selection sort, in a fixed operation order.
+/// The only failure is non-convergence (more than 30·3 = 90 QR sweeps). There is
+/// no rank or finiteness check: a zero matrix succeeds with U = V = I and S = 0.
+/// Scratch is column-major (<c>[col * 3 + row]</c>). Allocation-free.
 /// </summary>
 internal static class Svd3x3
 {
@@ -18,7 +18,7 @@ internal static class Svd3x3
 
     /// <summary>
     /// <c>a.svd()</c>: on success <c>a = U · diag(S) · Vᵀ</c> with S non-negative and descending.
-    /// Returns false where numeris returns <c>Err(ConvergenceFailure)</c>.
+    /// Returns false when the QR iteration does not converge.
     /// </summary>
     public static bool TryDecompose(in Double3x3 a, out Double3x3 u, out Double3 singularValues, out Double3x3 vt)
     {
@@ -81,7 +81,7 @@ internal static class Svd3x3
     }
 
     /// <summary>
-    /// The Wahba step of tetra3's <c>wahba_rotation</c> after the SVD: <c>R = U · Vᵀ</c> (no
+    /// The rotation step of the Wahba solution after the SVD: <c>R = U · Vᵀ</c> (no
     /// determinant correction; its sign is the parity signal). False when the SVD fails.
     /// </summary>
     public static bool TryRotationUVt(in Double3x3 h, out Double3x3 r)
@@ -103,7 +103,7 @@ internal static class Svd3x3
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Ix(int row, int col, int nrows) => (col * nrows) + row;
 
-    /// <summary>numeris <c>bidiagonalize</c> with <c>compute_u = compute_v = true</c>.</summary>
+    /// <summary>Householder bidiagonalisation, accumulating U and V.</summary>
     private static void Bidiagonalize(Span<double> a, Span<double> diag, Span<double> offDiag, Span<double> u, Span<double> v)
     {
         // U = I_m, V = I_n
@@ -145,7 +145,7 @@ internal static class Svd3x3
                 double tau = v0 / sigma;
 
                 // A[k:m, k+1:n] -= tau * v * (vᴴ * A). The conjugated dot over rows k+1.. is
-                // shorter than numeris's SIMD cutoff (8), so it is the scalar loop from zero; the
+                // shorter than the SIMD cutoff of 8 (FixedOrderKernels.DotC), so it is the scalar loop from zero; the
                 // AXPY is likewise the scalar `y[i] = y[i] - alpha * x[i]`.
                 for (int j = k + 1; j < N; j++)
                 {
@@ -267,7 +267,7 @@ internal static class Svd3x3
         }
     }
 
-    /// <summary>numeris <c>givens</c>: (c, s, r) with [c, s; −s, c]·[a; b] = [r; 0] (LAPACK DLARTG pattern).</summary>
+    /// <summary>Givens rotation: (c, s, r) with [c, s; −s, c]·[a; b] = [r; 0] (LAPACK DLARTG pattern).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (double C, double S, double R) Givens(double a, double b)
     {
@@ -282,13 +282,13 @@ internal static class Svd3x3
         }
         else
         {
-            // Rust f64::hypot is the platform libm hypot; double.Hypot may differ by an ulp (libm drift).
+            // double.Hypot is the platform's hypot, so the last bit can differ between platforms.
             double r = double.Hypot(a, b);
             return (a / r, b / r, r);
         }
     }
 
-    /// <summary>numeris <c>bidiagonal_qr</c> with <c>compute_u = compute_v = true</c>. False on convergence failure.</summary>
+    /// <summary>Golub–Kahan implicit-shift QR on the bidiagonal, accumulating U and V. False on convergence failure.</summary>
     private static bool BidiagonalQr(Span<double> diag, Span<double> offDiag, Span<double> u, Span<double> v, int maxIter)
     {
         int n = diag.Length;
