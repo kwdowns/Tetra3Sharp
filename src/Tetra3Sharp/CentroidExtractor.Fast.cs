@@ -16,7 +16,7 @@ public sealed partial class CentroidExtractor
     /// sweep, and moments over the run lists. <paramref name="pixels"/> has length <c>w·h</c>
     /// (checked). Leaves the sorted, truncated centroids in <see cref="_sorted"/>.
     /// </summary>
-    private CentroidExtractionStatus RunFast(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config, out CentroidExtractionStats stats)
+    private CentroidExtractionStatus RunFastCore(ReadOnlySpan<float> pixels, int width, int height, FastCentroidConfig config, out CentroidExtractionStats stats)
     {
         stats = default;
         int w = width;

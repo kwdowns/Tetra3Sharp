@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Solver;
 /// Plate solving driver and tail (<c>solve.rs</c>): preprocess, hypothesis search, verification,
 /// constrained WCS refinement and <see cref="Solution"/> assembly.
 /// </summary>
-internal static class Solve
+internal static partial class Solve
 {
     /// <summary>Floor on the refined-stage verification σ, in pixels.</summary>
     internal const float RefinedSigmaFloorPx = 0.5f;
@@ -20,12 +20,14 @@ internal static class Solve
     /// 5 finite centroids. All working memory comes from <paramref name="scratch"/>; the returned
     /// solution is <c>scratch.Solution</c>, valid until the next solve with that scratch.
     /// </summary>
-    public static SolveResult SolveFromCentroids(SolverDatabase db, ReadOnlySpan<Centroid> centroids, SolveConfig config, SolveScratch scratch)
+    private static SolveResult SolveFromCentroidsCore(SolverDatabase db, ReadOnlySpan<Centroid> centroids, SolveConfig config, SolveScratch scratch)
     {
         SolveClock t0 = SolveClock.Now();
         scratch.LastPatternsChecked = 0;
         scratch.LastCandidatesTested = 0;
         scratch.Search.FovCount = 0;
+        scratch.LastSolveTracking = config.AttitudeHint is not null;
+        scratch.Verify.Verifications = 0;
 
         // An invalid config fails fast with InvalidConfig instead of burning the full search.
         if (!config.TryValidate(out string? configError))
@@ -61,6 +63,7 @@ internal static class Solve
                 return Failure(trackStatus, t0);
             }
             if (Log.For(LogLevel.Debug) is { } fallbackLog) Log.HintedSolveFallback(fallbackLog);
+            scratch.LastSolveTracking = false;
         }
 
         // LIS needs at least PATTERN_SIZE + 1 centroids (the 4 pattern stars are excluded from the statistic).
@@ -160,13 +163,9 @@ internal static class Solve
         }
 
         float matchRadiusRad = config.MatchRadius * fov;
-        // tetra3 counts the refinement and then times it: two operations per call.
-        Profiling.Count(ProfileBucket.WcsRefine, 1);
-        long wcsT0 = Profiling.Start();
         WcsRefineResult wcs = WcsRefine.Refine(
             rotation, verifyMatches, centroidsPx, starVectors, db.StarCatalog, pixelScale, parityFlip,
             matchRadiusRad, matchCentroidCount, 10, s.Wcs);
-        Profiling.Stop(ProfileBucket.WcsRefine, wcsT0);
 
         if (wcs.Matches.Length < minMatches) return false;
         FinalizeSolveResult(db, wcs, starVectors, sortedIndices, centroidsPx, config, parityFlip, prob, t0, s);
