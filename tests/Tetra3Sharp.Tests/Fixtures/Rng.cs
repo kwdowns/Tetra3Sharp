@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.Tests.Fixtures;
 
@@ -34,17 +34,17 @@ internal sealed class Rng
     /// <summary>Standard normal deviate (Box–Muller).</summary>
     public float Gauss()
     {
-        double u1 = RustMath.Max(UnitF64(), 1e-12);
+        double u1 = double.MaxNumber(UnitF64(), 1e-12);
         double u2 = UnitF64();
         return (float)(Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(Math.Tau * u2));
     }
 
     /// <summary>Uniformly distributed unit vector.</summary>
-    public Vec3f Direction()
+    public Float3 Direction()
     {
         float z = (2f * Unit()) - 1f;
         float phi = Unit() * MathF.Tau;
-        float r = MathF.Sqrt(RustMath.Max(1f - (z * z), 0f));
-        return new Vec3f(r * MathF.Cos(phi), r * MathF.Sin(phi), z).Normalize();
+        float r = MathF.Sqrt(float.MaxNumber(1f - (z * z), 0f));
+        return new Float3(r * MathF.Cos(phi), r * MathF.Sin(phi), z).Normalize();
     }
 }

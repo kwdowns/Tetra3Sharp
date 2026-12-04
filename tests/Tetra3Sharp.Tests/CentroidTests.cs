@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 using Xunit;
 
 namespace Tetra3Sharp.Tests;

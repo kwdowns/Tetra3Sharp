@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Sorting;
 
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;
@@ -286,7 +286,7 @@ public sealed partial class CentroidExtractor
     {
         public int Compare(MassKey x, MassKey y)
         {
-            int c = RustMath.TotalCmp(y.Mass, x.Mass);
+            int c = FloatMath.TotalOrder(y.Mass, x.Mass);
             return c != 0 ? c : x.Index.CompareTo(y.Index);
         }
     }

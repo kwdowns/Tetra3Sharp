@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
@@ -47,14 +47,14 @@ public readonly partial struct Centroid : IEquatable<Centroid>
     /// Unit vector to the centroid in camera coordinates (+Z optical axis, +X right, +Y down):
     /// <c>(x·ps, y·ps, 1)</c> normalised, with <paramref name="pixelScale"/> in radians per pixel.
     /// </summary>
-    internal Vec3f UVec(float pixelScale)
+    internal Float3 UVec(float pixelScale)
     {
         float x = X * pixelScale;
         float y = Y * pixelScale;
         // For small angles: uvec ≈ (x, y, 1) normalized
         const float z = 1f;
         float norm = MathF.Sqrt(x * x + y * y + z * z);
-        return new Vec3f(x / norm, y / norm, z / norm);
+        return new Float3(x / norm, y / norm, z / norm);
     }
 
     public bool Equals(Centroid other) =>

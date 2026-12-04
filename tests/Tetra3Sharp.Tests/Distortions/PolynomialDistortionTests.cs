@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 using Xunit;
 
 namespace Tetra3Sharp.Tests.Distortions;
@@ -144,14 +143,14 @@ public sealed class PolynomialDistortionTests
     public void PowiBuiltinsIsSquareAndMultiply()
     {
         const double x = 1.1;
-        Assert.Equal(1.0, RustMath.PowiBuiltins(x, 0));
-        Assert.Equal(x, RustMath.PowiBuiltins(x, 1));
-        Assert.Equal(x * x, RustMath.PowiBuiltins(x, 2));
-        Assert.Equal(x * (x * x), RustMath.PowiBuiltins(x, 3));
-        Assert.Equal((x * x) * (x * x), RustMath.PowiBuiltins(x, 4));
-        Assert.Equal(x * ((x * x) * (x * x)), RustMath.PowiBuiltins(x, 5));
-        Assert.Equal((x * x) * ((x * x) * (x * x)), RustMath.PowiBuiltins(x, 6));
-        Assert.Equal(1.0 / (x * x), RustMath.PowiBuiltins(x, -2));
+        Assert.Equal(1.0, FloatMath.PowIntBySquaring(x, 0));
+        Assert.Equal(x, FloatMath.PowIntBySquaring(x, 1));
+        Assert.Equal(x * x, FloatMath.PowIntBySquaring(x, 2));
+        Assert.Equal(x * (x * x), FloatMath.PowIntBySquaring(x, 3));
+        Assert.Equal((x * x) * (x * x), FloatMath.PowIntBySquaring(x, 4));
+        Assert.Equal(x * ((x * x) * (x * x)), FloatMath.PowIntBySquaring(x, 5));
+        Assert.Equal((x * x) * ((x * x) * (x * x)), FloatMath.PowIntBySquaring(x, 6));
+        Assert.Equal(1.0 / (x * x), FloatMath.PowIntBySquaring(x, -2));
     }
 
     [Fact]
@@ -159,8 +158,8 @@ public sealed class PolynomialDistortionTests
     {
         for (int n = 0; n <= 6; n++)
         {
-            double want = OperatingSystem.IsWindows() ? Math.Pow(0.731, n) : RustMath.PowiBuiltins(0.731, n);
-            Assert.Equal(want, RustMath.Powi(0.731, n));
+            double want = OperatingSystem.IsWindows() ? Math.Pow(0.731, n) : FloatMath.PowIntBySquaring(0.731, n);
+            Assert.Equal(want, FloatMath.PowInt(0.731, n));
         }
     }
 }

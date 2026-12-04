@@ -39,7 +39,7 @@ public class StarTests
                 CatalogStar s = StarConversions.FromGaia(g, epoch);
 
                 // Pole branch as star.rs decides it: |cos dec| > 0.05 applies proper motion.
-                bool ourPole = !(Math.Abs(Math.Cos(Tetra3Sharp.Numerics.RustMath.ToRadians((double)g.DecDeg))) > 0.05);
+                bool ourPole = !(Math.Abs(Math.Cos(Tetra3Sharp.FloatMath.ToRadians((double)g.DecDeg))) > 0.05);
                 Assert.Equal(pole, ourPole);
                 if (pole)
                 {

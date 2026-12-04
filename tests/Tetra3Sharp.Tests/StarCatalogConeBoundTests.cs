@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
@@ -34,14 +34,14 @@ public sealed class StarCatalogConeBoundTests
         int most = 0;
         for (int i = 0; i < centres + 8; i++)
         {
-            Vec3f dir = i switch
+            Float3 dir = i switch
             {
-                0 => new Vec3f(0f, 0f, 1f),
-                1 => new Vec3f(0f, 0f, -1f),
-                2 => new Vec3f(1f, -1e-6f, 0f),                 // RA just below 2π
-                3 => new Vec3f(1f, 1e-6f, 0.5f),                // RA just above 0
-                4 => new Vec3f(0.01f, 0f, 1f),                  // a pole's neighbourhood
-                5 => new Vec3f(-0.0548f, -0.8734f, -0.4838f),   // galactic centre
+                0 => new Float3(0f, 0f, 1f),
+                1 => new Float3(0f, 0f, -1f),
+                2 => new Float3(1f, -1e-6f, 0f),                 // RA just below 2π
+                3 => new Float3(1f, 1e-6f, 0.5f),                // RA just above 0
+                4 => new Float3(0.01f, 0f, 1f),                  // a pole's neighbourhood
+                5 => new Float3(-0.0548f, -0.8734f, -0.4838f),   // galactic centre
                 6 => db.StarVectors[0],
                 7 => db.StarVectors[db.StarVectors.Length / 2],
                 _ => Random(rng),
@@ -53,11 +53,11 @@ public sealed class StarCatalogConeBoundTests
         Assert.True(most <= bound);
     }
 
-    private static Vec3f Random(Random rng)
+    private static Float3 Random(Random rng)
     {
         double z = (2.0 * rng.NextDouble()) - 1.0;
         double phi = 2.0 * Math.PI * rng.NextDouble();
         double s = Math.Sqrt(1.0 - (z * z));
-        return new Vec3f((float)(s * Math.Cos(phi)), (float)(s * Math.Sin(phi)), (float)z);
+        return new Float3((float)(s * Math.Cos(phi)), (float)(s * Math.Sin(phi)), (float)z);
     }
 }

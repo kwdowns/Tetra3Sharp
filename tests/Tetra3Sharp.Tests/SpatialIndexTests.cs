@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
@@ -14,19 +14,19 @@ public class SpatialIndexTests
     public void ConeQuery_MatchesBruteForceOverTheSphere()
     {
         CatalogStar[] stars = SyntheticSky.UniformSky(50_000, 0x5EED_1234_ABCD_0001UL);
-        var uvecs = new Vec3f[stars.Length];
+        var uvecs = new Float3[stars.Length];
         for (int i = 0; i < stars.Length; i++) uvecs[i] = stars[i].UVec();
         var rng = new Rng(0x0BAD_CAFE_F00D_0002UL);
 
-        var directions = new List<Vec3f>();
+        var directions = new List<Float3>();
         for (int i = 0; i < 1500; i++) directions.Add(rng.Direction());
         // Polar caps: |dec| > 85°.
         for (int i = 0; i < 300; i++)
         {
-            float mag = RustMath.ToRadians(85f + (5f * rng.Unit()));
+            float mag = FloatMath.ToRadians(85f + (5f * rng.Unit()));
             float dec = mag * (rng.Unit() < 0.5f ? 1f : -1f);
             float ra = rng.Unit() * MathF.Tau;
-            directions.Add(new Vec3f(MathF.Cos(dec) * MathF.Cos(ra), MathF.Cos(dec) * MathF.Sin(ra), MathF.Sin(dec)));
+            directions.Add(new Float3(MathF.Cos(dec) * MathF.Cos(ra), MathF.Cos(dec) * MathF.Sin(ra), MathF.Sin(dec)));
         }
 
         var failures = new List<string>();
@@ -35,11 +35,11 @@ public class SpatialIndexTests
         {
             var catalog = new StarCatalog(nside, (CatalogStar[])stars.Clone());
             int checkedCount = 0;
-            foreach (Vec3f dir in directions)
+            foreach (Float3 dir in directions)
             {
                 foreach (float radiusDeg in new[] { 0.5f, 2f, 7f, 20f, 45f, 80f })
                 {
-                    float radius = RustMath.ToRadians(radiusDeg);
+                    float radius = FloatMath.ToRadians(radiusDeg);
                     float cosR = MathF.Cos(radius);
                     catalog.QueryIndicesFromUvec(dir, radius, got);
                     ReadOnlySpan<int> g = got.AsSpan();
@@ -65,7 +65,7 @@ public class SpatialIndexTests
                     }
                     if (missing > 0 || extra > 0)
                     {
-                        float decDeg = RustMath.ToDegrees(MathF.Asin(dir.Z));
+                        float decDeg = FloatMath.ToDegrees(MathF.Asin(dir.Z));
                         failures.Add(
                             $"nside {nside}, dec {decDeg,6:F2}°, radius {radiusDeg,4}°: expected {mustHave} got {g.Length} (missing {missing}, extra {extra})");
                     }

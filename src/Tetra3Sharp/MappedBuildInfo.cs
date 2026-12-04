@@ -4,7 +4,6 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 
 using Tetra3Sharp.Catalogs;

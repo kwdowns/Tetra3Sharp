@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;

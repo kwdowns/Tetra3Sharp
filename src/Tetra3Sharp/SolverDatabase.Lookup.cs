@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -23,7 +22,7 @@ public sealed partial class SolverDatabase
     /// As in the binding, each angle is rounded to f32 and then converted with <c>f32::to_radians</c>.
     /// </summary>
     public CatalogStar[] ConeSearch(double raDeg, double decDeg, double radiusDeg) =>
-        ConeSearchRad(RustMath.ToRadians((float)raDeg), RustMath.ToRadians((float)decDeg), RustMath.ToRadians((float)radiusDeg));
+        ConeSearchRad(FloatMath.ToRadians((float)raDeg), FloatMath.ToRadians((float)decDeg), FloatMath.ToRadians((float)radiusDeg));
 
     /// <summary>
     /// The catalog stars within <paramref name="radiusRad"/> of (<paramref name="raRad"/>,

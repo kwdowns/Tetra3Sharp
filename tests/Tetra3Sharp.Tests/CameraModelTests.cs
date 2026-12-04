@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 using Xunit;
 
 namespace Tetra3Sharp.Tests;
@@ -9,7 +8,7 @@ public sealed class CameraModelTests
     [Fact]
     public void FromFovAndRecovery()
     {
-        double fovRad = RustMath.ToRadians(10.0);
+        double fovRad = FloatMath.ToRadians(10.0);
         const uint width = 2048;
         CameraModel cam = CameraModel.FromFov(fovRad, width, 1536);
 
@@ -23,7 +22,7 @@ public sealed class CameraModelTests
     [Fact]
     public void RoundtripNoDistortion()
     {
-        CameraModel cam = CameraModel.FromFov(RustMath.ToRadians(10.0), 1024, 768);
+        CameraModel cam = CameraModel.FromFov(FloatMath.ToRadians(10.0), 1024, 768);
         foreach ((double px, double py) in new[] { (0.0, 0.0), (100.0, 200.0), (-300.0, 150.0), (512.0, -400.0) })
         {
             (double xi, double eta) = cam.PixelToTanplane(px, py);
@@ -63,7 +62,7 @@ public sealed class CameraModelTests
     [Fact]
     public void CenterPixelMapsToOrigin()
     {
-        CameraModel cam = CameraModel.FromFov(RustMath.ToRadians(15.0), 2048, 1536);
+        CameraModel cam = CameraModel.FromFov(FloatMath.ToRadians(15.0), 2048, 1536);
         (double xi, double eta) = cam.PixelToTanplane(0.0, 0.0);
         Assert.True(Math.Abs(xi) < 1e-15 && Math.Abs(eta) < 1e-15);
     }
@@ -72,9 +71,9 @@ public sealed class CameraModelTests
     public void PixelToTanplaneKnownValues()
     {
         // 10° FOV, 1000 px wide: the right edge (500, 0) maps to xi ≈ tan(5°).
-        CameraModel cam = CameraModel.FromFov(RustMath.ToRadians(10.0), 1000, 750);
+        CameraModel cam = CameraModel.FromFov(FloatMath.ToRadians(10.0), 1000, 750);
         (double xi, _) = cam.PixelToTanplane(500.0, 0.0);
-        Assert.True(Math.Abs(xi - Math.Tan(RustMath.ToRadians(5.0))) < 1e-10);
+        Assert.True(Math.Abs(xi - Math.Tan(FloatMath.ToRadians(5.0))) < 1e-10);
     }
 
     [Fact]
@@ -87,7 +86,7 @@ public sealed class CameraModelTests
     [Fact]
     public void ValidateRejectsDegenerateModels()
     {
-        CameraModel cam = CameraModel.FromFov(RustMath.ToRadians(10.0), 1024, 768);
+        CameraModel cam = CameraModel.FromFov(FloatMath.ToRadians(10.0), 1024, 768);
         cam.Validate();
         Assert.Throws<Tetra3Exception>(() => (cam with { FocalLengthPx = 0.0 }).Validate());
         Assert.Throws<Tetra3Exception>(() => (cam with { FocalLengthPx = 5000.0, CrpixX = double.NaN }).Validate());
@@ -167,7 +166,7 @@ public sealed class CameraModelTests
     [Fact]
     public void FromFovDegMatchesFromFov()
     {
-        Assert.Equal(CameraModel.FromFov(RustMath.ToRadians(10.0), 1280, 720), CameraModel.FromFovDeg(10.0, 1280, 720));
+        Assert.Equal(CameraModel.FromFov(FloatMath.ToRadians(10.0), 1280, 720), CameraModel.FromFovDeg(10.0, 1280, 720));
         Assert.Throws<ArgumentOutOfRangeException>(() => CameraModel.FromFovDeg(180.0, 1280, 720));
         Assert.Throws<ArgumentOutOfRangeException>(() => CameraModel.FromFovDeg(double.NaN, 1280, 720));
         Assert.Throws<ArgumentOutOfRangeException>(() => CameraModel.FromFovDeg(10.0, 1280, 0));

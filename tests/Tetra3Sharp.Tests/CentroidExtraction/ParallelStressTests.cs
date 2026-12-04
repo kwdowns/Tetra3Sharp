@@ -1,4 +1,3 @@
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
@@ -113,11 +112,11 @@ public sealed class ParallelStressTests
     [Fact]
     public void Workers_AreClampedToTheProcessorCount()
     {
-        Assert.Equal(Environment.ProcessorCount, Par.Workers(int.MaxValue));
-        Assert.Equal(Environment.ProcessorCount, Par.Workers(-1));
-        Assert.Equal(1, Par.Workers(1));
-        Assert.Equal(1, Par.Parts(1000, int.MaxValue, 1000));
-        Assert.Equal(Math.Min(Environment.ProcessorCount, 4), Par.Parts(4, int.MaxValue));
+        Assert.Equal(Environment.ProcessorCount, ParallelParts.Workers(int.MaxValue));
+        Assert.Equal(Environment.ProcessorCount, ParallelParts.Workers(-1));
+        Assert.Equal(1, ParallelParts.Workers(1));
+        Assert.Equal(1, ParallelParts.Parts(1000, int.MaxValue, 1000));
+        Assert.Equal(Math.Min(Environment.ProcessorCount, 4), ParallelParts.Parts(4, int.MaxValue));
         var ex = new CentroidExtractor(16, 16) { MaxDegreeOfParallelism = int.MaxValue };
         Assert.Equal(int.MaxValue, ex.MaxDegreeOfParallelism);
     }
@@ -125,10 +124,10 @@ public sealed class ParallelStressTests
     [Fact]
     public void WorkerException_ReachesCallerUnwrapped()
     {
-        Assert.Throws<InvalidOperationException>(() => Par.For(4, i =>
+        Assert.Throws<InvalidOperationException>(() => ParallelParts.For(4, i =>
         {
             if (i == 2) throw new InvalidOperationException("worker 2");
         }));
-        Assert.Throws<InsufficientExecutionStackException>(() => Par.For(1, _ => throw new InsufficientExecutionStackException()));
+        Assert.Throws<InsufficientExecutionStackException>(() => ParallelParts.For(1, _ => throw new InsufficientExecutionStackException()));
     }
 }

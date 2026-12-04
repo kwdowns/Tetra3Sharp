@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
@@ -31,13 +31,13 @@ public class PatternTests
         Assert.Equal(theta, Pattern.AngleFromDistance(chord), 1e-6f);
     }
 
-    private static Vec3f Unit(float ra, float dec) =>
+    private static Float3 Unit(float ra, float dec) =>
         new(MathF.Cos(ra) * MathF.Cos(dec), MathF.Sin(ra) * MathF.Cos(dec), MathF.Sin(dec));
 
     [Fact]
     public void SortedEdgeAngles_PairOrderAndSort()
     {
-        Vec3f[] v = [Unit(0f, 0f), Unit(0.01f, 0f), Unit(0f, 0.03f), Unit(0.05f, 0.02f)];
+        Float3[] v = [Unit(0f, 0f), Unit(0.01f, 0f), Unit(0f, 0.03f), Unit(0.05f, 0.02f)];
         Span<float> edges = stackalloc float[6];
         Pattern.ComputeSortedEdgeAngles(v, edges);
 
@@ -118,7 +118,7 @@ public class PatternTests
     public void CentroidSort_AscendingDistance_StableOnTies()
     {
         // A square with one star at its centre: the centre is nearest; the corners tie and keep input order.
-        Vec3f[] vecs =
+        Float3[] vecs =
         [
             new(1f, 1f, 0f),
             new(-1f, 1f, 0f),
@@ -133,10 +133,10 @@ public class PatternTests
         Assert.Equal(new uint[] { 2, 0, 4, 1 }, pat.ToArray());
 
         Span<int> local = [3, 2, 1, 0];
-        Vec3f[] same = [new(0f, 0f, 1f), new(0f, 0f, 1f), new(0f, 0f, 1f), new(0f, 0f, 1f)];
+        Float3[] same = [new(0f, 0f, 1f), new(0f, 0f, 1f), new(0f, 0f, 1f), new(0f, 0f, 1f)];
         unsafe
         {
-            fixed (Vec3f* v = same)
+            fixed (Float3* v = same)
             {
                 Pattern.SortPatternByCentroidDistance(local, new SpanVectorSourceI32(v, same.Length));
             }
@@ -149,7 +149,7 @@ public class PatternTests
     public void CentroidSort_MatchesComparatorRecomputation_OnRandomPatterns()
     {
         var rng = new Rng(0x5eed_1234);
-        var vecs = new Vec3f[64];
+        var vecs = new Float3[64];
         for (int i = 0; i < vecs.Length; i++)
         {
             vecs[i] = rng.Direction();

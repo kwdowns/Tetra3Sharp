@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.Solver;
 
@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Solver;
 /// </summary>
 internal readonly ref struct CentroidVectors
 {
-    public CentroidVectors(float pixelScale, bool parityFlip, ReadOnlySpan<Vec3f> data)
+    public CentroidVectors(float pixelScale, bool parityFlip, ReadOnlySpan<Float3> data)
     {
         PixelScale = pixelScale;
         ParityFlip = parityFlip;
@@ -23,5 +23,5 @@ internal readonly ref struct CentroidVectors
     public bool ParityFlip { get; }
 
     /// <summary>The unit vectors, in brightness order (<c>sorted_indices</c> order).</summary>
-    public ReadOnlySpan<Vec3f> Data { get; }
+    public ReadOnlySpan<Float3> Data { get; }
 }

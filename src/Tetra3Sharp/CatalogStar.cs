@@ -1,5 +1,5 @@
 using Tetra3Sharp.Catalogs;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
@@ -40,7 +40,7 @@ public readonly struct CatalogStar : IEquatable<CatalogStar>
     public double DecDeg => double.RadiansToDegrees(DecRad);
 
     /// <summary>Unit vector pointing to the star's position on the celestial sphere.</summary>
-    internal Vec3f UVec() => StarCatalogMath.RadecToUvec(RaRad, DecRad);
+    internal Float3 UVec() => StarCatalogMath.RadecToUvec(RaRad, DecRad);
 
     public bool Equals(CatalogStar other) =>
         Id == other.Id && RaRad == other.RaRad && DecRad == other.DecRad && Mag == other.Mag;

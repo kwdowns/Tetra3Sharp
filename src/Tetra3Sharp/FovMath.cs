@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 

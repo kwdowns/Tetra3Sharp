@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Xunit;
 
@@ -68,7 +68,7 @@ public sealed class WcsRefineTests
         double[] ata = [4.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0];
         const int n = 10; // dof = 17
         const double sumR2 = 17.0 * 1e-10; // σ² = 1e-10
-        Mat3d cov = WcsRefine.CovarianceFromNormal(ata, sumR2, n);
+        Double3x3 cov = WcsRefine.CovarianceFromNormal(ata, sumR2, n);
         Assert.True(Math.Abs(cov[0, 0] - (1e-10 / 4.0)) < 1e-22);
         Assert.True(Math.Abs(cov[1, 1] - (1e-10 / 2.0)) < 1e-22);
         Assert.True(Math.Abs(cov[2, 2] - 1e-10) < 1e-22);
@@ -130,12 +130,12 @@ public sealed class WcsRefineTests
     {
         const double crvalRa = Math.PI / 2.0, crvalDec = 0.0;
         const uint width = 1000;
-        double f = (width / 2.0) / Math.Tan(RustMath.ToRadians(10.0) / 2.0);
+        double f = (width / 2.0) / Math.Tan(FloatMath.ToRadians(10.0) / 2.0);
         double ps = 1.0 / f;
-        (Mat3f rot, float fov, bool parity) = WcsRefine.WcsToRotation(new Matrix2D(ps, 0.0, 0.0, ps), crvalRa, crvalDec, width);
+        (Float3x3 rot, float fov, bool parity) = WcsRefine.WcsToRotation(new Matrix2D(ps, 0.0, 0.0, ps), crvalRa, crvalDec, width);
         Assert.False(parity);
-        Assert.True(MathF.Abs(RustMath.ToDegrees(fov) - 10.0f) < 0.01f, $"FOV: {RustMath.ToDegrees(fov)}");
-        Vec3f boreCam = rot * new Vec3f(0.0f, 1.0f, 0.0f);
+        Assert.True(MathF.Abs(FloatMath.ToDegrees(fov) - 10.0f) < 0.01f, $"FOV: {FloatMath.ToDegrees(fov)}");
+        Float3 boreCam = rot * new Float3(0.0f, 1.0f, 0.0f);
         Assert.True(boreCam.Z > 0.99f, $"boresight z = {boreCam.Z}");
     }
 
@@ -144,7 +144,7 @@ public sealed class WcsRefineTests
     {
         foreach (double theta in new[] { 0.0, 0.3, -0.5, 1.2, 3.0 })
         {
-            Mat3f rot = WcsRefine.RotationFromThetaCrval(theta, 1.1, 0.4);
+            Float3x3 rot = WcsRefine.RotationFromThetaCrval(theta, 1.1, 0.4);
             Assert.True(MathF.Abs(rot.Det() - 1.0f) < 1e-5f, $"det = {rot.Det()} for theta = {theta}");
         }
     }
@@ -155,15 +155,15 @@ public sealed class WcsRefineTests
         // The fit model (predict_tanplane on x-negated pixels), the final rotation, the exported CD
         // matrix (with parity) and wcs_to_rotation must all agree for a mirrored image.
         const double crvalRa = 1.1, crvalDec = 0.4, theta = 0.3;
-        double ps = RustMath.ToRadians(10.0) / 1000.0;
-        Mat3f rot = WcsRefine.RotationFromThetaCrval(theta, crvalRa, crvalDec);
+        double ps = FloatMath.ToRadians(10.0) / 1000.0;
+        Float3x3 rot = WcsRefine.RotationFromThetaCrval(theta, crvalRa, crvalDec);
         double cosT = Math.Cos(theta), sinT = Math.Sin(theta);
 
         foreach ((double px, double py) in new[] { (300.0, -200.0), (-450.0, 100.0), (50.0, 425.0) })
         {
             double norm = Math.Sqrt((px * px * ps * ps) + (py * py * ps * ps) + 1.0);
-            var vPix = new Vec3f((float)(px * ps / norm), (float)(py * ps / norm), (float)(1.0 / norm));
-            Vec3f vIcrs = rot.Transpose() * vPix;
+            var vPix = new Float3((float)(px * ps / norm), (float)(py * ps / norm), (float)(1.0 / norm));
+            Float3 vIcrs = rot.Transpose() * vPix;
             double ra = Math.Atan2(vIcrs.Y, vIcrs.X);
             double dec = Math.Asin(vIcrs.Z);
 
@@ -179,7 +179,7 @@ public sealed class WcsRefineTests
             Assert.True(Math.Abs(xiCd - xiFit) < 1e-12 && Math.Abs(etaCd - etaFit) < 1e-12, $"CD/fit mismatch at ({px}, {py})");
         }
 
-        (Mat3f rotBack, _, bool parity) = WcsRefine.WcsToRotation(WcsRefine.CdFromTheta(theta, ps, true), crvalRa, crvalDec, 1000);
+        (Float3x3 rotBack, _, bool parity) = WcsRefine.WcsToRotation(WcsRefine.CdFromTheta(theta, ps, true), crvalRa, crvalDec, 1000);
         Assert.True(parity, "det(CD) < 0 must report parity_flip");
         Assert.True(MathF.Abs(rotBack.Det() - 1.0f) < 1e-5f);
         double ang = RotationAngleBetween(rot, rotBack);
@@ -187,9 +187,9 @@ public sealed class WcsRefineTests
     }
 
     /// <summary>Angle of the relative rotation between two rotation matrices, radians.</summary>
-    private static double RotationAngleBetween(in Mat3f a, in Mat3f b)
+    private static double RotationAngleBetween(in Float3x3 a, in Float3x3 b)
     {
-        Mat3f rel = a * b.Transpose();
+        Float3x3 rel = a * b.Transpose();
         double trace = rel.M00 + rel.M11 + rel.M22;
         return Math.Acos(Math.Clamp((trace - 1.0) / 2.0, -1.0, 1.0));
     }

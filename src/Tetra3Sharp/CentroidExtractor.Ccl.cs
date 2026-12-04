@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Sorting;
 
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;
@@ -215,7 +215,7 @@ public sealed partial class CentroidExtractor
             for (int c = 0; c < w; c++)
             {
                 float p = src[c];
-                ur[c] = float.IsFinite(p) ? RustMath.Max(p - ur[c], 0.0f) : 0.0f;
+                ur[c] = float.IsFinite(p) ? float.MaxNumber(p - ur[c], 0.0f) : 0.0f;
             }
         }
     }
@@ -246,7 +246,7 @@ public sealed partial class CentroidExtractor
         for (; c < w; c++)
         {
             float p = src[c];
-            ur[c] = float.IsFinite(p) ? (clampAtZero ? RustMath.Max(p - ur[c], 0.0f) : p - ur[c]) : 0.0f;
+            ur[c] = float.IsFinite(p) ? (clampAtZero ? float.MaxNumber(p - ur[c], 0.0f) : p - ur[c]) : 0.0f;
         }
     }
 
@@ -471,7 +471,7 @@ public sealed partial class CentroidExtractor
         Span<float> annulusVals = s.Annulus.AsSpan(0, nAnnulus);
         if (clamp)
         {
-            for (int i = 0; i < annulusVals.Length; i++) annulusVals[i] = RustMath.Max(annulusVals[i], 0.0f);
+            for (int i = 0; i < annulusVals.Length; i++) annulusVals[i] = float.MaxNumber(annulusVals[i], 0.0f);
         }
 
         // Median of annulus (residual local background in the bg-subtracted image).
@@ -497,7 +497,7 @@ public sealed partial class CentroidExtractor
                     peakCol = c;
                     peakRow = r;
                 }
-                double intensity = RustMath.Max(raw - localBg, 0.0);
+                double intensity = double.MaxNumber(raw - localBg, 0.0);
                 double dx = (double)c - refCol;
                 double dy = (double)r - refRow;
                 sumX += dx * intensity;
@@ -610,7 +610,7 @@ public sealed partial class CentroidExtractor
     private static float Px(ReadOnlySpan<float> gray, bool clamp, int i)
     {
         float v = gray[i];
-        return clamp ? RustMath.Max(v, 0.0f) : v;
+        return clamp ? float.MaxNumber(v, 0.0f) : v;
     }
 
     /// <summary>Read-only inputs shared by every region of one extraction.</summary>
@@ -674,6 +674,6 @@ public sealed partial class CentroidExtractor
     /// <summary>Descending by value with <c>partial_cmp(..).unwrap_or(Equal)</c> (ties keep raster order in a stable sort).</summary>
     private readonly struct MaximumDesc : IComparer<Maximum>
     {
-        public int Compare(Maximum x, Maximum y) => default(PartialOrderF32Desc).Compare(x.V, y.V);
+        public int Compare(Maximum x, Maximum y) => default(NaNEqualDescendingComparer).Compare(x.V, y.V);
     }
 }

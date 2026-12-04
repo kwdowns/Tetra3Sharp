@@ -11,7 +11,7 @@ namespace Tetra3Sharp.Tests.Distortions;
 /// </summary>
 /// <remarks>
 /// The polynomial model evaluates <c>powi</c>, which rustc compiles to the C runtime's <c>pow</c> on
-/// Windows and to compiler-builtins' <c>__powidf2</c> elsewhere (<see cref="Numerics.RustMath.Powi"/>).
+/// Windows and to compiler-builtins' <c>__powidf2</c> elsewhere (<see cref="FloatMath.PowInt"/>).
 /// When this test runs on the other kind of OS than the golden was made on, polynomial results are
 /// compared to 1e-12 relative (radial ones stay bit-exact).
 /// </remarks>

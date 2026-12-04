@@ -1,5 +1,6 @@
+using System.Numerics;
 using System.Globalization;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp;
 
@@ -20,7 +21,7 @@ public sealed partial class SolveConfig
     /// </exception>
     public static SolveConfig CreateDeg(double fovEstimateDeg, uint imageWidth, uint imageHeight)
     {
-        float fovRad = RustMath.ToRadians((float)fovEstimateDeg);
+        float fovRad = FloatMath.ToRadians((float)fovEstimateDeg);
         if (!(float.IsFinite(fovRad) && fovRad > 0.0f && (double)fovRad < Math.PI))
         {
             throw new ArgumentOutOfRangeException(
@@ -36,7 +37,7 @@ public sealed partial class SolveConfig
     }
 
     /// <summary>The camera model's FOV estimate in degrees (<see cref="FovEstimateRad"/>, <c>f32::to_degrees</c>).</summary>
-    public double FovEstimateDeg => RustMath.ToDegrees(FovEstimateRad);
+    public double FovEstimateDeg => FloatMath.ToDegrees(FovEstimateRad);
 
     /// <summary>
     /// <see cref="FovMaxErrorRad"/> in degrees (<c>fov_max_error_deg</c>). Setting rounds to f32 and
@@ -44,8 +45,8 @@ public sealed partial class SolveConfig
     /// </summary>
     public double? FovMaxErrorDeg
     {
-        get => FovMaxErrorRad is float r ? RustMath.ToDegrees(r) : null;
-        set => FovMaxErrorRad = value is double d ? RustMath.ToRadians((float)d) : null;
+        get => FovMaxErrorRad is float r ? FloatMath.ToDegrees(r) : null;
+        set => FovMaxErrorRad = value is double d ? FloatMath.ToRadians((float)d) : null;
     }
 
     /// <summary>
@@ -54,8 +55,8 @@ public sealed partial class SolveConfig
     /// </summary>
     public double HintUncertaintyDeg
     {
-        get => RustMath.ToDegrees(HintUncertaintyRad);
-        set => HintUncertaintyRad = RustMath.ToRadians((float)value);
+        get => FloatMath.ToDegrees(HintUncertaintyRad);
+        set => HintUncertaintyRad = FloatMath.ToRadians((float)value);
     }
 
     /// <summary>
@@ -70,7 +71,7 @@ public sealed partial class SolveConfig
         {
             throw new ArgumentException("attitude_hint quaternion has a near-zero or non-finite norm");
         }
-        AttitudeHint = new QuaternionF((float)(w / n), (float)(x / n), (float)(y / n), (float)(z / n));
+        AttitudeHint = new Quaternion((float)(x / n), (float)(y / n), (float)(z / n), (float)(w / n));
     }
 
     /// <summary>
@@ -124,7 +125,7 @@ public sealed partial class SolveConfig
         return negative ? "-" + body : body;
     }
 
-    private static QuaternionF HintFromMatrix(
+    private static Quaternion HintFromMatrix(
         double m00, double m01, double m02,
         double m10, double m11, double m12,
         double m20, double m21, double m22)
@@ -145,7 +146,7 @@ public sealed partial class SolveConfig
                 }
             }
         }
-        var mf = new Mat3f((float)m00, (float)m01, (float)m02, (float)m10, (float)m11, (float)m12, (float)m20, (float)m21, (float)m22);
-        return QuaternionF.From(Quatf.FromRotationMatrix(mf));
+        var mf = new Float3x3((float)m00, (float)m01, (float)m02, (float)m10, (float)m11, (float)m12, (float)m20, (float)m21, (float)m22);
+        return QuaternionMath.FromRotationMatrix(mf);
     }
 }

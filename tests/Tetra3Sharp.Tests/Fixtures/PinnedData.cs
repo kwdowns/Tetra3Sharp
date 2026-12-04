@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using Tetra3Sharp.Catalogs;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.Sorting;
 using Xunit;
 
 namespace Tetra3Sharp.Tests.Fixtures;
@@ -105,7 +105,7 @@ internal static class PinnedData
 
     private readonly struct ByMag : IComparer<CatalogStar>
     {
-        public int Compare(CatalogStar x, CatalogStar y) => new PartialOrderF32().Compare(x.Mag, y.Mag);
+        public int Compare(CatalogStar x, CatalogStar y) => new NaNEqualComparer().Compare(x.Mag, y.Mag);
     }
 
     private static GaiaStar[] LoadVerifiedGaia()

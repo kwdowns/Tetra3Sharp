@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.Solver;
 
@@ -11,5 +11,5 @@ namespace Tetra3Sharp.Solver;
 /// </summary>
 internal interface IPatternVectorSource<in T>
 {
-    Vec3f VectorOf(T index);
+    Float3 VectorOf(T index);
 }

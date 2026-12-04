@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 
 namespace Tetra3Sharp.Tests.Fixtures;
 
@@ -13,19 +13,19 @@ internal static class SyntheticSky
     /// (radians) and a roll about it. Camera +Z is the boresight; without roll, camera +X points
     /// toward decreasing RA (celestial north × boresight).
     /// </summary>
-    public static Mat3f RotationFromRaDecRoll(float ra, float dec, float roll)
+    public static Float3x3 RotationFromRaDecRoll(float ra, float dec, float roll)
     {
-        var boresight = new Vec3f(MathF.Cos(dec) * MathF.Cos(ra), MathF.Cos(dec) * MathF.Sin(ra), MathF.Sin(dec));
-        Vec3f camZ = boresight.Normalize();
-        var north = new Vec3f(0f, 0f, 1f);
-        Vec3f rawX = north.Cross(camZ);
-        Vec3f camXNoRoll = rawX.Norm() > 1e-6f
+        var boresight = new Float3(MathF.Cos(dec) * MathF.Cos(ra), MathF.Cos(dec) * MathF.Sin(ra), MathF.Sin(dec));
+        Float3 camZ = boresight.Normalize();
+        var north = new Float3(0f, 0f, 1f);
+        Float3 rawX = north.Cross(camZ);
+        Float3 camXNoRoll = rawX.Norm() > 1e-6f
             ? rawX.Normalize()
-            : new Vec3f(1f, 0f, 0f).Cross(camZ).Normalize();
-        Vec3f camYNoRoll = camZ.Cross(camXNoRoll);
-        Vec3f camX = (camXNoRoll * MathF.Cos(roll)) + (camYNoRoll * MathF.Sin(roll));
-        Vec3f camY = (-camXNoRoll * MathF.Sin(roll)) + (camYNoRoll * MathF.Cos(roll));
-        return Mat3f.FromRows(camX, camY, camZ);
+            : new Float3(1f, 0f, 0f).Cross(camZ).Normalize();
+        Float3 camYNoRoll = camZ.Cross(camXNoRoll);
+        Float3 camX = (camXNoRoll * MathF.Cos(roll)) + (camYNoRoll * MathF.Sin(roll));
+        Float3 camY = (-camXNoRoll * MathF.Sin(roll)) + (camYNoRoll * MathF.Cos(roll));
+        return Float3x3.FromRows(camX, camY, camZ);
     }
 
     /// <summary>Pinhole pixel scale (rad/px) for a horizontal FOV and image width.</summary>

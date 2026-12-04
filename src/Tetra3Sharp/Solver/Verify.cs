@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -53,7 +53,7 @@ internal static class Verify
     public static float DiagonalFactor(SolveConfig config)
     {
         float aspect = (float)config.ImageHeight / (float)Math.Max(config.ImageWidth, 1u);
-        return RustMath.Max(MathF.Sqrt(1.0f + (aspect * aspect)), 1.42f);
+        return float.MaxNumber(MathF.Sqrt(1.0f + (aspect * aspect)), 1.42f);
     }
 
     /// <summary>
@@ -66,7 +66,7 @@ internal static class Verify
     /// </summary>
     public static double VerifyAttitude(
         SolverDatabase db,
-        in Mat3f rotation,
+        in Float3x3 rotation,
         in CentroidVectors vectors,
         int matchCentroidCount,
         float fov,
@@ -84,7 +84,7 @@ internal static class Verify
         if (stage.IsRefined)
         {
             sigmaRad = stage.SigmaRad;
-            matchRadiusRad = RustMath.Min(SigmaCutoff * stage.SigmaRad, searchRadius);
+            matchRadiusRad = float.MinNumber(SigmaCutoff * stage.SigmaRad, searchRadius);
         }
         else
         {
@@ -93,7 +93,7 @@ internal static class Verify
         }
 
         // Find catalog stars within the diagonal FOV (raw vectors: the candidate set is unchanged by aberration).
-        Vec3f imageCenterIcrs = rotation.Transpose() * new Vec3f(0.0f, 0.0f, 1.0f);
+        Float3 imageCenterIcrs = rotation.Transpose() * new Float3(0.0f, 0.0f, 1.0f);
         long queryT0 = Profiling.Start();
         db.StarCatalog.QueryIndicesFromUvecCached(imageCenterIcrs, fovDiagonal / 2.0f, db.StarVectors, s.Nearby);
         Profiling.Stop(ProfileBucket.VerifyQuery, queryT0);
@@ -107,7 +107,7 @@ internal static class Verify
         foreach (int catIdx in s.Nearby.AsSpan())
         {
             if (projected.Count >= maxProjected) break;
-            Vec3f camV = rotation * starVectors.Get(catIdx);
+            Float3 camV = rotation * starVectors.Get(catIdx);
             if (camV.Z > 0.0f) projected.Add(new Predicted<float>(catIdx, camV.X / camV.Z, camV.Y / camV.Z));
         }
 
@@ -202,7 +202,7 @@ internal static class Verify
         double nFitted = (n0 > 0 ? 1 : 0) + (n1 > 0 ? 1 : 0);
         logLambda -= 0.5 * Math.Log(nUsed) * nFitted;
 
-        return logLambda <= 0.0 ? 1.0 : RustMath.Max(Math.Exp(-logLambda), F64MinPositive);
+        return logLambda <= 0.0 ? 1.0 : double.MaxNumber(Math.Exp(-logLambda), F64MinPositive);
     }
 
     /// <summary>
@@ -211,7 +211,7 @@ internal static class Verify
     /// <paramref name="catalogPositions"/> within <paramref name="matchRadius"/>.
     /// </summary>
     internal static void FindCentroidMatches(
-        ReadOnlySpan<Vec3f> centroidVectors,
+        ReadOnlySpan<Float3> centroidVectors,
         ReadOnlySpan<Predicted<float>> catalogPositions,
         float matchRadius,
         VerifyScratch s,
@@ -221,7 +221,7 @@ internal static class Verify
         Span<(float X, float Y)> xy = ScratchArray.Ensure(ref s.CentroidXy, n).AsSpan(0, n);
         for (int i = 0; i < n; i++)
         {
-            Vec3f v = centroidVectors[i];
+            Float3 v = centroidVectors[i];
             xy[i] = v.Z > 0.0f ? (v.X / v.Z, v.Y / v.Z) : (float.MaxValue, float.MaxValue);
         }
         ReadOnlySpan<MatchPair> m = Matching.GreedyUniqueMatches<float>(xy, n, catalogPositions, matchRadius * matchRadius, s.Match);

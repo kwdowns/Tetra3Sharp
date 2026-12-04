@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -164,7 +164,7 @@ internal static class WcsRefine
     /// dot products. False for a star on or behind the tangent plane.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool TanProjectVec(in Vec3f sv, in Mat3d basis, out double xi, out double eta)
+    private static bool TanProjectVec(in Float3 sv, in Double3x3 basis, out double xi, out double eta)
     {
         double v0 = sv.X, v1 = sv.Y, v2 = sv.Z;
         double denom = (basis.M20 * v0) + (basis.M21 * v1) + (basis.M22 * v2);
@@ -218,9 +218,9 @@ internal static class WcsRefine
     /// <c>covariance_from_normal</c>: <c>σ²·(JᵀJ)⁻¹</c> with <c>σ² = Σr² / (2n − 3)</c>, symmetrised;
     /// the unconstrained matrix (+∞ diagonal) when dof &lt; 1 or the normal matrix is singular.
     /// </summary>
-    internal static Mat3d CovarianceFromNormal(ReadOnlySpan<double> ata, double sumR2, int nMatches)
+    internal static Double3x3 CovarianceFromNormal(ReadOnlySpan<double> ata, double sumR2, int nMatches)
     {
-        Mat3d unconstrained = new(double.PositiveInfinity, 0.0, 0.0, 0.0, double.PositiveInfinity, 0.0, 0.0, 0.0, double.PositiveInfinity);
+        Double3x3 unconstrained = new(double.PositiveInfinity, 0.0, 0.0, 0.0, double.PositiveInfinity, 0.0, 0.0, 0.0, double.PositiveInfinity);
         long dof = (2 * (long)nMatches) - 3;
         if (dof < 1) return unconstrained;
         double sigma2 = sumR2 / dof;
@@ -240,7 +240,7 @@ internal static class WcsRefine
         {
             for (int j = 0; j < 3; j++) cov[(i * 3) + j] = sigma2 * 0.5 * (inv[(i * 3) + j] + inv[(j * 3) + i]);
         }
-        return new Mat3d(cov[0], cov[1], cov[2], cov[3], cov[4], cov[5], cov[6], cov[7], cov[8]);
+        return new Double3x3(cov[0], cov[1], cov[2], cov[3], cov[4], cov[5], cov[6], cov[7], cov[8]);
     }
 
     /// <summary>
@@ -259,7 +259,7 @@ internal static class WcsRefine
     {
         double cosT = Math.Cos(theta);
         double sinT = Math.Sin(theta);
-        Mat3d basis = TanBasis(crvalRa, crvalDec);
+        Double3x3 basis = TanBasis(crvalRa, crvalDec);
         ata.Clear();
         Span<double> atb = stackalloc double[3];
         atb.Clear();
@@ -320,7 +320,7 @@ internal static class WcsRefine
     {
         double cosT = Math.Cos(theta);
         double sinT = Math.Sin(theta);
-        Mat3d basis = TanBasis(crvalRa, crvalDec);
+        Double3x3 basis = TanBasis(crvalRa, crvalDec);
         residuals.Clear();
         for (int matchIdx = 0; matchIdx < matches.Length; matchIdx++)
         {
@@ -352,7 +352,7 @@ internal static class WcsRefine
     {
         double cosT = Math.Cos(theta);
         double sinT = Math.Sin(theta);
-        Mat3d basis = TanBasis(crvalRa, crvalDec);
+        Double3x3 basis = TanBasis(crvalRa, crvalDec);
         Span<double> ata = stackalloc double[9];
         Span<double> atb = stackalloc double[3];
         ata.Clear();
@@ -377,7 +377,7 @@ internal static class WcsRefine
     /// undistorted, parity-applied pixel coordinates in brightness order.
     /// </summary>
     public static WcsRefineResult Refine(
-        in Mat3f initialRotation,
+        in Float3x3 initialRotation,
         ReadOnlySpan<MatchPair> initialMatches,
         ReadOnlySpan<(double X, double Y)> centroidsPx,
         in StarVectors starVectors,
@@ -402,13 +402,13 @@ internal static class WcsRefine
         double crvalDec = Math.Asin(Math.Clamp(bz, -1.0, 1.0));
 
         // Camera +X direction in ICRS = first row of R.
-        var camXIcrs = new Vec3d(initialRotation.M00, initialRotation.M01, initialRotation.M02);
+        var camXIcrs = new Double3(initialRotation.M00, initialRotation.M01, initialRotation.M02);
         double sinA = Math.Sin(crvalRa);
         double cosA = Math.Cos(crvalRa);
         double sinD = Math.Sin(crvalDec);
         double cosD = Math.Cos(crvalDec);
-        var eXi = new Vec3d(-sinA, cosA, 0.0);
-        var eEta = new Vec3d(-sinD * cosA, -sinD * sinA, cosD);
+        var eXi = new Double3(-sinA, cosA, 0.0);
+        var eEta = new Double3(-sinD * cosA, -sinD * sinA, cosD);
         double xiComp = camXIcrs.Dot(eXi);
         double etaComp = camXIcrs.Dot(eEta);
         double theta = Math.Atan2(etaComp, xiComp);
@@ -416,7 +416,7 @@ internal static class WcsRefine
         if (Log.For(LogLevel.Debug) is { } log)
         {
             Log.WcsInitial(
-                log, RustMath.ToDegrees(crvalRa), RustMath.ToDegrees(crvalDec), RustMath.ToDegrees(theta), ps,
+                log, FloatMath.ToDegrees(crvalRa), FloatMath.ToDegrees(crvalDec), FloatMath.ToDegrees(theta), ps,
                 initialMatches.Length, centroidsPx.Length);
         }
 
@@ -426,14 +426,14 @@ internal static class WcsRefine
 
         // Phase-D search geometry is constant across iterations.
         double maxCentDistPx = 0.0;
-        foreach ((double x, double y) in centroidsPx) maxCentDistPx = RustMath.Max(maxCentDistPx, Math.Sqrt((x * x) + (y * y)));
-        double searchRadius = RustMath.Max(ps * maxCentDistPx * 1.5, (double)matchRadiusRad * 2.0);
+        foreach ((double x, double y) in centroidsPx) maxCentDistPx = double.MaxNumber(maxCentDistPx, Math.Sqrt((x * x) + (y * y)));
+        double searchRadius = double.MaxNumber(ps * maxCentDistPx * 1.5, (double)matchRadiusRad * 2.0);
 
         // Phase-D re-association cache, keyed by (boresight, θ).
         double requeryMargin = (double)matchRadiusRad * 2.0;
         double requeryCos = Math.Cos(requeryMargin);
         bool haveCache = false;
-        Vec3d cacheBoresight = default;
+        Double3 cacheBoresight = default;
         double cacheTheta = 0.0;
         int cacheCount = 0;
 
@@ -457,7 +457,7 @@ internal static class WcsRefine
                 double dTheta = sol[0], dxi0 = sol[1], deta0 = sol[2];
                 theta += dTheta;
                 (crvalRa, crvalDec) = InverseTanProject(dxi0, deta0, crvalRa, crvalDec);
-                if (Log.For(LogLevel.Debug) is { } innerLog) Log.WcsInner(innerLog, innerIter, RustMath.ToDegrees(dTheta), dxi0, deta0);
+                if (Log.For(LogLevel.Debug) is { } innerLog) Log.WcsInner(innerLog, innerIter, FloatMath.ToDegrees(dTheta), dxi0, deta0);
                 if (Math.Abs(dTheta) < 1e-10 && Math.Abs(dxi0) + Math.Abs(deta0) < ConvergenceRad) break;
             }
 
@@ -478,7 +478,7 @@ internal static class WcsRefine
 
             // ── Phase D: re-associate ──
             double radiusPx = (double)matchRadiusRad / ps;
-            double adaptiveRadiusPx = haveMad ? RustMath.Min(RustMath.Max(5.0 * sigmaEst / ps, 2.5), radiusPx) : radiusPx;
+            double adaptiveRadiusPx = haveMad ? double.MinNumber(double.MaxNumber(5.0 * sigmaEst / ps, 2.5), radiusPx) : radiusPx;
             double pruneR = maxCentDistPx + radiusPx;
             double pruneR2 = pruneR * pruneR;
             double marginPx = requeryMargin / ps;
@@ -486,7 +486,7 @@ internal static class WcsRefine
             double keepR2 = keepR * keepR;
             double thetaMargin = marginPx / keepR;
 
-            var boresight = new Vec3d(Math.Cos(crvalDec) * Math.Cos(crvalRa), Math.Cos(crvalDec) * Math.Sin(crvalRa), Math.Sin(crvalDec));
+            var boresight = new Double3(Math.Cos(crvalDec) * Math.Cos(crvalRa), Math.Cos(crvalDec) * Math.Sin(crvalRa), Math.Sin(crvalDec));
             bool needQuery = !haveCache
                 || cacheBoresight.Dot(boresight) < requeryCos
                 || Math.Abs(theta - cacheTheta) > thetaMargin;
@@ -494,7 +494,7 @@ internal static class WcsRefine
             {
                 long queryT0 = Profiling.Start();
                 int n = starCatalog.QueryIndicesFromUvecCached(
-                    new Vec3f((float)boresight.X, (float)boresight.Y, (float)boresight.Z),
+                    new Float3((float)boresight.X, (float)boresight.Y, (float)boresight.Z),
                     (float)(searchRadius + requeryMargin),
                     starVectors.Base,
                     s.Query);
@@ -510,7 +510,7 @@ internal static class WcsRefine
 
             // Project each cached star to pixels with the camera rows of the current fit; on the
             // fresh-query pass, prune the cache to keep_r.
-            Mat3d rows = CameraRowsF64(theta, crvalRa, crvalDec);
+            Double3x3 rows = CameraRowsF64(theta, crvalRa, crvalDec);
             long projectT0 = Profiling.Start();
             predicted.Clear();
             int[] cache = s.Cache;
@@ -518,7 +518,7 @@ internal static class WcsRefine
             for (int k = 0; k < cacheCount; k++)
             {
                 int catIdx = cache[k];
-                Vec3f sv = starVectors.Get(catIdx);
+                Float3 sv = starVectors.Get(catIdx);
                 double v0 = sv.X, v1 = sv.Y, v2 = sv.Z;
                 double z = (rows.M20 * v0) + (rows.M21 * v1) + (rows.M22 * v2);
                 if (z <= 1e-12) continue; // behind or on the tangent plane
@@ -579,7 +579,7 @@ internal static class WcsRefine
         // Parameter covariance at the converged fit.
         Span<double> ata = stackalloc double[9];
         int nFit = NormalMatrix(current.Span, starVectors, centroidsPx, theta, crvalRa, crvalDec, ps, ata);
-        Mat3d covariance = CovarianceFromNormal(ata, sumR2, nFit);
+        Double3x3 covariance = CovarianceFromNormal(ata, sumR2, nFit);
 
         // The p90 / max order statistics exist only for the debug message, so the sort runs only then.
         if (Log.For(LogLevel.Debug) is { } doneLog)
@@ -591,8 +591,8 @@ internal static class WcsRefine
             double p90e = nr == 0 ? 0.0 : sortedRes[(int)(0.9 * (double)(nr - 1))];
             double maxErr = nr == 0 ? 0.0 : sortedRes[nr - 1];
             Log.WcsDone(
-                doneLog, current.Count, RustMath.ToDegrees(theta), RustMath.ToDegrees(rmse) * 3600.0,
-                RustMath.ToDegrees(p90e) * 3600.0, RustMath.ToDegrees(maxErr) * 3600.0);
+                doneLog, current.Count, FloatMath.ToDegrees(theta), FloatMath.ToDegrees(rmse) * 3600.0,
+                FloatMath.ToDegrees(p90e) * 3600.0, FloatMath.ToDegrees(maxErr) * 3600.0);
         }
 
         return new WcsRefineResult
@@ -629,54 +629,54 @@ internal static class WcsRefine
     /// <c>rotation_from_theta_crval</c>: the ICRS→camera rotation (rows <c>[cam_x, cam_y,
     /// boresight]</c>) of the constrained fit, computed in f64 and cast to f32. Always proper.
     /// </summary>
-    public static Mat3f RotationFromThetaCrval(double theta, double crvalRa, double crvalDec) =>
-        CameraRowsF64(theta, crvalRa, crvalDec).ToMat3f();
+    public static Float3x3 RotationFromThetaCrval(double theta, double crvalRa, double crvalDec) =>
+        CameraRowsF64(theta, crvalRa, crvalDec).ToFloat3x3();
 
     /// <summary><c>tan_basis</c>: <c>[e_ξ, e_η, boresight]</c> at CRVAL (the camera rows at θ = 0).</summary>
-    private static Mat3d TanBasis(double crvalRa, double crvalDec) => CameraRowsF64(0.0, crvalRa, crvalDec);
+    private static Double3x3 TanBasis(double crvalRa, double crvalDec) => CameraRowsF64(0.0, crvalRa, crvalDec);
 
     /// <summary><c>camera_rows_f64</c>: <c>cam_x = normalize(cosθ·e_ξ + sinθ·e_η)</c>, <c>cam_y = normalize(−sinθ·e_ξ + cosθ·e_η)</c>, boresight.</summary>
-    private static Mat3d CameraRowsF64(double theta, double crvalRa, double crvalDec)
+    private static Double3x3 CameraRowsF64(double theta, double crvalRa, double crvalDec)
     {
         double sinA = Math.Sin(crvalRa);
         double cosA = Math.Cos(crvalRa);
         double sinD = Math.Sin(crvalDec);
         double cosD = Math.Cos(crvalDec);
 
-        var eXi = new Vec3d(-sinA, cosA, 0.0);
-        var eEta = new Vec3d(-sinD * cosA, -sinD * sinA, cosD);
-        var boresight = new Vec3d(cosD * cosA, cosD * sinA, sinD);
+        var eXi = new Double3(-sinA, cosA, 0.0);
+        var eEta = new Double3(-sinD * cosA, -sinD * sinA, cosD);
+        var boresight = new Double3(cosD * cosA, cosD * sinA, sinD);
 
         double cosT = Math.Cos(theta);
         double sinT = Math.Sin(theta);
-        Vec3d camX = ((eXi * cosT) + (eEta * sinT)).Normalize();
-        Vec3d camY = ((eXi * -sinT) + (eEta * cosT)).Normalize();
-        return Mat3d.FromRows(camX, camY, boresight);
+        Double3 camX = ((eXi * cosT) + (eEta * sinT)).Normalize();
+        Double3 camY = ((eXi * -sinT) + (eEta * cosT)).Normalize();
+        return Double3x3.FromRows(camX, camY, boresight);
     }
 
     /// <summary>
     /// <c>wcs_to_rotation</c>: the ICRS→camera rotation, FOV and parity from a CD matrix and CRVAL.
     /// For <c>det(CD) &lt; 0</c> the observed +X column is negated so the rows stay right-handed.
     /// </summary>
-    public static (Mat3f Rotation, float FovRad, bool ParityFlip) WcsToRotation(in Matrix2D cd, double crvalRa, double crvalDec, uint imageWidth)
+    public static (Float3x3 Rotation, float FovRad, bool ParityFlip) WcsToRotation(in Matrix2D cd, double crvalRa, double crvalDec, uint imageWidth)
     {
         double sinA = Math.Sin(crvalRa);
         double cosA = Math.Cos(crvalRa);
         double sinD = Math.Sin(crvalDec);
         double cosD = Math.Cos(crvalDec);
 
-        var eXi = new Vec3d(-sinA, cosA, 0.0);
-        var eEta = new Vec3d(-sinD * cosA, -sinD * sinA, cosD);
-        var boresight = new Vec3d(cosD * cosA, cosD * sinA, sinD);
+        var eXi = new Double3(-sinA, cosA, 0.0);
+        var eEta = new Double3(-sinD * cosA, -sinD * sinA, cosD);
+        var boresight = new Double3(cosD * cosA, cosD * sinA, sinD);
 
         double detCd = (cd.A00 * cd.A11) - (cd.A01 * cd.A10);
         bool parityFlip = detCd < 0.0;
 
-        Vec3d camXRaw = parityFlip ? -((eXi * cd.A00) + (eEta * cd.A10)) : (eXi * cd.A00) + (eEta * cd.A10);
-        Vec3d camYRaw = (eXi * cd.A01) + (eEta * cd.A11);
-        Vec3d camX = camXRaw.Normalize();
-        Vec3d camY = camYRaw.Normalize();
-        Mat3f rot = Mat3d.FromRows(camX, camY, boresight).ToMat3f();
+        Double3 camXRaw = parityFlip ? -((eXi * cd.A00) + (eEta * cd.A10)) : (eXi * cd.A00) + (eEta * cd.A10);
+        Double3 camYRaw = (eXi * cd.A01) + (eEta * cd.A11);
+        Double3 camX = camXRaw.Normalize();
+        Double3 camY = camYRaw.Normalize();
+        Float3x3 rot = Double3x3.FromRows(camX, camY, boresight).ToFloat3x3();
 
         double psX = camXRaw.Norm(); // radians per pixel
         float fov = (float)(2.0 * Math.Atan((psX * imageWidth) / 2.0));

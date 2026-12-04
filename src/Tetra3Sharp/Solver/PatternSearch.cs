@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
+using Tetra3Sharp.Sorting;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -73,7 +74,7 @@ internal ref struct PatternSearch
     {
         float dbErr = db.Props.PatternMaxError;
         float pMaxErr = config.MatchMaxError is float userErr ? (userErr < dbErr ? dbErr : userErr) : dbErr;
-        float errCeiling = RustMath.Max(MaxKeySpanBins / (2.0f * (float)db.Props.PatternBins), dbErr);
+        float errCeiling = float.MaxNumber(MaxKeySpanBins / (2.0f * (float)db.Props.PatternBins), dbErr);
         return pMaxErr > errCeiling ? errCeiling : pMaxErr;
     }
 
@@ -98,11 +99,11 @@ internal ref struct PatternSearch
                 lo = hi = fovs[0];
                 for (int i = 1; i < fovs.Length; i++)
                 {
-                    lo = RustMath.Min(lo, fovs[i]);
-                    hi = RustMath.Max(hi, fovs[i]);
+                    lo = float.MinNumber(lo, fovs[i]);
+                    hi = float.MaxNumber(hi, fovs[i]);
                 }
             }
-            Log.FovSweep(log, fovs.Length, RustMath.ToDegrees(lo), RustMath.ToDegrees(hi));
+            Log.FovSweep(log, fovs.Length, FloatMath.ToDegrees(lo), FloatMath.ToDegrees(hi));
         }
 
         SolveStatus lastStatus = SolveStatus.NoMatch;
@@ -120,7 +121,7 @@ internal ref struct PatternSearch
                 status = SolveStatus.Timeout;
                 return false;
             }
-            if (Log.For(LogLevel.Debug) is { } fovLog) Log.TryingFov(fovLog, RustMath.ToDegrees(fovTry));
+            if (Log.For(LogLevel.Debug) is { } fovLog) Log.TryingFov(fovLog, FloatMath.ToDegrees(fovTry));
             if (PassAtFov(fovTry, acceptor, out SolveStatus passStatus))
             {
                 status = default;
@@ -153,13 +154,13 @@ internal ref struct PatternSearch
         int numCentroids = sortedIndices.Length;
 
         // ── Unit vectors in the camera frame (distortion already removed by preprocess) ──
-        Span<Vec3f> centroidVectors = ScratchArray.Ensure(ref s.CentroidVectors, numCentroids).AsSpan(0, numCentroids);
+        Span<Float3> centroidVectors = ScratchArray.Ensure(ref s.CentroidVectors, numCentroids).AsSpan(0, numCentroids);
         Preprocess.CentroidUnitVectors(centroids, sortedIndices, pixelScale, 1.0f, centroidVectors);
 
         // Lazily-created x-flipped copy for parity-flipped images, cached for this pass.
         bool flippedBuilt = false;
-        Vec3f[] flipped = ScratchArray.Ensure(ref s.Flipped, numCentroids);
-        Vec3f[] rebuilt = ScratchArray.Ensure(ref s.Rebuilt, numCentroids);
+        Float3[] flipped = ScratchArray.Ensure(ref s.Flipped, numCentroids);
+        Float3[] rebuilt = ScratchArray.Ensure(ref s.Rebuilt, numCentroids);
 
         // ── Cluster-buster thinning ──
         uint verificationStars = _db.Props.VerificationStarsPerFov;
@@ -170,13 +171,13 @@ internal ref struct PatternSearch
         keep.Clear();
         for (int i = 0; i < numCentroids; i++)
         {
-            Vec3f vi = centroidVectors[i];
+            Float3 vi = centroidVectors[i];
             bool occupied = false;
             for (int j = 0; j < i; j++)
             {
                 if (keep[j])
                 {
-                    Vec3f vj = centroidVectors[j];
+                    Float3 vj = centroidVectors[j];
                     float dot = (vi.X * vj.X) + (vi.Y * vj.Y) + (vi.Z * vj.Z);
                     if (dot > cosSep)
                     {
@@ -230,9 +231,9 @@ internal ref struct PatternSearch
         status = SolveStatus.NoMatch;
         float binsF = pBins;
         Span<int> combo = stackalloc int[Pattern.PatternSize];
-        Span<Vec3f> imageVecs = stackalloc Vec3f[Pattern.PatternSize];
-        Span<Vec3f> catVecs = stackalloc Vec3f[Pattern.PatternSize];
-        Span<Vec3f> patVecs = stackalloc Vec3f[Pattern.PatternSize];
+        Span<Float3> imageVecs = stackalloc Float3[Pattern.PatternSize];
+        Span<Float3> catVecs = stackalloc Float3[Pattern.PatternSize];
+        Span<Float3> patVecs = stackalloc Float3[Pattern.PatternSize];
         Span<int> imgOrder = stackalloc int[Pattern.PatternSize];
         Span<float> edgeAngles = stackalloc float[Pattern.NumEdges];
         Span<float> imageRatios = stackalloc float[Pattern.NumEdgeRatios];
@@ -282,8 +283,8 @@ internal ref struct PatternSearch
             Pattern.ComputePatternKey(imageRatios, pBins, imageKey);
             for (int i = 0; i < Pattern.NumEdgeRatios; i++)
             {
-                keyMin[i] = RustMath.ToU32Sat(RustMath.Max(ratioMin[i] * binsF, 0.0f));
-                keyMax[i] = RustMath.ToU32Sat(RustMath.Min(ratioMax[i] * binsF, binsF));
+                keyMin[i] = uint.CreateSaturating(float.MaxNumber(ratioMin[i] * binsF, 0.0f));
+                keyMax[i] = uint.CreateSaturating(float.MinNumber(ratioMax[i] * binsF, binsF));
             }
 
             // Candidate keys, sorted by distance from the image key (stable tie-break).
@@ -361,7 +362,7 @@ internal ref struct PatternSearch
                     for (int k = 0; k < Pattern.PatternSize; k++) imgOrder[k] = k;
                     unsafe
                     {
-                        fixed (Vec3f* pv = patVecs)
+                        fixed (Float3* pv = patVecs)
                         {
                             Pattern.SortPatternByCentroidDistance(imgOrder, new SpanVectorSourceI32(pv, patVecs.Length));
                         }
@@ -371,12 +372,12 @@ internal ref struct PatternSearch
 
                     // SVD rotation (camera_vec ≈ R·icrs_vec); a degenerate cross-covariance skips the candidate.
                     long svdT0 = Profiling.Start();
-                    Mat3d h = Mat3d.Zero;
+                    Double3x3 h = Double3x3.Zero;
                     for (int k = 0; k < Pattern.PatternSize; k++)
                     {
                         h = Wahba.Accumulate(h, patVecs[imgOrder[k]], catVecs[k]);
                     }
-                    bool svdOk = Wahba.TryRotation(h, out Mat3f rotation);
+                    bool svdOk = Wahba.TryRotation(h, out Float3x3 rotation);
                     Profiling.Stop(ProfileBucket.Svd, svdT0);
                     if (!svdOk) continue;
 
@@ -384,18 +385,18 @@ internal ref struct PatternSearch
                     bool parityFlip = false;
                     if (rotation.Det() < 0.0f)
                     {
-                        rotation = new Mat3f(
+                        rotation = new Float3x3(
                             -rotation.M00, -rotation.M01, -rotation.M02,
                             rotation.M10, rotation.M11, rotation.M12,
                             rotation.M20, rotation.M21, rotation.M22);
                         parityFlip = true;
                     }
 
-                    ReadOnlySpan<Vec3f> working;
+                    ReadOnlySpan<Float3> working;
                     if (rebuild)
                     {
                         float sign = parityFlip ? -1.0f : 1.0f;
-                        Span<Vec3f> rb = rebuilt.AsSpan(0, numCentroids);
+                        Span<Float3> rb = rebuilt.AsSpan(0, numCentroids);
                         Preprocess.CentroidUnitVectors(centroids, sortedIndices, psMeas, sign, rb);
                         working = rb;
                     }
@@ -405,8 +406,8 @@ internal ref struct PatternSearch
                         {
                             for (int i = 0; i < numCentroids; i++)
                             {
-                                Vec3f v = centroidVectors[i];
-                                flipped[i] = new Vec3f(-v.X, v.Y, v.Z);
+                                Float3 v = centroidVectors[i];
+                                flipped[i] = new Float3(-v.X, v.Y, v.Z);
                             }
                             flippedBuilt = true;
                         }
@@ -442,7 +443,7 @@ internal ref struct PatternSearch
         if (config.MatchMaxError is float userErr && userErr < dbErr) Log.MatchMaxErrorBelowDatabase(log, userErr, dbErr);
         float pMaxErr = config.MatchMaxError is float u ? (u < dbErr ? dbErr : u) : dbErr;
         uint pBins = db.Props.PatternBins;
-        float errCeiling = RustMath.Max(MaxKeySpanBins / (2.0f * (float)pBins), dbErr);
+        float errCeiling = float.MaxNumber(MaxKeySpanBins / (2.0f * (float)pBins), dbErr);
         if (pMaxErr > errCeiling) Log.MatchMaxErrorClamped(log, pMaxErr, errCeiling, pBins);
     }
 
@@ -471,12 +472,12 @@ internal ref struct PatternSearch
         if (fovMaxError is float maxErrorIn && maxErrorIn > 0.0f)
         {
             // FOV values at or beyond π are meaningless: clamp an infinite/huge error.
-            float maxError = RustMath.Min(maxErrorIn, MathF.PI);
+            float maxError = float.MinNumber(maxErrorIn, MathF.PI);
             // Half-diagonal angle at the estimated FOV (fov is width-referenced).
             double thetaHd = Math.Atan(Math.Tan((double)fovEstimate / 2.0) * (double)diagFactor);
-            double curvature = RustMath.Max(thetaHd * thetaHd / 3.0, 1e-12);
+            double curvature = double.MaxNumber(thetaHd * thetaHd / 3.0, 1e-12);
             double stepRel = (double)patternMaxError / curvature;
-            float step = RustMath.Max((float)(stepRel * (double)fovEstimate), RustMath.ToRadians(0.001f));
+            float step = float.MaxNumber((float)(stepRel * (double)fovEstimate), FloatMath.ToRadians(0.001f));
             float offset = step;
             while (offset <= maxError && fovEstimate + offset < MathF.PI)
             {

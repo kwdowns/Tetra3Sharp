@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
+using Tetra3Sharp.Sorting;
 
 namespace Tetra3Sharp.Solver;
 
@@ -37,7 +38,7 @@ internal static class Pattern
 
     /// <summary>Euclidean distance between two 3-vectors (plain, not compensated).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float Vec3Dist(in Vec3f a, in Vec3f b)
+    private static float Vec3Dist(in Float3 a, in Float3 b)
     {
         float dx = a.X - b.X;
         float dy = a.Y - b.Y;
@@ -52,10 +53,10 @@ internal static class Pattern
     /// <remarks>
     /// Rust's <c>sort_unstable_by</c> on 6 elements ends in <c>insertion_sort_shift_left</c> (slices of
     /// 20 or fewer; an already-sorted or strictly descending run gives the same result), shifting while
-    /// <c>partial_cmp == Less</c>. The stable insertion sort with <see cref="PartialOrderF32"/> makes the
+    /// <c>partial_cmp == Less</c>. The stable insertion sort with <see cref="NaNEqualComparer"/> makes the
     /// same comparisons, so the order is identical for every input, NaN included.
     /// </remarks>
-    public static void ComputeSortedEdgeAngles(ReadOnlySpan<Vec3f> vectors, Span<float> edges)
+    public static void ComputeSortedEdgeAngles(ReadOnlySpan<Float3> vectors, Span<float> edges)
     {
         ArgumentOutOfRangeException.ThrowIfNotEqual(vectors.Length, PatternSize, nameof(vectors));
         ArgumentOutOfRangeException.ThrowIfNotEqual(edges.Length, NumEdges, nameof(edges));
@@ -69,7 +70,7 @@ internal static class Pattern
             }
         }
         // Sort ascending (smallest edge first, largest last).
-        StableSort.InsertionSort(edges, default(PartialOrderF32));
+        StableSort.InsertionSort(edges, default(NaNEqualComparer));
     }
 
     /// <summary>Given 6 sorted edge angles, compute 5 edge ratios (each divided by the largest).</summary>
@@ -101,7 +102,7 @@ internal static class Pattern
         float binsF = bins;
         for (int i = 0; i < NumEdgeRatios; i++)
         {
-            key[i] = RustMath.ToU32Sat(edgeRatios[i] * binsF);
+            key[i] = uint.CreateSaturating(edgeRatios[i] * binsF);
         }
     }
 
@@ -154,7 +155,7 @@ internal static class Pattern
         float cz = 0.0f;
         for (int i = 0; i < PatternSize; i++)
         {
-            Vec3f v = vecOf.VectorOf(pattern[i]);
+            Float3 v = vecOf.VectorOf(pattern[i]);
             cx += v.X;
             cy += v.Y;
             cz += v.Z;
@@ -166,7 +167,7 @@ internal static class Pattern
         Span<float> dist = stackalloc float[PatternSize];
         for (int i = 0; i < PatternSize; i++)
         {
-            Vec3f v = vecOf.VectorOf(pattern[i]);
+            Float3 v = vecOf.VectorOf(pattern[i]);
             float ex = v.X - cx;
             float ey = v.Y - cy;
             float ez = v.Z - cz;
@@ -191,9 +192,9 @@ internal static class Pattern
     }
 
     /// <summary>Convenience overload: <c>uint</c> star indices into a star-vector table.</summary>
-    public static unsafe void SortPatternByCentroidDistance(Span<uint> pattern, ReadOnlySpan<Vec3f> vectors)
+    public static unsafe void SortPatternByCentroidDistance(Span<uint> pattern, ReadOnlySpan<Float3> vectors)
     {
-        fixed (Vec3f* v = vectors)
+        fixed (Float3* v = vectors)
         {
             SortPatternByCentroidDistance(pattern, new SpanVectorSourceU32(v, vectors.Length));
         }

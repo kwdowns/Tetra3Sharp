@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 using Xunit;
 
@@ -19,7 +19,7 @@ public class DatabaseTests
         {
             stars[i] = new CatalogStar(100 + i, 0.3f * i, (0.1f * i) - 0.2f, 3.0f + i);
         }
-        var starVectors = new Vec3f[5];
+        var starVectors = new Float3[5];
         long[] ids = new long[5];
         for (int i = 0; i < 5; i++)
         {
@@ -147,7 +147,7 @@ public class DatabaseTests
     [Fact]
     public void NumFieldsForSkyTilesTheSphere()
     {
-        Assert.Equal(864, SolverDatabase.NumFieldsForSky(RustMath.ToRadians(7.8f)));
+        Assert.Equal(864, SolverDatabase.NumFieldsForSky(FloatMath.ToRadians(7.8f)));
         Assert.Equal(5, SolverDatabase.NumFieldsForSky(2.0f)); // ceil(4π / 2π(1 − cos 1)) = ceil(4.35)
         Assert.Equal(1, SolverDatabase.NumFieldsForSky(0.0f)); // degenerate cone
     }
@@ -176,7 +176,7 @@ public class DatabaseTests
         var stars = new CatalogStar[40];
         for (int i = 0; i < stars.Length; i++) stars[i] = new CatalogStar(1000 + i, 0.15f * i, (0.07f * (i % 20)) - 0.7f, i / 2);
         var config = new GenerateDatabaseConfig { MaxFovDeg = 115.0f, VerificationStarsPerFov = 1, PatternsPerLatticeField = 5, LatticeFieldOversampling = 2 };
-        Assert.Equal(5, SolverDatabase.NumFieldsForSky(RustMath.ToRadians(115.0f)));
+        Assert.Equal(5, SolverDatabase.NumFieldsForSky(FloatMath.ToRadians(115.0f)));
         SolverDatabase db = SolverDatabase.GenerateFromStarList(stars, config, 2016.0);
         Assert.Equal(1.0f, db.Props.StarMaxMagnitude);
         Assert.Equal(4, db.StarCatalog.Count);

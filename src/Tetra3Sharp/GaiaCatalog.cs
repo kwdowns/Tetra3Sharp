@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Tetra3Sharp.Catalogs;
 using Tetra3Sharp.CentroidExtraction;
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Scratch;
 using Tetra3Sharp.Solver;
 

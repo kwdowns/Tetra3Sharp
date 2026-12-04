@@ -371,6 +371,7 @@ readonly struct Matrix3F : IEquatable<Matrix3F>
   ctor(Single M00, Single M01, Single M02, Single M10, Single M11, Single M12, Single M20, Single M21, Single M22)
   static Boolean op_Equality(Matrix3F left, Matrix3F right)
   static Boolean op_Inequality(Matrix3F left, Matrix3F right)
+  static Matrix3F FromQuaternion(System.Numerics.Quaternion q)
 sealed class PlateSolver
   Int32 LastFovSweepLength { get; }
   SolveResult SolveFromCentroids(ReadOnlySpan<Centroid> centroids, SolveConfig config)
@@ -394,20 +395,6 @@ sealed class PolynomialDistortion : Distortion, IEquatable<Distortion>
   ctor(UInt32 order, Double scale, ReadOnlySpan<Double> aCoeffs, ReadOnlySpan<Double> bCoeffs)
   static PolynomialDistortion Zero(UInt32 order, Double scale)
   static UInt64 NumCoeffs(UInt32 order)
-readonly struct QuaternionF : IEquatable<QuaternionF>
-  Boolean Equals(Object obj)
-  Boolean Equals(QuaternionF other)
-  Int32 GetHashCode()
-  Matrix3F ToRotationMatrix()
-  Single W { get; init; }
-  Single X { get; init; }
-  Single Y { get; init; }
-  Single Z { get; init; }
-  String ToString()
-  Void Deconstruct(out Single W, out Single X, out Single Y, out Single Z)
-  ctor(Single W, Single X, Single Y, Single Z)
-  static Boolean op_Equality(QuaternionF left, QuaternionF right)
-  static Boolean op_Inequality(QuaternionF left, QuaternionF right)
 sealed class RadialDistortion : Distortion, IEquatable<Distortion>
   Boolean Equals(Distortion other)
   Double CenterX { get; }
@@ -449,7 +436,6 @@ sealed class Solution
   Double ThetaRad { get; }
   Matrix2D CdMatrix { get; }
   Matrix3F RotationMatrixIcrsToCamera { get; }
-  QuaternionF Quaternion { get; }
   ReadOnlySpan<Int32> MatchedCentroidIndices { get; }
   ReadOnlySpan<Int64> MatchedCatalogIds { get; }
   Single FovDeg { get; }
@@ -458,6 +444,7 @@ sealed class Solution
   Single P90eRad { get; }
   Single RmseRad { get; }
   Single SolveTimeMs { get; }
+  System.Numerics.Quaternion Quaternion { get; }
   UInt32 NumMatches { get; }
   ValueTuple<Double, Double, Double> RaDecRoll()
   ValueTuple<Double, Double> PixelToWorld(Double x, Double y)
@@ -471,12 +458,12 @@ sealed class SolveConfig
   Double HintUncertaintyDeg { get; set; }
   Double MatchThreshold { get; set; }
   Double? FovMaxErrorDeg { get; set; }
-  QuaternionF? AttitudeHint { get; set; }
   Single FovEstimateRad { get; }
   Single HintUncertaintyRad { get; set; }
   Single MatchRadius { get; set; }
   Single? FovMaxErrorRad { get; set; }
   Single? MatchMaxError { get; set; }
+  System.Numerics.Quaternion? AttitudeHint { get; set; }
   UInt32 ImageHeight { get; }
   UInt32 ImageWidth { get; }
   UInt32 PatternCheckingStars { get; set; }
@@ -511,13 +498,13 @@ readonly struct SolveResult : IEquatable<SolveResult>
   Int32 GetHashCode()
   Matrix2D CdMatrix { get; }
   Matrix3F RotationMatrixIcrsToCamera { get; }
-  QuaternionF Quaternion { get; }
   ReadOnlySpan<Int32> MatchedCentroids { get; }
   ReadOnlySpan<Int64> MatchedCatalogIds { get; }
   Single SolveTimeMs { get; }
   Solution Solution { get; }
   SolveStatus Status { get; }
   String ToString()
+  System.Numerics.Quaternion Quaternion { get; }
   UInt32 NumMatches { get; }
   ValueTuple<Double, Double> PixelToWorld(Double x, Double y)
   Void PixelToWorld(ReadOnlySpan<Double> x, ReadOnlySpan<Double> y, Span<Double> raDeg, Span<Double> decDeg)

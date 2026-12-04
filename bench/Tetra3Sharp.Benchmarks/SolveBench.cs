@@ -37,8 +37,8 @@ public class SolveBench
         _solver = _db.CreateSolver();
 
         (_centroids, uint w, uint h) = SolveBenchData.LoadFrame(Frame);
-        _config = SolveConfig.Create(Tetra3Sharp.Numerics.RustMath.ToRadians(8.9f), w, h);
-        _config.FovMaxErrorRad = Tetra3Sharp.Numerics.RustMath.ToRadians(0.5f);
+        _config = SolveConfig.Create(Tetra3Sharp.FloatMath.ToRadians(8.9f), w, h);
+        _config.FovMaxErrorRad = Tetra3Sharp.FloatMath.ToRadians(0.5f);
         _config.SolveTimeoutMs = null;
         _config.MaxPatternsChecked = 200_000;
         // Warm the solver's pooled buffers.

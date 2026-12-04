@@ -1,5 +1,4 @@
 using Tetra3Sharp.Format;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
@@ -17,10 +16,10 @@ public sealed partial class SolverDatabase
     public uint NumPatterns => Props.NumPatterns;
 
     /// <summary>Largest FOV the database was built for, degrees (<c>max_fov_deg</c>).</summary>
-    public float MaxFovDeg => RustMath.ToDegrees(Props.MaxFovRad);
+    public float MaxFovDeg => FloatMath.ToDegrees(Props.MaxFovRad);
 
     /// <summary>Smallest FOV the database was built for, degrees (<c>min_fov_deg</c>).</summary>
-    public float MinFovDeg => RustMath.ToDegrees(Props.MinFovRad);
+    public float MinFovDeg => FloatMath.ToDegrees(Props.MinFovRad);
 
     /// <summary>Faintest magnitude included.</summary>
     public float StarMaxMagnitude => Props.StarMaxMagnitude;

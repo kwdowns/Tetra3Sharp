@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
@@ -12,7 +11,7 @@ public class ConeOracleTests
     /// f32 radians <c>query_indices</c> takes; the binding source is not vendored. f32
     /// <c>to_radians</c> is what this gate pins.
     /// </summary>
-    private static float DegToRad(float deg) => RustMath.ToRadians(deg);
+    private static float DegToRad(float deg) => FloatMath.ToRadians(deg);
 
     // Gate: cone query indices and ids against Oracle/cone.json, exactly, on the
     // star list of data/db/band-g8.0.t3db rebuilt from the pinned Gaia file (nside 16, the

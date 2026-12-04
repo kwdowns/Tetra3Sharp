@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp.CentroidExtraction;
 
@@ -68,7 +67,7 @@ internal sealed class BackgroundGrid
 
         if (workers > 1 && ny > 1)
         {
-            BuildRowsParallel(pixels, w, h, cap, Par.Parts(ny, workers));
+            BuildRowsParallel(pixels, w, h, cap, ParallelParts.Parts(ny, workers));
         }
         else
         {
@@ -92,19 +91,19 @@ internal sealed class BackgroundGrid
 
     private unsafe void BuildRowsParallel(ReadOnlySpan<float> pixels, int w, int h, int cap, int parts)
     {
-        Par.EnsureSlots(ref _workerScratch, parts);
+        ParallelParts.EnsureSlots(ref _workerScratch, parts);
         int ny = Ny;
         int len = pixels.Length;
         fixed (float* p = pixels)
         {
             nint pp = (nint)p;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 WorkerScratch ws = _workerScratch[i];
                 EnsureSize(ref ws.Samples, Nx * cap);
                 EnsureSize(ref ws.Counts, Nx);
                 var px = new ReadOnlySpan<float>((float*)pp, len);
-                (int b0, int b1) = Par.Chunk(ny, parts, i);
+                (int b0, int b1) = ParallelParts.Chunk(ny, parts, i);
                 for (int by = b0; by < b1; by++) BlockRow(px, w, h, by, cap, ws.Samples, ws.Counts);
             });
         }

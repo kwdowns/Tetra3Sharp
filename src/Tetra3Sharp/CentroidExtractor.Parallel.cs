@@ -1,5 +1,4 @@
 using Tetra3Sharp.CentroidExtraction;
-using Tetra3Sharp.Numerics;
 
 namespace Tetra3Sharp;
 
@@ -43,7 +42,7 @@ public sealed partial class CentroidExtractor
         get => _maxDop;
         set
         {
-            _workers = Par.Workers(value, nameof(value));
+            _workers = ParallelParts.Workers(value, nameof(value));
             _maxDop = value;
         }
     }
@@ -67,19 +66,19 @@ public sealed partial class CentroidExtractor
         int nRows = (h + stride - 1) / stride;
         int per = (w + stride - 1) / stride;
         BackgroundGrid.EnsureSize(ref _rowCounts, nRows);
-        int parts = Par.Parts(nRows, _workers);
-        Par.EnsureSlots(ref _workerScratch, parts);
+        int parts = ParallelParts.Parts(nRows, _workers);
+        ParallelParts.EnsureSlots(ref _workerScratch, parts);
         int len = pixels.Length;
         fixed (float* p = pixels)
         {
             nint pp = (nint)p;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 Worker ws = _workerScratch[i];
                 BackgroundGrid.EnsureSize(ref ws.RowBlend, nx);
                 Span<float> rowBlend = ws.RowBlend.AsSpan(0, nx);
                 var px = new ReadOnlySpan<float>((float*)pp, len);
-                (int k0, int k1) = Par.Chunk(nRows, parts, i);
+                (int k0, int k1) = ParallelParts.Chunk(nRows, parts, i);
                 for (int k = k0; k < k1; k++)
                 {
                     int y = k * stride;
@@ -112,18 +111,18 @@ public sealed partial class CentroidExtractor
     private unsafe void ResidualPassParallel(ReadOnlySpan<float> grayInput, int w, int h, bool filtered, float[] work)
     {
         int nx = _bg.Nx;
-        int parts = Par.Parts(h, _workers);
-        Par.EnsureSlots(ref _workerScratch, parts);
+        int parts = ParallelParts.Parts(h, _workers);
+        ParallelParts.EnsureSlots(ref _workerScratch, parts);
         int len = grayInput.Length;
         fixed (float* p = grayInput)
         {
             nint pp = (nint)p;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 Worker ws = _workerScratch[i];
                 BackgroundGrid.EnsureSize(ref ws.RowBlend, nx);
                 var src = new ReadOnlySpan<float>((float*)pp, len);
-                (int y0, int y1) = Par.Chunk(h, parts, i);
+                (int y0, int y1) = ParallelParts.Chunk(h, parts, i);
                 for (int y = y0; y < y1; y++)
                 {
                     ResidualRow(src.Slice(y * w, w), work.AsSpan(y * w, w), ws.RowBlend.AsSpan(0, nx), y, filtered);
@@ -135,17 +134,17 @@ public sealed partial class CentroidExtractor
     /// <summary>The CCL threshold pass by row: bit mask of <c>threshSrc &gt; maskThreshold</c>.</summary>
     private unsafe void PackAboveParallel(ReadOnlySpan<float> threshSrc, int w, int h, int wordsPerRow, float maskThreshold)
     {
-        int parts = Par.Parts(h, _workers);
+        int parts = ParallelParts.Parts(h, _workers);
         int len = threshSrc.Length;
         bool simd = UseSimd;
         ulong[] mask = _mask;
         fixed (float* p = threshSrc)
         {
             nint pp = (nint)p;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 var src = new ReadOnlySpan<float>((float*)pp, len);
-                (int y0, int y1) = Par.Chunk(h, parts, i);
+                (int y0, int y1) = ParallelParts.Chunk(h, parts, i);
                 for (int r = y0; r < y1; r++)
                 {
                     if (simd)
@@ -166,15 +165,15 @@ public sealed partial class CentroidExtractor
     {
         BackgroundGrid bg = _bg;
         int nx = bg.Nx;
-        int parts = Par.Parts(h, _workers);
-        Par.EnsureSlots(ref _workerScratch, parts);
+        int parts = ParallelParts.Parts(h, _workers);
+        ParallelParts.EnsureSlots(ref _workerScratch, parts);
         int len = pixels.Length;
         bool simd = UseSimd;
         ulong[] mask = _mask;
         fixed (float* p = pixels)
         {
             nint pp = (nint)p;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 Worker ws = _workerScratch[i];
                 BackgroundGrid.EnsureSize(ref ws.RowBlend, nx);
@@ -182,7 +181,7 @@ public sealed partial class CentroidExtractor
                 Span<float> gridRow = ws.RowBlend.AsSpan(0, nx);
                 Span<float> thr = ws.Thr.AsSpan(0, w);
                 var px = new ReadOnlySpan<float>((float*)pp, len);
-                (int y0, int y1) = Par.Chunk(h, parts, i);
+                (int y0, int y1) = ParallelParts.Chunk(h, parts, i);
                 for (int r = y0; r < y1; r++)
                 {
                     bg.BlendRow(bg.RowParams(r), gridRow);
@@ -207,7 +206,7 @@ public sealed partial class CentroidExtractor
     /// </summary>
     private void SweepParallel(int w, int h, int wordsPerRow)
     {
-        int parts = Par.Parts(h, _workers);
+        int parts = ParallelParts.Parts(h, _workers);
         int bandRows = (h + parts - 1) / parts;
         int nBands = (h + bandRows - 1) / bandRows;
         if (_bands.Length < nBands)
@@ -219,7 +218,7 @@ public sealed partial class CentroidExtractor
         BackgroundGrid.EnsureSize(ref _bandFirstLen, nBands);
         ulong[] mask = _mask;
         int maskLen = wordsPerRow * h;
-        Par.For(nBands, b =>
+        ParallelParts.For(nBands, b =>
         {
             int y0 = b * bandRows;
             int y1 = Math.Min(y0 + bandRows, h);
@@ -245,8 +244,8 @@ public sealed partial class CentroidExtractor
         int n = _regions.NRegions;
         BackgroundGrid.EnsureSize(ref _regionOk, n);
         BackgroundGrid.EnsureSize(ref _regionCentroid, n);
-        int parts = Par.Parts(n, _workers);
-        Par.EnsureSlots(ref _blobScratch, parts);
+        int parts = ParallelParts.Parts(n, _workers);
+        ParallelParts.EnsureSlots(ref _blobScratch, parts);
         int grayLen = gray.Length;
         int rawLen = raw.Length;
         ulong[] mask = _mask;
@@ -256,7 +255,7 @@ public sealed partial class CentroidExtractor
         {
             nint g0 = (nint)pg;
             nint r0 = (nint)pr;
-            Par.For(parts, i =>
+            ParallelParts.For(parts, i =>
             {
                 var ctx = new BlobContext(
                     new ReadOnlySpan<float>((float*)g0, grayLen), clamp, new ReadOnlySpan<float>((float*)r0, rawLen),

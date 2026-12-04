@@ -1,4 +1,4 @@
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Xunit;
 
 namespace Tetra3Sharp.Tests.Fixtures;
@@ -124,13 +124,13 @@ public class RngTests
     [Fact]
     public void SyntheticSky_RotationAndPixelScale()
     {
-        Mat3f r = SyntheticSky.RotationFromRaDecRoll(0f, 0f, 0f);
+        Float3x3 r = SyntheticSky.RotationFromRaDecRoll(0f, 0f, 0f);
         // Boresight +X (ICRS) maps to camera +Z; camera +X = north × boresight = +Y (ICRS).
         Assert.InRange(MathF.Abs(r.M20 - 1f), 0f, 1e-7f);
         Assert.InRange(MathF.Abs(r.M01 - 1f), 0f, 1e-7f);
         Assert.InRange(MathF.Abs(r.Det() - 1f), 0f, 1e-6f);
 
-        Mat3f pole = SyntheticSky.RotationFromRaDecRoll(0f, MathF.PI / 2f, 0.3f);
+        Float3x3 pole = SyntheticSky.RotationFromRaDecRoll(0f, MathF.PI / 2f, 0.3f);
         Assert.InRange(MathF.Abs(pole.Det() - 1f), 0f, 1e-5f);
 
         float ps = SyntheticSky.PixelScale(0.1f, 1000);

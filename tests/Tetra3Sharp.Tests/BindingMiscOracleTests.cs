@@ -1,6 +1,7 @@
+using System.Numerics;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Tests.Fixtures;
 using Tetra3Sharp.Tests.Solver;
 using Xunit;
@@ -44,8 +45,8 @@ public sealed class BindingMiscOracleTests
             CatalogStar s = star.Value;
             Assert.Equal(db.GetStar(row.GetProperty("index").GetInt32()), s);
             // The binding's ra_deg / dec_deg: f32 to_degrees, widened.
-            Assert.Equal(Bits(F64(row.GetProperty("ra_deg"))), Bits(RustMath.ToDegrees(s.RaRad)));
-            Assert.Equal(Bits(F64(row.GetProperty("dec_deg"))), Bits(RustMath.ToDegrees(s.DecRad)));
+            Assert.Equal(Bits(F64(row.GetProperty("ra_deg"))), Bits(FloatMath.ToDegrees(s.RaRad)));
+            Assert.Equal(Bits(F64(row.GetProperty("dec_deg"))), Bits(FloatMath.ToDegrees(s.DecRad)));
             Assert.Equal(OracleData.F32Bits(row.GetProperty("magnitude").GetString()!), BitConverter.SingleToUInt32Bits(s.Mag));
             found++;
         }
@@ -66,8 +67,8 @@ public sealed class BindingMiscOracleTests
             long[] want = [.. c[7].EnumerateArray().Select(e => e.GetInt64())];
             Assert.Equal(want, got.Select(s => s.Id).ToArray());
             CatalogStar[] rad = db.ConeSearchRad(
-                RustMath.ToRadians(OracleData.F32(c[3].GetString()!)), RustMath.ToRadians(OracleData.F32(c[4].GetString()!)),
-                RustMath.ToRadians(OracleData.F32(c[5].GetString()!)));
+                FloatMath.ToRadians(OracleData.F32(c[3].GetString()!)), FloatMath.ToRadians(OracleData.F32(c[4].GetString()!)),
+                FloatMath.ToRadians(OracleData.F32(c[5].GetString()!)));
             Assert.Equal(got, rad);
             total += got.Length;
         }
@@ -90,7 +91,7 @@ public sealed class BindingMiscOracleTests
             if (ok)
             {
                 SolveConfig config = SolveConfig.CreateDeg(fov, w, h);
-                Assert.Equal(Bits((double)RustMath.ToRadians((float)fov)), Bits(config.FovEstimateRad));
+                Assert.Equal(Bits((double)FloatMath.ToRadians((float)fov)), Bits(config.FovEstimateRad));
             }
             else
             {
@@ -113,7 +114,7 @@ public sealed class BindingMiscOracleTests
             {
                 config.SetAttitudeHint(q[0], q[1], q[2], q[3]);
                 double n = Math.Sqrt((q[0] * q[0]) + (q[1] * q[1]) + (q[2] * q[2]) + (q[3] * q[3]));
-                Assert.Equal(new QuaternionF((float)(q[0] / n), (float)(q[1] / n), (float)(q[2] / n), (float)(q[3] / n)), config.AttitudeHint);
+                Assert.Equal(QuaternionMath.Create((float)(q[0] / n), (float)(q[1] / n), (float)(q[2] / n), (float)(q[3] / n)), config.AttitudeHint);
             }
             else
             {
@@ -142,7 +143,7 @@ public sealed class BindingMiscOracleTests
                 if (name != "reflection")
                 {
                     // A rotation round-trips through the quaternion (f32).
-                    Matrix3F back = config.AttitudeHint.Value.ToRotationMatrix();
+                    Matrix3F back = Matrix3F.FromQuaternion(config.AttitudeHint.Value);
                     for (int i = 0; i < 3; i++)
                     {
                         for (int j = 0; j < 3; j++) Assert.True(Math.Abs(back[i, j] - m[i, j]) < 1e-3, $"{name} [{i},{j}]");
@@ -163,21 +164,21 @@ public sealed class BindingMiscOracleTests
     {
         var config = new SolveConfig();
         config.SetAttitudeHint(new double[,] { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } });
-        Assert.Equal(new QuaternionF(1, 0, 0, 0), config.AttitudeHint);
+        Assert.Equal(QuaternionMath.Create(1, 0, 0, 0), config.AttitudeHint);
 
         // R_z(0.3) = [[c, −s, 0], [s, c, 0], [0, 0, 1]] → (cos 0.15, 0, 0, sin 0.15).
         float c = (float)Math.Cos(0.3), s = (float)Math.Sin(0.3);
         config.SetAttitudeHint(new Matrix3F(c, -s, 0, s, c, 0, 0, 0, 1));
-        QuaternionF q = config.AttitudeHint!.Value;
+        Quaternion q = config.AttitudeHint!.Value;
         Assert.Equal(Math.Cos(0.15), q.W, 6);
         Assert.Equal(0.0, q.X, 7);
         Assert.Equal(0.0, q.Y, 7);
         Assert.Equal(Math.Sin(0.15), q.Z, 6);
 
         // A solution's own matrix gives its quaternion back.
-        var hint = new QuaternionF(0.5f, 0.5f, -0.5f, 0.5f);
-        config.SetAttitudeHint(hint.ToRotationMatrix());
-        QuaternionF r = config.AttitudeHint!.Value;
+        var hint = QuaternionMath.Create(0.5f, 0.5f, -0.5f, 0.5f);
+        config.SetAttitudeHint(Matrix3F.FromQuaternion(hint));
+        Quaternion r = config.AttitudeHint!.Value;
         Assert.Equal(hint.W, r.W, 6);
         Assert.Equal(hint.X, r.X, 6);
         Assert.Equal(hint.Y, r.Y, 6);
@@ -289,7 +290,7 @@ public sealed class BindingMiscOracleTests
         PlateSolver solver = OracleDatabases.T3db.CreateSolver();
         SolveResult lis = SolveFrame(solver, out Centroid[] centroids);
         double[] hint = [.. frame.GetProperty("quaternion_wxyz").EnumerateArray().Select(F64)];
-        Assert.Equal(new QuaternionF((float)hint[0], (float)hint[1], (float)hint[2], (float)hint[3]), lis.Quaternion);
+        Assert.Equal(QuaternionMath.Create((float)hint[0], (float)hint[1], (float)hint[2], (float)hint[3]), lis.Quaternion);
         uint w = frame.GetProperty("width").GetUInt32(), h = frame.GetProperty("height").GetUInt32();
         int n = 0;
         foreach (JsonElement row in Root.GetProperty("tracking").EnumerateArray())

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
@@ -8,7 +8,7 @@ namespace Tetra3Sharp.Solver;
 internal readonly ref struct Hypothesis
 {
     /// <summary>ICRS→camera rotation (proper; parity already folded in — see <see cref="Vectors"/>).</summary>
-    public Mat3f Rotation { get; init; }
+    public Float3x3 Rotation { get; init; }
 
     /// <summary>FOV (radians) measured from the matched pattern: the scale the refinement locks to.</summary>
     public float Fov { get; init; }

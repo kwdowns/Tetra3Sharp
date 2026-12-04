@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
-using Tetra3Sharp.Numerics;
+using Tetra3Sharp.LinearAlgebra;
 using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp.Format;
@@ -200,7 +200,7 @@ internal static unsafe class StarDbFile
         }
 
         // Sections.
-        ReadOnlySpan<Vec3f> vectors = db.StarVectors;
+        ReadOnlySpan<Float3> vectors = db.StarVectors;
         Span<float> x = Section<float>(f, offsets, counts, MappedSection.StarX);
         Span<float> y = Section<float>(f, offsets, counts, MappedSection.StarY);
         Span<float> z = Section<float>(f, offsets, counts, MappedSection.StarZ);
@@ -523,11 +523,11 @@ internal static unsafe class StarDbFile
         // SolverDatabase keeps tetra3's array-of-structs vectors and its own id list: those two are
         // copied (n_stars × 20 bytes); the SoA vectors stay available as views on the owner.
         owner.SetVectors(x, y, z);
-        var vectors = new Vec3f[nStars];
+        var vectors = new Float3[nStars];
         ReadOnlySpan<float> xs = x.Span;
         ReadOnlySpan<float> ys = y.Span;
         ReadOnlySpan<float> zs = z.Span;
-        for (int i = 0; i < nStars; i++) vectors[i] = new Vec3f(xs[i], ys[i], zs[i]);
+        for (int i = 0; i < nStars; i++) vectors[i] = new Float3(xs[i], ys[i], zs[i]);
         long[] ids = catalog.IdSection.ToArray();
 
         var db = new SolverDatabase(catalog, vectors, ids, patterns, props);
@@ -578,11 +578,11 @@ internal static unsafe class StarDbFile
     private static uint MaxIndexParallel(SectionView<uint> v, int workers)
     {
         int n = v.Length;
-        int parts = Par.Parts(n, workers, 1024);
+        int parts = ParallelParts.Parts(n, workers, 1024);
         uint[] partial = new uint[parts];
-        Par.For(parts, i =>
+        ParallelParts.For(parts, i =>
         {
-            (int a, int b) = Par.Chunk(n, parts, i);
+            (int a, int b) = ParallelParts.Chunk(n, parts, i);
             partial[i] = MaxIndex(v.Span[a..b]);
         });
         uint max = 0;

@@ -1,6 +1,5 @@
 using System.Runtime.Intrinsics;
 using Tetra3Sharp.CentroidExtraction;
-using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
@@ -161,7 +160,7 @@ public sealed class SimdEquivalenceTests
                     {
                         float p = src[c];
                         want[c] = clamp
-                            ? (float.IsFinite(p) ? RustMath.Max(p - want[c], 0.0f) : 0.0f)
+                            ? (float.IsFinite(p) ? float.MaxNumber(p - want[c], 0.0f) : 0.0f)
                             : (float.IsFinite(p) ? p - want[c] : 0.0f);
                     }
                     float[] got = (float[])bg.Clone();
