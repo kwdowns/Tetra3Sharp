@@ -144,8 +144,9 @@ how to regenerate them from tetra3rs on PyPI.
 ## Licence and credits
 
 Licensed `MIT AND Apache-2.0`, the same as tetra3rs: see [LICENSE-MIT](LICENSE-MIT),
-[LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE). Every ported file names the Rust file it came
-from and states that it was modified.
+[LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE). The code under `src/Tetra3Sharp` is a C#
+translation and modification, by Kyle Downs (2026), of tetra3 0.14.0 (Steven Michael, MIT AND
+Apache-2.0) and numeris 0.6.0 (Steven Michael, MIT); `NOTICE` has the full statement.
 
 - [tetra3rs](https://github.com/ssmichael1/tetra3rs) by Steven Michael, which this ports.
 - [tetra3](https://github.com/esa/tetra3) by Gustav Pettersson at the European Space Agency, the

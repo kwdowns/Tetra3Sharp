@@ -1,5 +1,3 @@
-// Ported to C# from tetra3 0.14.0 (src/centroid_extraction/mod.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-
 namespace Tetra3Sharp.Tests.Fixtures;
 
 /// <summary>The scene helpers of tetra3's centroid-extraction tests, in f32 as in Rust.</summary>

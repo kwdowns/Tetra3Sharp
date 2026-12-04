@@ -1,7 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/mod.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/ops.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/linalg.rs), MIT; modified by Kyle Downs, 2026.
-
 namespace Tetra3Sharp.Numerics;
 
 /// <summary>

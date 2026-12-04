@@ -1,5 +1,3 @@
-// Ported to C# from tetra3 0.14.0 (src/centroid_extraction/runs.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-
 using Tetra3Sharp.CentroidExtraction;
 using Xunit;
 

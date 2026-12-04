@@ -1,6 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/linalg/svd.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/linalg/symmetric_eigen.rs), MIT; modified by Kyle Downs, 2026.
-
 using System.Runtime.CompilerServices;
 
 namespace Tetra3Sharp.Numerics;

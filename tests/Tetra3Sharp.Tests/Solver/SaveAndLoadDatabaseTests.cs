@@ -1,5 +1,3 @@
-// Ported to C# from tetra3 0.14.0 (tests/integration_test.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-
 using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;

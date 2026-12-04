@@ -1,5 +1,3 @@
-// Ported to C# from tetra3 0.14.0 (src/stats.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-
 using Xunit;
 
 namespace Tetra3Sharp.Tests;

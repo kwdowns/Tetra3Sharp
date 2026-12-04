@@ -1,7 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/matrix/mod.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/matrix/ops.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/matrix/square.rs), MIT; modified by Kyle Downs, 2026.
-
 using System.Runtime.CompilerServices;
 
 namespace Tetra3Sharp.Numerics;

@@ -1,12 +1,3 @@
-// Ported to C# from tetra3 0.14.0 (src/catalogs/gaia.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/catalogs/hipparcos.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/database.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/preprocess.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/solve.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/pattern_search.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/track.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/wcs_refine.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;

@@ -1,8 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/linalg.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/ops.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/vector.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/dynmatrix/norm.rs), MIT; modified by Kyle Downs, 2026.
-
 using Tetra3Sharp.Numerics;
 using Xunit;
 

@@ -1,4 +1,3 @@
-// Ported to C# from postcard 1.1.3 (src/de/deserializer.rs, src/varint.rs, src/error.rs), MIT OR Apache-2.0; modified by Kyle Downs, 2026.
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 

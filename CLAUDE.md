@@ -6,11 +6,9 @@ The public API follows tetra3rs's Python and Rust APIs in .NET naming; the READM
 
 ## Rules
 
-- **Port headers.** Every C# file ported from tetra3 starts with
-  `// Ported to C# from tetra3 0.14.0 (src/<file>.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.`
-  (numeris: `numeris 0.6.0 (src/<file>.rs), MIT`; postcard: `postcard 1.1.3 (...), MIT OR Apache-2.0`).
-  Apache-2.0 §4(b) requires it. A file split from a ported file keeps the notice. New C#-only files get
-  no header. Keep the upstream licence texts in `NOTICE`.
+- **Licence notice.** Source files carry no per-file headers. `NOTICE` holds the one modification
+  statement for everything under `src/Tetra3Sharp` (Apache-2.0 §4(b)) and the upstream licence texts;
+  keep it current when code from another project is translated in.
 - **Semantics.** Port Rust exactly, including f32/f64 widths and operation order: the oracle tests compare
   bits against tetra3rs 0.14.1. `Numerics/RustMath.cs` has Rust's float helpers.
 - **One top-level type per `.cs` file**, named after the type. Nested types may stay inside their owner;

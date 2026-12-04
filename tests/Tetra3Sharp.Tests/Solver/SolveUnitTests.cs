@@ -1,8 +1,3 @@
-// Ported to C# from tetra3 0.14.0 (src/solver/solve.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/verify.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/pattern_search.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from tetra3 0.14.0 (src/solver/mod.rs), MIT AND Apache-2.0; modified by Kyle Downs, 2026.
-
 using Tetra3Sharp.Numerics;
 using Tetra3Sharp.Solver;
 using Xunit;

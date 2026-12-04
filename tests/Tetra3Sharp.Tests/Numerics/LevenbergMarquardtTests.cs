@@ -1,5 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/optim/tests.rs), MIT; modified by Kyle Downs, 2026.
-
 using Tetra3Sharp.Numerics;
 using Xunit;
 

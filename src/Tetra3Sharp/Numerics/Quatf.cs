@@ -1,5 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/quaternion.rs), MIT; modified by Kyle Downs, 2026.
-
 using System.Runtime.CompilerServices;
 
 namespace Tetra3Sharp.Numerics;

@@ -1,5 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/optim/levenberg_marquardt.rs), MIT; modified by Kyle Downs, 2026.
-
 namespace Tetra3Sharp.Numerics;
 
 /// <summary>numeris <c>LmSettings&lt;f64&gt;</c>: Levenberg–Marquardt tolerances and damping schedule.</summary>

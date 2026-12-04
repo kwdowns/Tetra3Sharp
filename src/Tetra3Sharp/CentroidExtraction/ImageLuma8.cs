@@ -1,6 +1,3 @@
-// Ported to C# from image 0.25.10 (src/metadata/cicp.rs, src/math/utils.rs), MIT OR Apache-2.0; modified by Kyle Downs, 2026.
-// Ported to C# from moxcms 0.8.1 (src/cicp.rs, src/chromaticity.rs, src/xyy.rs, src/matrix.rs, src/profile.rs), BSD-3-Clause OR Apache-2.0; modified by Kyle Downs, 2026.
-
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 

@@ -1,6 +1,3 @@
-// Ported to C# from numeris 0.6.0 (src/simd/f64_sse2.rs), MIT; modified by Kyle Downs, 2026.
-// Ported to C# from numeris 0.6.0 (src/simd/mod.rs), MIT; modified by Kyle Downs, 2026.
-
 namespace Tetra3Sharp.Numerics;
 
 /// <summary>
