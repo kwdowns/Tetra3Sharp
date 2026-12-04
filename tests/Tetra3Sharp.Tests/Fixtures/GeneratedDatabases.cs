@@ -3,9 +3,9 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp.Tests.Fixtures;
 
 /// <summary>
-/// The databases tetra3's integration tests build from <c>data/gaia_merged.bin</c>, generated once
-/// per test run with the C# generator (byte-identical to the oracle's, step 5) and the Rust tests'
-/// configurations.
+/// Test databases built from <c>data/gaia_merged.bin</c> with the configurations of tetra3rs's
+/// integration tests, generated once per test run (the generator's output is byte-identical to the
+/// oracle's).
 /// </summary>
 internal static class GeneratedDatabases
 {
@@ -28,15 +28,15 @@ internal static class GeneratedDatabases
     private static readonly Lazy<SolverDatabase> Noisy12Lazy = new(() => Generate(Fov12(verificationStarsPerFov: 60, nside: 16)));
 
     /// <summary>
-    /// The 20° single-scale database of <c>test_generate_and_solve</c>, <c>small_test_db</c>,
-    /// the parity and the pattern-budget tests (G ≤ 6, pattern_max_error 0.005).
+    /// The 20° single-scale database of the generate-and-solve, parity and pattern-budget tests
+    /// (G ≤ 6, pattern max error 0.005).
     /// </summary>
     public static SolverDatabase Small20 => Get(Small20Lazy);
 
-    /// <summary>The 10°-FOV database of <c>test_statistical_1000_random_orientations</c> (<c>profiler_db_config</c>).</summary>
+    /// <summary>The 10°-FOV database of the 1000-random-orientations statistical test.</summary>
     public static SolverDatabase Stat12 => Get(Stat12Lazy);
 
-    /// <summary>The database of <c>test_statistical_1000_noisy_centroids</c> (verification 60, nside 16).</summary>
+    /// <summary>The database of the 1000-noisy-centroids statistical test (verification 60, nside 16).</summary>
     public static SolverDatabase Noisy12 => Get(Noisy12Lazy);
 
     private static GenerateDatabaseConfig Fov12(uint verificationStarsPerFov, uint nside) => new()

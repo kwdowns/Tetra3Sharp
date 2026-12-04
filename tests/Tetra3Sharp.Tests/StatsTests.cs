@@ -22,7 +22,7 @@ public class StatsTests
         Assert.True(double.IsFinite(m));
     }
 
-    // Not in the crate: even length takes the upper median (v[len/2]) without averaging, and
+    // Even length takes the upper median (v[len/2]) without averaging, and
     // the input is left holding the absolute deviations.
     [Fact]
     public void MedianMadEvenLengthUpperMedian()

@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 namespace Tetra3Sharp.Serialization;
 
 /// <summary>
-/// <see cref="ExtractionResult"/> with the field names of tetra3's <c>CentroidExtractionResult</c>
-/// (which derives no serde itself): <c>{"centroids", "image_width", "image_height",
+/// <see cref="ExtractionResult"/> with the field names of tetra3rs's centroid extraction result
+/// (which tetra3rs itself does not serialize): <c>{"centroids", "image_width", "image_height",
 /// "background_mean", "background_sigma", "threshold", "num_blobs_raw"}</c>.
 /// </summary>
 internal sealed class ExtractionResultJsonConverter : JsonConverter<ExtractionResult>

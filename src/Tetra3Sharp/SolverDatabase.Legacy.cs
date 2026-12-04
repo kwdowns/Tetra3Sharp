@@ -6,16 +6,16 @@ namespace Tetra3Sharp;
 public sealed partial class SolverDatabase
 {
     /// <summary>
-    /// Smallest postcard encoding of a v1 <c>PatternEntry</c>: four <c>u32</c> varints, an <c>f32</c>,
-    /// and two <c>u16</c> varints.
+    /// Smallest postcard encoding of a format-1 pattern entry: four <see cref="uint"/> varints, a
+    /// <see cref="float"/>, and two <see cref="ushort"/> varints.
     /// </summary>
     private const int MinV1EntryBytes = 4 + 4 + 1 + 1;
 
     /// <summary>
-    /// The format-1 pattern table (<c>PatternCatalogV1 { entries: Vec&lt;PatternEntry&gt; }</c>): the
-    /// derived <c>Deserialize</c> of a dense table, one entry per slot, empty slots included. Each entry
-    /// is <c>star_indices: [u32; 4]</c>, <c>largest_edge: f32</c>, <c>key_hash: u16</c> and the explicit
-    /// <c>_pad: u16</c> (read and dropped). Rust converts it with <c>PatternCatalog::from_dense</c>.
+    /// The format-1 pattern table: a dense table as a sequence of entries, one per slot, empty slots
+    /// included. Each entry is four <see cref="uint"/> star indices, a <see cref="float"/> largest
+    /// edge, a <see cref="ushort"/> key hash and a <see cref="ushort"/> pad (read and dropped). It is
+    /// converted with <see cref="PatternCatalog.FromDense"/>.
     /// </summary>
     /// <remarks>
     /// Format 1 was written by tetra3 0.13 and earlier (pre-0.13 files carry no header at all) and is

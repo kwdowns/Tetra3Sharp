@@ -6,9 +6,9 @@ using static Tetra3Sharp.CentroidExtraction.CentroidExtractionFunctions;
 namespace Tetra3Sharp.Tests.CentroidExtraction;
 
 /// <summary>
-/// The unit tests of <c>centroid_extraction/mod.rs</c>. <c>test_to_grayscale_f32_luma8_direct_arms_match_to_luma8</c>
-/// is not ported (the <c>image</c> crate path is not); the image half of
-/// <c>test_extractor_reuse_is_bit_identical</c> runs through the u8 luma entry instead.
+/// Centroid extraction: degenerate geometry, thresholds, blob statistics, deblending and buffer
+/// reuse, with the cases of tetra3rs's own extraction tests. Buffer reuse is also checked through
+/// the byte greyscale entry.
 /// </summary>
 public sealed class CentroidExtractionTests
 {
@@ -17,7 +17,7 @@ public sealed class CentroidExtractionTests
     [Fact]
     public void TestCclRejectsDegenerateGeometry()
     {
-        // Zero-size and 1-wide images used to panic rather than return an error.
+        // Zero-size and 1-wide images are rejected with a Tetra3Exception.
         Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFromRaw([], 0, 0, Default));
         Assert.Throws<Tetra3Exception>(() => ExtractCentroidsFromRaw([1.0f], 1, 1, Default));
     }
@@ -83,8 +83,8 @@ public sealed class CentroidExtractionTests
             AssertSame(fresh, reused);
         }
 
-        // The u8 luma path (in place of Rust's Luma16 image path) shares the input buffer across
-        // sizes too, at a padded stride, and equals the f32 path on the converted values.
+        // The byte greyscale path shares the input buffer across
+        // sizes too, at a padded stride, and equals the float path on the converted values.
         foreach ((int w, int h) in new[] { (160, 120), (96, 80), (160, 120) })
         {
             float[] pixels = Scene(w, h, 7);

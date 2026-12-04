@@ -3,8 +3,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-// The GenerateDatabaseConfig tests of mod.rs. `solve_config_validate` arrives with SolveConfig
-// (it needs CameraModel).
+// GenerateDatabaseConfig validation and defaults.
 public class SolverTypesTests
 {
     [Fact]

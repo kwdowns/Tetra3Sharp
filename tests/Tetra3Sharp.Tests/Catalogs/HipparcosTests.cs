@@ -5,10 +5,10 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Catalogs;
 
-// The `tests` module of hipparcos.rs (`load_hipparcos_from_file` is #[ignore]d there and needs the real
-// hip2.dat, so it is not ported), plus checks of the loader, `star_from_hipparcos` and
-// `generate_from_hipparcos` against values derived by hand from the Rust rules (the Python binding
-// exposes no Hipparcos function to use as an oracle).
+// The Hipparcos reader: the record cases of tetra3rs's own Hipparcos tests (loading the real
+// hip2.dat is not tested), plus checks of the loader, the star conversion and database generation
+// from Hipparcos against hand-derived values (the tetra3rs Python binding exposes no Hipparcos
+// function to use as an oracle).
 public sealed class HipparcosTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "tetra3sharp-hip-" + Guid.NewGuid().ToString("N"));
@@ -58,12 +58,12 @@ public sealed class HipparcosTests : IDisposable
     private static bool Parse(string line, out HipparcosStar star) =>
         HipparcosCatalog.TryParseRecord(Encoding.UTF8.GetBytes(line), out star);
 
-    private static float F32(uint bits) => BitConverter.UInt32BitsToSingle(bits);
+    private static float Single(uint bits) => BitConverter.UInt32BitsToSingle(bits);
 
-    // ── Rust tests ──
+    // ── Record parsing ──
 
     [Fact]
-    public void MultibyteUtf8LineIsSkippedNotPanicked()
+    public void MultibyteUtf8LineIsSkipped()
     {
         // Regression: byte-range slicing must not split a multi-byte character straddling a
         // fixed-width column boundary (e.g. at byte 5).
@@ -109,7 +109,7 @@ public sealed class HipparcosTests : IDisposable
     }
 
     [Theory]
-    [InlineData("+7", true)] // u32::from_str takes a leading '+'
+    [InlineData("+7", true)] // a leading '+' is accepted
     [InlineData("-7", false)] // ... but not '-'
     [InlineData("999999", true)]
     [InlineData("+00001", true)]
@@ -136,55 +136,55 @@ public sealed class HipparcosTests : IDisposable
     [InlineData("0x10", false)]
     [InlineData("1,5", false)]
     [InlineData("Infini", false)]
-    public void FloatColumnsFollowRustFromStr(string value, bool ok)
+    public void FloatColumnsFollowTheStrictGrammar(string value, bool ok)
     {
-        Assert.Equal(ok, Parse(Record("1", value, "0.5", "1", "1", "5", "0.5"), out _)); // f64 (RA)
-        Assert.Equal(ok, Parse(Record("1", "0.5", "0.5", "1", "1", "5", value), out _)); // f32 (B−V)
+        Assert.Equal(ok, Parse(Record("1", value, "0.5", "1", "1", "5", "0.5"), out _)); // double (RA)
+        Assert.Equal(ok, Parse(Record("1", "0.5", "0.5", "1", "1", "5", value), out _)); // float (B−V)
     }
 
     [Fact]
-    public void RustParsersMatchStdOnEdgeCases()
+    public void NumberParsersHandleEdgeCases()
     {
-        Assert.True(RustParse.TryParseU32("4294967295", out uint max));
+        Assert.True(CatalogNumberParser.TryParseUInt32("4294967295", out uint max));
         Assert.Equal(uint.MaxValue, max);
-        Assert.False(RustParse.TryParseU32("4294967296", out _)); // overflow
-        Assert.False(RustParse.TryParseU32("-0", out _));
-        Assert.False(RustParse.TryParseU32("+", out _));
-        Assert.False(RustParse.TryParseU32(" 1", out _)); // no implicit trim
+        Assert.False(CatalogNumberParser.TryParseUInt32("4294967296", out _)); // overflow
+        Assert.False(CatalogNumberParser.TryParseUInt32("-0", out _));
+        Assert.False(CatalogNumberParser.TryParseUInt32("+", out _));
+        Assert.False(CatalogNumberParser.TryParseUInt32(" 1", out _)); // no implicit trim
 
-        Assert.True(RustParse.TryParseF64("1e400", out double big));
+        Assert.True(CatalogNumberParser.TryParseDouble("1e400", out double big));
         Assert.Equal(double.PositiveInfinity, big);
-        Assert.True(RustParse.TryParseF32("3.4028236e38", out float f)); // rounds past f32::MAX
+        Assert.True(CatalogNumberParser.TryParseSingle("3.4028236e38", out float f)); // rounds past float.MaxValue
         Assert.Equal(float.PositiveInfinity, f);
-        Assert.True(RustParse.TryParseF32("0.1", out f));
-        Assert.Equal(0x3dcccccdu, BitConverter.SingleToUInt32Bits(f)); // straight to f32, not via f64
-        Assert.True(RustParse.TryParseF64("-0", out double negZero));
+        Assert.True(CatalogNumberParser.TryParseSingle("0.1", out f));
+        Assert.Equal(0x3dcccccdu, BitConverter.SingleToUInt32Bits(f)); // straight to float, not via double
+        Assert.True(CatalogNumberParser.TryParseDouble("-0", out double negZero));
         Assert.True(double.IsNegative(negZero));
-        Assert.True(RustParse.TryParseF64("-InFiNiTy", out double negInf));
+        Assert.True(CatalogNumberParser.TryParseDouble("-InFiNiTy", out double negInf));
         Assert.Equal(double.NegativeInfinity, negInf);
         foreach (string form in new[] { "1.e5", ".5e5", "+.5", "1E+05", "-.0e-0", "00012.50" })
         {
-            Assert.True(RustParse.TryParseF64(form, out double d), form);
+            Assert.True(CatalogNumberParser.TryParseDouble(form, out double d), form);
             Assert.Equal(double.Parse(form, System.Globalization.CultureInfo.InvariantCulture), d);
-            Assert.True(RustParse.TryParseF32(form, out _), form);
+            Assert.True(CatalogNumberParser.TryParseSingle(form, out _), form);
         }
-        Assert.True(RustParse.TryParseF64("1e999999999999", out double hugeExp));
+        Assert.True(CatalogNumberParser.TryParseDouble("1e999999999999", out double hugeExp));
         Assert.Equal(double.PositiveInfinity, hugeExp);
-        Assert.True(RustParse.TryParseF64("1e-999999999999", out double tinyExp));
+        Assert.True(CatalogNumberParser.TryParseDouble("1e-999999999999", out double tinyExp));
         Assert.Equal(0.0, tinyExp);
-        Assert.True(RustParse.TryParseF32("1e999999999999", out float hugeExpF));
+        Assert.True(CatalogNumberParser.TryParseSingle("1e999999999999", out float hugeExpF));
         Assert.Equal(float.PositiveInfinity, hugeExpF);
-        Assert.False(RustParse.TryParseF64("1_000", out _));
-        Assert.False(RustParse.TryParseF64("Infinity ", out _));
+        Assert.False(CatalogNumberParser.TryParseDouble("1_000", out _));
+        Assert.False(CatalogNumberParser.TryParseDouble("Infinity ", out _));
 
         // White_Space, not .NET's broader or narrower notions: U+001C..U+001F and U+FEFF are not trimmed.
         string ws = new([(char)0xA0, (char)0x2003]);
         string tail = new([(char)0x3000, (char)0x85]);
-        Assert.Equal("a", RustParse.Trim(ws + "a" + tail).ToString());
+        Assert.Equal("a", CatalogNumberParser.Trim(ws + "a" + tail).ToString());
         string fs = new((char)0x1C, 1);
-        Assert.Equal(fs + "a", RustParse.Trim(fs + "a").ToString());
+        Assert.Equal(fs + "a", CatalogNumberParser.Trim(fs + "a").ToString());
         string bom = new((char)0xFEFF, 1);
-        Assert.Equal(bom + "a", RustParse.Trim(bom + "a").ToString());
+        Assert.Equal(bom + "a", CatalogNumberParser.Trim(bom + "a").ToString());
     }
 
     [Fact]
@@ -205,9 +205,9 @@ public sealed class HipparcosTests : IDisposable
         Assert.True(Parse(StarA, out HipparcosStar a));
         Assert.True(Parse(StarB, out HipparcosStar b));
         Assert.True(Parse(StarC, out HipparcosStar c));
-        Assert.Equal(F32(0x411185ba), a.HpToV());
-        Assert.Equal(F32(0x40aac083), b.HpToV());
-        Assert.Equal(F32(0x3f88ef78), c.HpToV());
+        Assert.Equal(Single(0x411185ba), a.HpToV());
+        Assert.Equal(Single(0x40aac083), b.HpToV());
+        Assert.Equal(Single(0x3f88ef78), c.HpToV());
         Assert.Equal(7.25f, new HipparcosStar(1, 0, 0, 0, 0, 7.25f, 0f).HpToV()); // B−V = 0: V = Hp
     }
 
@@ -218,7 +218,7 @@ public sealed class HipparcosTests : IDisposable
         Assert.True(Parse(StarB, out HipparcosStar b));
         Assert.True(Parse(StarC, out HipparcosStar c));
 
-        // Catalog epoch: the f64 radians narrowed to f32.
+        // Catalog epoch: the double radians narrowed to float.
         AssertStar(StarConversions.FromHipparcos(a, null), 1, 0x378580c6, 0x3c9bc848, 0x411185ba);
         AssertStar(StarConversions.FromHipparcos(c, null), 118322, 0x40c90f28, 0xbf490fdb, 0x3f88ef78);
 

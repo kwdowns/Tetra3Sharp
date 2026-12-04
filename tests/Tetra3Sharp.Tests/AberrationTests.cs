@@ -37,7 +37,7 @@ public class AberrationTests
         Assert.True(dot < -800.0, $"half-year dot product should be strongly negative: {dot}"); // -v_orb² ≈ -887
     }
 
-    // The crate's doc test on earth_barycentric_velocity (2025 July 10 ≈ J2000 + 9321 days).
+    // The documented example: Earth's speed on 2025 July 10 (≈ J2000 + 9321 days).
     [Fact]
     public void DocExampleSpeed()
     {

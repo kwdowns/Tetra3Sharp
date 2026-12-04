@@ -15,8 +15,7 @@ namespace Tetra3Sharp;
 /// <see cref="SolverDatabase.CalibrateCamera(SolveResult, ReadOnlySpan{Centroid}, uint, uint, CalibrateConfig?)"/>.
 /// </para>
 /// <para>
-/// C# differences: tetra3's <c>Distortion</c> enum becomes this abstract class with one subclass per
-/// model, and <c>Distortion::None</c> is a null reference. Models are immutable. Equality compares
+/// There is one subclass per model, and no distortion is a null reference. Models are immutable. Equality compares
 /// the coefficients by value (<see cref="double.Equals(double)"/>, so NaN equals NaN).
 /// </para>
 /// </remarks>

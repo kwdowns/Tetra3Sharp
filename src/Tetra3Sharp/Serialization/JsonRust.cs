@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace Tetra3Sharp.Serialization;
 
 /// <summary>
-/// Reading and writing values the way serde_json does for tetra3's types: non-finite floats as
-/// <c>null</c> (and <c>null</c> read back as NaN), fixed-size arrays as JSON arrays, <c>Option</c> as
-/// the value or <c>null</c>, unit enum variants as strings and data variants as <c>{"Variant": …}</c>.
+/// Reading and writing values in the JSON shape tetra3rs uses: non-finite floats as <c>null</c>
+/// (and <c>null</c> read back as NaN), fixed-size arrays as JSON arrays, optional values as the
+/// value or <c>null</c>, plain variants as strings and variants with data as <c>{"Variant": …}</c>.
 /// </summary>
 internal static class JsonRust
 {

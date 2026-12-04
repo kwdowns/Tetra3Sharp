@@ -16,9 +16,9 @@ namespace Tetra3Sharp.Solver;
 /// the slot type of a dense table (<see cref="PatternCatalog.FromDense"/>).
 /// </para>
 /// <para>
-/// Equality is Rust's derived <c>PartialEq</c>: <see cref="LargestEdge"/> is compared with
-/// <c>==</c> (NaN never equal, −0 equals +0). The Rust struct's explicit <c>_pad: u16</c> is the
-/// trailing two bytes of the 24-byte layout here.
+/// Equality compares every field, <see cref="LargestEdge"/> with <c>==</c> (NaN never equal, −0
+/// equals +0). The trailing two bytes of the 24-byte layout are padding (the format-1 file stores
+/// them as a <see cref="ushort"/> field).
 /// </para>
 /// </remarks>
 [StructLayout(LayoutKind.Sequential, Size = 24)]

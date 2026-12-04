@@ -4,8 +4,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-// `test_save_and_load_database`. The InvalidConfig solve checks in the middle of the Rust test arrive
-// with SolveConfig (step 6+).
+// Saving a database and loading it back (the case of tetra3rs's save-and-load test).
 [Trait("Category", "Slow")]
 public class SaveAndLoadDatabaseTests
 {
@@ -87,7 +86,7 @@ public class SaveAndLoadDatabaseTests
         }
     }
 
-    /// <summary>Rust <c>db.clone()</c>: the fields a test replaces are swapped, never mutated in place, so a shallow copy suffices.</summary>
+    /// <summary>A copy of <paramref name="db"/>: the fields a test replaces are swapped, never mutated in place, so a shallow copy suffices.</summary>
     private static SolverDatabase Clone(SolverDatabase db) =>
         new(db.StarCatalog, db.StarVectors, db.StarCatalogIds, db.PatternCatalog, db.Props);
 }

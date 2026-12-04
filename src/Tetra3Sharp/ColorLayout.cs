@@ -6,7 +6,7 @@ namespace Tetra3Sharp;
 /// </summary>
 public enum ColorLayout
 {
-    /// <summary>Grey then alpha (the <c>image</c> crate's <c>LumaA</c>); the grey channel is used as is.</summary>
+    /// <summary>Grey then alpha; the grey channel is used as is.</summary>
     LumaAlpha = 2,
 
     /// <summary>Red, green, blue.</summary>

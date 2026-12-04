@@ -20,22 +20,22 @@ namespace Tetra3Sharp;
 /// </remarks>
 public sealed class RadialDistortion : Distortion
 {
-    /// <summary><c>RadialDistortion::new</c>: pure radial (<c>p1 = p2 = 0</c>), centred on the image centre.</summary>
+    /// <summary>Pure radial (<c>p1 = p2 = 0</c>), centred on the image centre.</summary>
     public RadialDistortion(double k1, double k2, double k3)
         : this(k1, k2, k3, 0.0, 0.0, 0.0, 0.0)
     {
     }
 
-    /// <summary><c>with_tangential</c>: radial and tangential coefficients, centred on the image centre.</summary>
+    /// <summary>Radial and tangential coefficients, centred on the image centre.</summary>
     public RadialDistortion(double k1, double k2, double k3, double p1, double p2)
         : this(k1, k2, k3, p1, p2, 0.0, 0.0)
     {
     }
 
     /// <summary>
-    /// <c>with_center</c>: the full model centred on the optical axis at
+    /// The full model centred on the optical axis at
     /// (<paramref name="centerX"/>, <paramref name="centerY"/>) pixels in the image-centre-origin frame.
-    /// Nothing is validated (call <see cref="Distortion.Validate"/>), as in Rust.
+    /// Nothing is validated (call <see cref="Distortion.Validate"/>).
     /// </summary>
     public RadialDistortion(double k1, double k2, double k3, double p1, double p2, double centerX, double centerY)
     {

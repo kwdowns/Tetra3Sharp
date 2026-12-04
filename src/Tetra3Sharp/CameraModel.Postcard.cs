@@ -2,14 +2,15 @@ using Tetra3Sharp.Format;
 
 namespace Tetra3Sharp;
 
-// save_to_file / load_from_file: the serde-derived postcard layout of CameraModel, field by field:
-//   focal_length_px f64 | image_width u32 | image_height u32 | crpix [f64; 2] | parity_flip bool
-//   | distortion: variant u32 (0 None, 1 Radial, 2 Polynomial), then the variant's fields:
-//     Radial     k1 k2 k3 p1 p2 f64 | center [f64; 2]
-//     Polynomial order u32 | scale f64 | a_coeffs, b_coeffs, ap_coeffs, bp_coeffs: Vec<f64>
-// u32 and lengths are varints, f64 eight little-endian bytes, fixed arrays have no length.
-// RadialDistortion's #[serde(default)] fields do not make them optional here: postcard decodes
-// structs as fixed-length tuples, so a short input is an UnexpectedEnd error.
+// The camera-model file: the postcard encoding of the model, field by field (the layout of a
+// tetra3rs camera-model file):
+//   focal length (double) | image width (uint) | image height (uint) | crpix x, y (double, double)
+//   | parity flip (bool) | distortion: variant (uint: 0 none, 1 radial, 2 polynomial), then its fields:
+//     radial      k1 k2 k3 p1 p2 (double) | centre x, y (double, double)
+//     polynomial  order (uint) | scale (double) | a, b, ap, bp coefficients: double sequences
+// uints and sequence lengths are varints, doubles eight little-endian bytes, pairs have no length.
+// Every field must be present (p1, p2 and the centre included): fields are read in order, so a
+// short input is an unexpected-end error.
 public readonly partial record struct CameraModel
 {
     private const uint VariantNone = 0;
@@ -17,8 +18,8 @@ public readonly partial record struct CameraModel
     private const uint VariantPolynomial = 2;
 
     /// <summary>
-    /// The model's postcard bytes, exactly as tetra3rs serializes a <c>CameraModel</c> (what
-    /// <c>save_to_file</c> writes and the Python binding pickles).
+    /// The model's postcard bytes: the contents of a camera-model file (<see cref="SaveToFile"/>),
+    /// byte-identical to what tetra3rs writes and its Python binding pickles.
     /// </summary>
     public byte[] ToBytes()
     {
@@ -62,7 +63,7 @@ public readonly partial record struct CameraModel
     /// <summary>
     /// Decode a camera model from postcard bytes (<see cref="ToBytes"/>, a tetra3rs camera-model file
     /// or the Python binding's pickle bytes) and <see cref="Validate"/> it. Bytes after the model are
-    /// ignored, as postcard's <c>from_bytes</c> does.
+    /// ignored.
     /// </summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.Postcard"/> for undecodable bytes, <see cref="Tetra3ErrorKind.InvalidInput"/> for a model that fails validation.</exception>
     public static CameraModel FromBytes(ReadOnlySpan<byte> bytes)
@@ -79,7 +80,7 @@ public readonly partial record struct CameraModel
             VariantNone => null,
             VariantRadial => new RadialDistortion(r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64(), r.ReadF64()),
             VariantPolynomial => ReadPolynomial(ref r),
-            _ => throw Tetra3Exception.Postcard(Postcard.SerdeDeCustom),
+            _ => throw Tetra3Exception.Postcard(Postcard.CustomError),
         };
         var model = new CameraModel(focal, width, height)
         {
@@ -92,7 +93,7 @@ public readonly partial record struct CameraModel
         return model;
     }
 
-    /// <summary><c>save_to_file</c>: write <see cref="ToBytes"/> to <paramref name="path"/>.</summary>
+    /// <summary>Write <see cref="ToBytes"/> to <paramref name="path"/>.</summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.Io"/> on an I/O error.</exception>
     public void SaveToFile(string path)
     {
@@ -109,7 +110,7 @@ public readonly partial record struct CameraModel
     }
 
     /// <summary>
-    /// <c>load_from_file</c>: read and decode a camera-model file (<see cref="FromBytes"/>), which is
+    /// Read and decode a camera-model file (<see cref="FromBytes"/>), which is
     /// validated, so a corrupt file fails here rather than on first use.
     /// </summary>
     /// <exception cref="Tetra3Exception">Kind <see cref="Tetra3ErrorKind.Io"/>, <see cref="Tetra3ErrorKind.Postcard"/> or <see cref="Tetra3ErrorKind.InvalidInput"/>.</exception>
@@ -150,8 +151,8 @@ public readonly partial record struct CameraModel
         int n = r.ReadSeqLength(8);
         if (n < 0)
         {
-            // A length longer than the input can hold: decode element by element until the end,
-            // as postcard does, so the error is its UnexpectedEnd.
+            // A length longer than the input can hold: read element by element until the input
+            // runs out, so the error is an unexpected end (not an allocation of the claimed size).
             while (true) r.ReadF64();
         }
         var v = new double[n];
