@@ -557,41 +557,6 @@ sealed class SolverDatabase : IDisposable
   static SolverDatabase LoadMapped(ReadOnlySpan<Byte> bytes, Int32 maxDegreeOfParallelism)
   static SolverDatabase OpenMapped(String path)
   static SolverDatabase OpenMapped(String path, Int32 maxDegreeOfParallelism)
-static class SolverProfiling
-  const String Candidates
-  const String CatEdges
-  const String Combos
-  const String FovPass
-  const String ImageEdges
-  const String KeyEnum
-  const String RatioPass
-  const String Svd
-  const String VerifyMatch
-  const String VerifyQuery
-  const String VerifyQueryStars
-  const String WcsInner
-  const String WcsOuter
-  const String WcsReassocCall
-  const String WcsReassocMatch
-  const String WcsReassocProject
-  const String WcsReassocQuery
-  const String WcsReassocStars
-  const String WcsRefine
-  static Boolean Enabled { get; set; }
-  static SolverProfilingBucket[] Snapshot()
-  static Void Reset()
-readonly struct SolverProfilingBucket : IEquatable<SolverProfilingBucket>
-  Boolean Equals(Object obj)
-  Boolean Equals(SolverProfilingBucket other)
-  Int32 GetHashCode()
-  String Bucket { get; init; }
-  String ToString()
-  UInt64 Count { get; init; }
-  UInt64 TotalNanoseconds { get; init; }
-  Void Deconstruct(out String Bucket, out UInt64 TotalNanoseconds, out UInt64 Count)
-  ctor(String Bucket, UInt64 TotalNanoseconds, UInt64 Count)
-  static Boolean op_Equality(SolverProfilingBucket left, SolverProfilingBucket right)
-  static Boolean op_Inequality(SolverProfilingBucket left, SolverProfilingBucket right)
 enum Tetra3ErrorKind : IComparable, IConvertible, IFormattable, ISpanFormattable
   InvalidCatalog = 2
   InvalidInput = 3

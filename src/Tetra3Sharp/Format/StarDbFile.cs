@@ -37,7 +37,7 @@ namespace Tetra3Sharp.Format;
 /// below <c>n_stars</c> and the largest must equal the stored one, as tetra3's validate requires.
 /// </para>
 /// </remarks>
-internal static unsafe class StarDbFile
+internal static unsafe partial class StarDbFile
 {
     /// <summary>Format version this build reads and writes.</summary>
     public const uint FormatVersion = 1;
@@ -252,7 +252,7 @@ internal static unsafe class StarDbFile
     /// <param name="path">The file.</param>
     /// <param name="workers">Threads for the pattern-index scan (1 = sequential).</param>
     /// <exception cref="Tetra3Exception">An I/O error, or a file that fails any check (kind InvalidInput).</exception>
-    public static MappedStarDb Open(string path, int workers = 1)
+    private static MappedStarDb OpenCore(string path, int workers)
     {
         ArgumentNullException.ThrowIfNull(path);
         RequireLittleEndian();
@@ -301,7 +301,7 @@ internal static unsafe class StarDbFile
     /// Load a T3M image from memory: the bytes are copied once into a pinned, 64-byte-aligned buffer
     /// that the database's views point into (<see cref="Open"/> maps a file instead).
     /// </summary>
-    public static MappedStarDb Load(ReadOnlySpan<byte> bytes, int workers = 1)
+    private static MappedStarDb LoadCore(ReadOnlySpan<byte> bytes, int workers)
     {
         RequireLittleEndian();
         if (bytes.Length < HeaderBytes) throw Truncated(bytes.Length);

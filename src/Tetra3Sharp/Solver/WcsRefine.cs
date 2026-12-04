@@ -443,12 +443,10 @@ internal static class WcsRefine
         // ── Outer refinement loop ──
         for (uint outerIter = 0; outerIter < maxIterations; outerIter++)
         {
-            Profiling.Count(ProfileBucket.WcsOuter, 1);
             // ── Phase A: LS fit (δθ, dξ₀, dη₀) ──
             for (int innerIter = 0; innerIter < 10; innerIter++)
             {
                 if (current.Count < 3) break;
-                Profiling.Count(ProfileBucket.WcsInner, 1);
                 if (!LsFitOnce(current.Span, starVectors, centroidsPx, theta, crvalRa, crvalDec, ps, sol))
                 {
                     if (Log.For(LogLevel.Debug) is { } fitLog) Log.WcsLsFitFailed(fitLog);
@@ -492,15 +490,11 @@ internal static class WcsRefine
                 || Math.Abs(theta - cacheTheta) > thetaMargin;
             if (needQuery)
             {
-                long queryT0 = Profiling.Start();
                 int n = starCatalog.QueryIndicesFromUvecCached(
                     new Float3((float)boresight.X, (float)boresight.Y, (float)boresight.Z),
                     (float)(searchRadius + requeryMargin),
                     starVectors.Base,
                     s.Query);
-                Profiling.Stop(ProfileBucket.WcsReassocQuery, queryT0);
-                Profiling.Count(ProfileBucket.WcsReassocCall, 1);
-                Profiling.Count(ProfileBucket.WcsReassocStars, (ulong)n);
                 s.Query.AsSpan().CopyTo(ScratchArray.Ensure(ref s.Cache, n));
                 cacheCount = n;
                 haveCache = true;
@@ -511,7 +505,6 @@ internal static class WcsRefine
             // Project each cached star to pixels with the camera rows of the current fit; on the
             // fresh-query pass, prune the cache to keep_r.
             Double3x3 rows = CameraRowsF64(theta, crvalRa, crvalDec);
-            long projectT0 = Profiling.Start();
             predicted.Clear();
             int[] cache = s.Cache;
             int kept = 0;
@@ -529,12 +522,9 @@ internal static class WcsRefine
                 if (needQuery && r2 <= keepR2) cache[kept++] = catIdx;
             }
             if (needQuery) cacheCount = kept;
-            Profiling.Stop(ProfileBucket.WcsReassocProject, projectT0);
 
-            long matchT0 = Profiling.Start();
             ReadOnlySpan<MatchPair> newMatches = Matching.GreedyUniqueMatches(
                 centroidsPx, maxMatchCentroids, predicted.Span, adaptiveRadiusPx * adaptiveRadiusPx, s.Match);
-            Profiling.Stop(ProfileBucket.WcsReassocMatch, matchT0);
 
             if (newMatches.Length >= 4 && !SameSet(newMatches, current.Span, s))
             {

@@ -17,6 +17,6 @@ First release: a complete C# port of the Rust crate tetra3 0.14.0 (tetra3rs 0.14
 - T3M, a memory-mapped database format that opens without parsing or copying, for small devices.
 - Lens distortion (radial and polynomial), distortion fitting and camera calibration from one or many
   solved images; camera-model files interchangeable with tetra3rs.
-- Optional solver profiling and `ILogger` logging; JSON serialisation of results through a
+- Metrics through `System.Diagnostics.Metrics` (meter "Tetra3Sharp") and optional `ILogger` logging; JSON serialisation of results through a
   source-generated context (AOT-safe).
 - Targets .NET 8 and .NET 10; trimming- and Native AOT-compatible.

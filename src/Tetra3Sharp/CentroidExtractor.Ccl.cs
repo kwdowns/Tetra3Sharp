@@ -26,7 +26,7 @@ public sealed partial class CentroidExtractor
     /// The CCL pipeline over a row-major f32 image (<c>gray_input</c>, length <c>w·h</c>, already
     /// checked). Leaves the sorted, truncated centroids in <see cref="_sorted"/>.
     /// </summary>
-    private CentroidExtractionStatus RunCcl(ReadOnlySpan<float> grayInput, int width, int height, CentroidExtractionConfig config, out CentroidExtractionStats stats)
+    private CentroidExtractionStatus RunCclCore(ReadOnlySpan<float> grayInput, int width, int height, CentroidExtractionConfig config, out CentroidExtractionStats stats)
     {
         stats = default;
         int w = width;

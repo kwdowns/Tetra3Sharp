@@ -94,10 +94,8 @@ internal static class Verify
 
         // Find catalog stars within the diagonal FOV (raw vectors: the candidate set is unchanged by aberration).
         Float3 imageCenterIcrs = rotation.Transpose() * new Float3(0.0f, 0.0f, 1.0f);
-        long queryT0 = Profiling.Start();
         db.StarCatalog.QueryIndicesFromUvecCached(imageCenterIcrs, fovDiagonal / 2.0f, db.StarVectors, s.Nearby);
-        Profiling.Stop(ProfileBucket.VerifyQuery, queryT0);
-        Profiling.Count(ProfileBucket.VerifyQueryStars, (ulong)s.Nearby.Count);
+        s.Verifications++;
 
         // Project catalog stars to the camera frame; keep stars in front (z > 0), at most 2x the
         // number of image centroids (like tetra3, which truncates afterwards: the same first ones).
@@ -113,9 +111,7 @@ internal static class Verify
 
         // Match image centroids to projected catalog stars.
         int nTested = Math.Min(matchCentroidCount, vectors.Data.Length);
-        long matchT0 = Profiling.Start();
         FindCentroidMatches(vectors.Data[..nTested], projected.Span, matchRadiusRad, s, matchesOut);
-        Profiling.Stop(ProfileBucket.VerifyMatch, matchT0);
 
         // ── Coincidence model (measured prediction density) ──
         double halfX = Math.Tan((double)fov / 2.0);

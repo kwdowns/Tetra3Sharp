@@ -19,4 +19,7 @@ internal sealed class VerifyScratch
     internal (float X, float Y)[] CentroidXy = new (float X, float Y)[256];
     internal readonly MatchScratch<float> Match = new();
     internal float[] R2Of = new float[256];
+
+    /// <summary>Verifications (catalogue cone queries) run since the solve started; reset by each solve.</summary>
+    internal ulong Verifications;
 }

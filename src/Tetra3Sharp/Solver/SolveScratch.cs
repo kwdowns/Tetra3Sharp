@@ -63,6 +63,9 @@ internal sealed class SolveScratch
     /// <summary>Candidates verified by the last lost-in-space search (diagnostics).</summary>
     internal ulong LastCandidatesTested;
 
+    /// <summary>Whether the last solve's result came from tracking (the attitude hint) rather than a lost-in-space search.</summary>
+    internal bool LastSolveTracking;
+
     /// <summary>
     /// Sizes every buffer bounded by the verification budget <c>m ≤ verification_stars_per_fov</c>:
     /// verification and refinement match at most <c>m</c> centroids, verification against at most

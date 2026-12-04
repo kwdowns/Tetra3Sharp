@@ -1,14 +1,12 @@
-using System.Diagnostics;
 using Microsoft.Extensions.Logging;
-using Tetra3Sharp.Solver;
 using Tetra3Sharp.Tests.Fixtures;
 using Xunit;
 
 namespace Tetra3Sharp.Tests.Catalogs;
 
 /// <summary>
-/// The Hipparcos log sites (<c>catalogs/hipparcos.rs</c>, <c>generate_from_hipparcos</c>) and the
-/// nanosecond resolution of profiled spans. Both touch process-wide switches.
+/// The Hipparcos catalogue's log messages during <see cref="SolverDatabase.GenerateFromHipparcos"/>:
+/// the read, the read count and the skipped lines. Sets the process-wide logger.
 /// </summary>
 [Collection(GlobalStateTests.Name)]
 public sealed class HipparcosLoggingTests : IDisposable
@@ -25,7 +23,7 @@ public sealed class HipparcosLoggingTests : IDisposable
         string star = HipparcosTests.Record("1", "0.0000159148", "0.0190163996", "-4.55", "-1.19", "9.2043", "0.482");
         string path = Path.Combine(_dir, "hip2.dat");
         File.WriteAllText(path, star + "\n" + new string('x', 200) + "\n");
-        var logger = new BindingMiscOracleTests.CapturingLogger(LogLevel.Information);
+        var logger = new CapturingLogger(LogLevel.Information);
         ILogger? previous = Tetra3Logging.Logger;
         Tetra3Logging.Logger = logger;
         try
@@ -38,39 +36,20 @@ public sealed class HipparcosLoggingTests : IDisposable
             {
                 // A one-star catalogue may not make a usable database; only the log lines matter here.
             }
-            List<(LogLevel Level, string Text)> entries = logger.Take();
-            Assert.Contains((LogLevel.Information, $"Loading Hipparcos catalog from {path}"), entries);
-            Assert.Contains((LogLevel.Warning, "Hipparcos catalog: skipped 1 unparseable line(s)"), entries);
-            Assert.Contains((LogLevel.Information, "Loaded 1 raw Hipparcos entries"), entries);
+            List<LogEntry> entries = logger.Take();
+            LogEntry reading = CapturingLogger.Single(entries, 104);
+            Assert.Equal(LogLevel.Information, reading.Level);
+            Assert.Equal(path, reading.Values["CatalogPath"]);
+            LogEntry skipped = CapturingLogger.Single(entries, 106);
+            Assert.Equal(LogLevel.Warning, skipped.Level);
+            Assert.Equal(1, skipped.Values["SkippedCount"]);
+            LogEntry read = CapturingLogger.Single(entries, 105);
+            Assert.Equal(LogLevel.Information, read.Level);
+            Assert.Equal(1, read.Values["StarCount"]);
         }
         finally
         {
             Tetra3Logging.Logger = previous;
-        }
-    }
-
-    [Fact]
-    public void ShortSpansRecordNonZeroNanoseconds()
-    {
-        bool was = SolverProfiling.Enabled;
-        SolverProfiling.Enabled = true;
-        try
-        {
-            SolverProfiling.Reset();
-            long start = Profiling.Start();
-            long until = Stopwatch.GetTimestamp() + Math.Max(1, Stopwatch.Frequency / 1_000_000); // about 1 µs
-            while (Stopwatch.GetTimestamp() < until)
-            {
-            }
-            Profiling.Stop(ProfileBucket.Svd, start);
-            SolverProfilingBucket b = Assert.Single(SolverProfiling.Snapshot());
-            Assert.Equal(1UL, b.Count);
-            Assert.True(b.TotalNanoseconds >= 500, $"{b.TotalNanoseconds} ns");
-        }
-        finally
-        {
-            SolverProfiling.Reset();
-            SolverProfiling.Enabled = was;
         }
     }
 }
