@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks></TargetFrameworks>
     <TargetFramework>net10.0</TargetFramework>
     <PublishAot>true</PublishAot>
     <NoWarn>$(NoWarn);CA1303;CA1305;CA1515</NoWarn>

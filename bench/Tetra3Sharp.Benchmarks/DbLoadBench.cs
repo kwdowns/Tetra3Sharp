@@ -57,6 +57,14 @@ public class DbLoadBench
         return db.Database.StarCatalog.Count;
     }
 
+    /// <summary>The same through the public API (<see cref="SolverDatabase.OpenMapped(string)"/>, dispose to unmap).</summary>
+    [Benchmark]
+    public int OpenMapped()
+    {
+        using SolverDatabase db = SolverDatabase.OpenMapped(_path);
+        return db.NumStars;
+    }
+
     /// <summary><see cref="Probes"/> pattern lookups by slot (TryGet: bit test, rank, entry read).</summary>
     [Benchmark(OperationsPerInvoke = Probes)]
     public long Get()
