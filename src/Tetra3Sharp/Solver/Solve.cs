@@ -27,6 +27,7 @@ internal static partial class Solve
         scratch.LastCandidatesTested = 0;
         scratch.Search.FovCount = 0;
         scratch.LastSolveTracking = config.AttitudeHint is not null;
+        scratch.Verify.Verifications = 0;
 
         // An invalid config fails fast with InvalidConfig instead of burning the full search.
         if (!config.TryValidate(out string? configError))

@@ -95,6 +95,7 @@ internal static class Verify
         // Find catalog stars within the diagonal FOV (raw vectors: the candidate set is unchanged by aberration).
         Vec3f imageCenterIcrs = rotation.Transpose() * new Vec3f(0.0f, 0.0f, 1.0f);
         db.StarCatalog.QueryIndicesFromUvecCached(imageCenterIcrs, fovDiagonal / 2.0f, db.StarVectors, s.Nearby);
+        s.Verifications++;
 
         // Project catalog stars to the camera frame; keep stars in front (z > 0), at most 2x the
         // number of image centroids (like tetra3, which truncates afterwards: the same first ones).

@@ -91,7 +91,8 @@ whole sky. Convert a database to the mapped format with `db.SaveMapped("stars.t3
 
 Tetra3Sharp publishes metrics through `System.Diagnostics.Metrics` on a meter named `Tetra3Sharp`
 (no OpenTelemetry dependency; trimming- and AOT-safe). With no listener attached each recording site
-costs a branch, and solves and extractions stay allocation-free with a listener attached too.
+costs a branch; with one attached the library's own recording still allocates nothing per solve or
+extraction (what the listener does with a measurement is up to the listener).
 
 Collect them with OpenTelemetry:
 
@@ -101,8 +102,9 @@ builder.Services.AddOpenTelemetry().WithMetrics(m => m
     .AddOtlpExporter());
 ```
 
-On .NET 10 the duration histograms carry bucket advice in seconds, which the OpenTelemetry SDK
-uses. On .NET 8 the SDK falls back to its default buckets (sized for milliseconds), so add a view:
+The durations are in seconds. Exporters whose default histogram buckets are sized for milliseconds
+(the OpenTelemetry SDK's are) put every solve in the first bucket, so give the duration histograms
+explicit boundaries with a view, the same way for each `*.duration` instrument:
 
 ```csharp
     .AddView("tetra3sharp.solve.duration", new ExplicitBucketHistogramConfiguration
@@ -110,6 +112,9 @@ uses. On .NET 8 the SDK falls back to its default buckets (sized for millisecond
         Boundaries = [0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
     })
 ```
+
+In apps targeting .NET 10 or later the histograms also carry these boundaries as instrument advice
+(`InstrumentAdvice<T>.HistogramBucketBoundaries`), for collectors that read it.
 
 Or watch them live with `dotnet-counters monitor --counters Tetra3Sharp -p <pid>`.
 
@@ -119,6 +124,7 @@ Or watch them live with `dotnet-counters monitor --counters Tetra3Sharp -p <pid>
 | `tetra3sharp.solves` | counter | `{solve}` | `tetra3sharp.solve.status`, `tetra3sharp.solve.mode` | Solves by outcome |
 | `tetra3sharp.solve.patterns_checked` | histogram | `{pattern}` | `tetra3sharp.solve.status` | Image patterns a lost-in-space search checked |
 | `tetra3sharp.solve.candidates_tested` | histogram | `{candidate}` | `tetra3sharp.solve.status` | Catalogue matches a lost-in-space search verified |
+| `tetra3sharp.solve.verifications` | histogram | `{verification}` | `tetra3sharp.solve.status`, `tetra3sharp.solve.mode` | Attitudes verified against the catalogue (one cone query each) per solve, tracking included |
 | `tetra3sharp.extraction.duration` | histogram | `s` | `tetra3sharp.extraction.method` | Time of each successful centroid extraction (after any image conversion) |
 | `tetra3sharp.extraction.centroids` | histogram | `{centroid}` | `tetra3sharp.extraction.method` | Centroids found per extraction |
 | `tetra3sharp.database.generation.duration` | histogram | `s` | | Time to generate a database from its star list (after reading the catalogue) |
@@ -128,7 +134,7 @@ Tag values: status `match_found`, `no_match`, `timeout`, `too_few`, `invalid_con
 `lost_in_space` or `tracking` (the path that produced the result, so a hinted solve that fell back
 counts as lost-in-space); method `ccl` or `fast`; format `t3db` or `t3m`. The pattern and candidate
 histograms are recorded only when a lost-in-space search ran (status `match_found`, `no_match` or
-`timeout`).
+`timeout`); verifications for every solve but `invalid_config`.
 
 Log messages go to `Tetra3Logging.Logger`, any `ILogger` (null, the default, turns logging off). They
 are source-generated with structured values and event IDs grouped by area: 100–139 catalogues and

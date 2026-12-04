@@ -38,6 +38,7 @@ public sealed class MetricsTests
                 ["tetra3sharp.solves"] = "{solve}",
                 ["tetra3sharp.solve.patterns_checked"] = "{pattern}",
                 ["tetra3sharp.solve.candidates_tested"] = "{candidate}",
+                ["tetra3sharp.solve.verifications"] = "{verification}",
                 ["tetra3sharp.extraction.duration"] = "s",
                 ["tetra3sharp.extraction.centroids"] = "{centroid}",
                 ["tetra3sharp.database.generation.duration"] = "s",
@@ -62,6 +63,7 @@ public sealed class MetricsTests
         Assert.Equal(1, n.Value);
         Assert.Equal(d.Tags, n.Tags);
         Assert.Empty(collector.Take("tetra3sharp.solve.patterns_checked"));
+        Assert.Empty(collector.Take("tetra3sharp.solve.verifications"));
 
         var hinted = new SolveConfig { AttitudeHint = new QuaternionF(1, 0, 0, 0) };
         solver.SolveFromCentroids([new Centroid(1, 2)], hinted);
@@ -74,6 +76,7 @@ public sealed class MetricsTests
         Assert.Equal("lost_in_space", tooFew.Tags[Mode]);
         Assert.Empty(collector.Take("tetra3sharp.solve.patterns_checked"));
         Assert.Empty(collector.Take("tetra3sharp.solve.candidates_tested"));
+        Assert.Equal(0, Assert.Single(collector.Take("tetra3sharp.solve.verifications")).Value);
     }
 
     [Fact]
@@ -96,12 +99,19 @@ public sealed class MetricsTests
         Measurement k = Assert.Single(collector.Take("tetra3sharp.solve.candidates_tested"));
         Assert.Equal((double)solver.LastCandidatesTested, k.Value);
         Assert.True(k.Value >= 1);
+        // Each tested candidate is verified once, and the accepted one again after refinement.
+        Measurement v = Assert.Single(collector.Take("tetra3sharp.solve.verifications"));
+        Assert.True(v.Value >= k.Value + 1, $"{v.Value} verifications, {k.Value} candidates");
+        Assert.Equal("lost_in_space", v.Tags[Mode]);
 
         Assert.True(solver.SolveFromCentroids(c, track).IsSuccess);
         Measurement t = Assert.Single(collector.Take("tetra3sharp.solves"));
         Assert.Equal("match_found", t.Tags[Status]);
         Assert.Equal("tracking", t.Tags[Mode]);
         Assert.Empty(collector.Take("tetra3sharp.solve.patterns_checked"));
+        Measurement tv = Assert.Single(collector.Take("tetra3sharp.solve.verifications"));
+        Assert.Equal(1, tv.Value);
+        Assert.Equal("tracking", tv.Tags[Mode]);
 
         // A hint far off with fall-back: the lost-in-space search produces the result.
         track.AttitudeHint = new QuaternionF(0, 1, 0, 0);
@@ -160,29 +170,40 @@ public sealed class MetricsTests
     }
 
     [Fact]
-    public void NoListener_WarmSolveAndExtractionAllocateNothing()
+    public void NoListener_WarmExtractionAllocatesNothing()
     {
-        Assert.False(Tetra3Metrics.SolveDuration.Enabled);
         Assert.False(Tetra3Metrics.ExtractionDuration.Enabled);
         Assert.Equal(0, WarmExtractionAllocations());
+    }
+
+    [Fact]
+    public void NoListener_WarmSolveAllocatesNothing()
+    {
+        Assert.False(Tetra3Metrics.SolveDuration.Enabled);
         (PlateSolver solver, Centroid[] c, SolveConfig lis, SolveConfig track) = WarmSolve.Setup();
         Assert.Equal(0, WarmSolve.Allocations(solver, c, lis, track));
     }
 
     [Fact]
-    public void AllocationFreeListener_WarmSolveAndExtractionAllocateNothing()
+    public void AllocationFreeListener_WarmExtractionAllocatesNothing()
     {
         var sink = new CountingSink();
-        using var listener = sink.Start();
-        Assert.True(Tetra3Metrics.SolveDuration.Enabled);
+        using MeterListener listener = sink.Start();
         Assert.True(Tetra3Metrics.ExtractionDuration.Enabled);
-
         Assert.Equal(0, WarmExtractionAllocations());
-        Assert.True(sink.Measurements > 0 && sink.TaggedMeasurements == sink.Measurements);
-        long beforeSolves = sink.Measurements;
+        Assert.True(sink.Measurements > 0);
+        Assert.Equal(sink.Measurements, sink.TaggedMeasurements);
+    }
+
+    [Fact]
+    public void AllocationFreeListener_WarmSolveAllocatesNothing()
+    {
         (PlateSolver solver, Centroid[] c, SolveConfig lis, SolveConfig track) = WarmSolve.Setup();
+        var sink = new CountingSink();
+        using MeterListener listener = sink.Start();
+        Assert.True(Tetra3Metrics.SolveDuration.Enabled);
         Assert.Equal(0, WarmSolve.Allocations(solver, c, lis, track));
-        Assert.True(sink.Measurements > beforeSolves);
+        Assert.True(sink.Measurements > 0);
         Assert.Equal(sink.Measurements, sink.TaggedMeasurements);
     }
 

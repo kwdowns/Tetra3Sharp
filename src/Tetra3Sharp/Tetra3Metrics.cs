@@ -38,6 +38,10 @@ internal static class Tetra3Metrics
         "tetra3sharp.solve.candidates_tested", "{candidate}", "Catalogue matches verified against the image by a lost-in-space search.",
         [0, 1, 2, 5, 10, 20, 50, 100, 1_000, 10_000]);
 
+    internal static readonly Histogram<long> Verifications = NewHistogram<long>(
+        "tetra3sharp.solve.verifications", "{verification}", "Attitudes verified against the catalogue (one cone query each) by a solve.",
+        [0, 1, 2, 5, 10, 20, 50, 100, 1_000, 10_000]);
+
     internal static readonly Histogram<double> ExtractionDuration = NewHistogram<double>(
         "tetra3sharp.extraction.duration", "s", "Duration of centroid extractions.",
         [0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1]);
@@ -68,12 +72,12 @@ internal static class Tetra3Metrics
     internal static readonly KeyValuePair<string, object?> FormatT3m = new(FormatTagName, "t3m");
 
     /// <summary>
-    /// Records a finished solve: its duration (the result's own solve time) and outcome, and for a
-    /// lost-in-space search that ran, the patterns checked and candidates tested.
+    /// Records a finished solve: its duration (the result's own solve time), outcome and
+    /// verifications, and for a lost-in-space search that ran, the patterns checked and candidates tested.
     /// </summary>
-    internal static void RecordSolve(in SolveResult result, bool tracking, ulong patternsChecked, ulong candidatesTested)
+    internal static void RecordSolve(in SolveResult result, bool tracking, ulong patternsChecked, ulong candidatesTested, ulong verifications)
     {
-        if (!(SolveDuration.Enabled || Solves.Enabled || PatternsChecked.Enabled || CandidatesTested.Enabled)) return;
+        if (!(SolveDuration.Enabled || Solves.Enabled || PatternsChecked.Enabled || CandidatesTested.Enabled || Verifications.Enabled)) return;
         SolveStatus status = result.IsSuccess ? SolveStatus.MatchFound : result.Status;
         KeyValuePair<string, object?> statusTag = status switch
         {
@@ -86,6 +90,7 @@ internal static class Tetra3Metrics
         KeyValuePair<string, object?> modeTag = tracking ? ModeTracking : ModeLostInSpace;
         SolveDuration.Record(result.SolveTimeMs / 1000.0, statusTag, modeTag);
         Solves.Add(1, statusTag, modeTag);
+        if (status != SolveStatus.InvalidConfig) Verifications.Record((long)Math.Min(verifications, long.MaxValue), statusTag, modeTag);
         if (!tracking && status is SolveStatus.MatchFound or SolveStatus.NoMatch or SolveStatus.Timeout)
         {
             PatternsChecked.Record((long)Math.Min(patternsChecked, long.MaxValue), statusTag);
