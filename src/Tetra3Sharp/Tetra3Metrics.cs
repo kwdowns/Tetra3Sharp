@@ -125,7 +125,7 @@ internal static class Tetra3Metrics
 #endif
     }
 
-    /// <summary>The informational version without its source-revision suffix (<c>0.1.0+abc123</c> → <c>0.1.0</c>).</summary>
+    /// <summary>The informational version without its source-revision suffix (<c>1.0.0+abc123</c> → <c>1.0.0</c>).</summary>
     private static string? PackageVersion()
     {
         string? version = typeof(Tetra3Metrics).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;

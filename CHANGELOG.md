@@ -1,9 +1,9 @@
 # Changelog
 
-All notable changes to Tetra3Sharp. The version follows [Semantic Versioning](https://semver.org/);
-before 1.0 a minor version may change the public API.
+All notable changes to Tetra3Sharp. The version follows [Semantic Versioning](https://semver.org/):
+a breaking change to the public API needs a new major version.
 
-## 0.1.0 (unreleased)
+## 1.0.0 (2026-12-04)
 
 First release: a complete .NET port of tetra3rs 0.14.0, bit-identical to tetra3rs 0.14.1 (PyPI) on
 the oracle suite.
