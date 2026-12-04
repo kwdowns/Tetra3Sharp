@@ -2,7 +2,7 @@ using Tetra3Sharp.Catalogs;
 
 namespace Tetra3Sharp;
 
-/// <summary>Conversions from raw catalog records to <see cref="CatalogStar"/> (<c>star.rs</c>).</summary>
+/// <summary>Conversions from raw catalog records to <see cref="CatalogStar"/>.</summary>
 internal static class StarConversions
 {
     /// <summary>Gaia DR3 reference epoch is J2016.0.</summary>
@@ -15,10 +15,10 @@ internal static class StarConversions
     internal const double HipparcosEpochYear = 1991.25;
 
     /// <summary>
-    /// <c>star_from_hipparcos</c>: converts a Hipparcos record to a <see cref="CatalogStar"/>, propagating
+    /// Converts a Hipparcos record to a <see cref="CatalogStar"/>, propagating
     /// proper motion to <paramref name="epochYear"/> when given (else the J1991.25 position is used).
     /// Proper motion near the celestial poles (<c>|cos δ| ≤ 0.05</c>, |δ| &gt; ~87°) is ignored because
-    /// the cos δ divisor becomes numerically unstable, following tetra3/cedar-solve. The magnitude is
+    /// the cos δ divisor becomes numerically unstable. The magnitude is
     /// Johnson V (<see cref="HipparcosStar.HpToV"/>), the id the HIP number.
     /// </summary>
     internal static CatalogStar FromHipparcos(in HipparcosStar star, double? epochYear)
@@ -31,7 +31,7 @@ internal static class StarConversions
             double cosDec = Math.Cos(star.DecRad);
 
             // Near the poles, cos(dec) -> 0 makes the RA correction blow up.
-            // Following tetra3: skip proper motion for |dec| > ~87 degrees.
+            // Skip proper motion for |dec| > ~87 degrees.
             double muRa;
             double muDec;
             if (Math.Abs(cosDec) > 0.05)
@@ -60,10 +60,10 @@ internal static class StarConversions
     }
 
     /// <summary>
-    /// <c>star_from_gaia</c>: converts a Gaia record to a <see cref="CatalogStar"/>, propagating proper
+    /// Converts a Gaia record to a <see cref="CatalogStar"/>, propagating proper
     /// motion to <paramref name="epochYear"/> when given (else the J2016.0 position is used).
-    /// Proper motion is skipped where <c>|cos δ| ≤ 0.05</c> (near the poles), as tetra3 and
-    /// cedar-solve do. The source id is stored directly.
+    /// Proper motion is skipped where <c>|cos δ| ≤ 0.05</c> (near the poles).
+    /// The source id is stored directly.
     /// </summary>
     internal static CatalogStar FromGaia(in GaiaStar star, double? epochYear)
     {

@@ -4,9 +4,8 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// tetra3's free astrometry helpers: the approximate Earth barycentric velocity for aberration
-/// correction (<c>earth_barycentric_velocity</c>) and the gnomonic (TAN) projection the WCS uses
-/// (<c>tan_project</c>, <c>inverse_tan_project</c>). Angles are radians.
+/// Astrometry helpers: the approximate Earth barycentric velocity for aberration correction and
+/// the gnomonic (TAN) projection the WCS uses. Angles are radians.
 /// </summary>
 public static class Astrometry
 {
@@ -23,7 +22,7 @@ public static class Astrometry
 
     /// <summary>
     /// <see cref="EarthBarycentricVelocity(double)"/> at a calendar time, converted to days since
-    /// J2000.0 as the tetra3rs Python binding converts a <c>datetime</c>: the Julian Date from the
+    /// J2000.0: the Julian Date from the
     /// date and time fields (Meeus, <i>Astronomical Algorithms</i>, ch. 7, Gregorian) minus 2451545.0.
     /// The fields are used as given, with no time-zone conversion, and are taken as UTC (the ~69 s
     /// UTC–TT offset is negligible here); sub-microsecond ticks are dropped, as a Python
@@ -31,7 +30,7 @@ public static class Astrometry
     /// </summary>
     public static Vector3D EarthBarycentricVelocity(DateTime utc) => EarthBarycentricVelocity(DaysSinceJ2000(utc));
 
-    /// <summary>The binding's <c>datetime_to_jd(...) - 2_451_545.0</c>.</summary>
+    /// <summary>The Julian Date of <paramref name="t"/>'s fields (Gregorian, Meeus ch. 7) minus 2451545.0.</summary>
     internal static double DaysSinceJ2000(DateTime t)
     {
         int year = t.Year;

@@ -66,7 +66,7 @@ public sealed class ParallelEquivalenceTests
                 for (int c = 0; c < Ccl.Length; c++)
                 {
                     CentroidExtractionConfig cfg = Ccl[c];
-                    Compare($"{w}x{h} r{round} ccl{c} f32", x => x.ExtractFromRaw(px, w, h, cfg));
+                    Compare($"{w}x{h} r{round} ccl{c} float", x => x.ExtractFromRaw(px, w, h, cfg));
                     Compare($"{w}x{h} r{round} ccl{c} u8", x => x.Extract(luma, w, h, w, cfg));
                 }
                 for (int c = 0; c < Fast.Length; c++)

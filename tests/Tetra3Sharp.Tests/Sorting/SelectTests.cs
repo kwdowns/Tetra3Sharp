@@ -111,7 +111,7 @@ public class SelectTests
     [Fact]
     public void Nth_Double_MedianMadStyle()
     {
-        // stats.rs median_mad_basic: [1, 2, 3, 4, 100] -> median 3, then |dev| median 1.
+        // Median and MAD: [1, 2, 3, 4, 100] -> median 3, then |dev| median 1.
         double[] v = [1.0, 2.0, 3.0, 4.0, 100.0];
         int mid = v.Length / 2;
         double median = Select.Nth(v, mid);
@@ -119,10 +119,10 @@ public class SelectTests
         for (int i = 0; i < v.Length; i++) v[i] = Math.Abs(v[i] - median);
         Assert.Equal(1.0, Select.Nth(v, mid));
 
-        // stats.rs median_mad_tolerates_nan. Rust's f64::NAN is the positive quiet NaN and sorts
-        // last under total_cmp; .NET's double.NaN has the sign bit set and sorts first.
-        double rustNaN = BitConverter.Int64BitsToDouble(0x7FF8000000000000L);
-        double[] withNaN = [1.0, rustNaN, 2.0, 3.0];
+        // NaN tolerance. The positive quiet NaN (0x7FF8000000000000) sorts last under the IEEE total
+        // order; .NET's double.NaN has the sign bit set and sorts first.
+        double positiveNaN = BitConverter.Int64BitsToDouble(0x7FF8000000000000L);
+        double[] withNaN = [1.0, positiveNaN, 2.0, 3.0];
         Assert.Equal(3.0, Select.Nth(withNaN, 2));
         double[] withDotNetNaN = [1.0, double.NaN, 2.0, 3.0];
         Assert.True(double.IsNegative(double.NaN));

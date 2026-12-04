@@ -3,19 +3,18 @@ using Tetra3Sharp.CentroidExtraction;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// The multi-threaded stages (Rust's <c>parallel</c> feature, <c>centroid_extraction::par</c>).
+/// The multi-threaded extraction stages.
 /// </summary>
 /// <remarks>
-/// <para>Parallel stages, as in tetra3: the background grid (by block row), the CCL noise subsample
+/// <para>Parallel stages: the background grid (by block row), the CCL noise subsample
 /// (by sampled row, each row into a fixed slot, compacted in order), the CCL residual pass, the
-/// matched filter (by row band; numeris splits by column), the detection bit mask (by row), the run
+/// matched filter (by row band), the detection bit mask (by row), the run
 /// sweep (by row band, stitched in order) and the CCL per-region stage (results in per-region
-/// slots, appended in region order). The fast path's region emission stays sequential, as in Rust.
+/// slots, appended in region order). The fast path's region emission stays sequential.
 /// Every reduction runs sequentially in index order, so the output is bit-identical for every
 /// degree of parallelism.</para>
-/// <para>C# differences: rayon work-steals over many small tasks; here each stage splits its range
-/// into one contiguous part per worker (regions are dealt round-robin), each part with its own
-/// scratch kept by the extractor.</para>
+/// <para>Each stage splits its range into one contiguous part per worker (regions are dealt
+/// round-robin), each part with its own scratch kept by the extractor.</para>
 /// </remarks>
 public sealed partial class CentroidExtractor
 {
@@ -200,7 +199,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>
-    /// Rust <c>sweep_runs_mask_banded</c> with the bands on worker threads: one band of rows per
+    /// The banded run sweep with the bands on worker threads: one band of rows per
     /// worker, stitched in band order into <see cref="_regions"/>. Same regions, ids and order as the
     /// single sweep.
     /// </summary>
@@ -235,7 +234,7 @@ public sealed partial class CentroidExtractor
     }
 
     /// <summary>
-    /// The CCL per-region stage (Rust <c>par::map_indices_init</c>): regions dealt round-robin to the
+    /// The CCL per-region stage: regions dealt round-robin to the
     /// workers, each with its own <see cref="BlobScratch"/>, results in per-region slots, then
     /// appended in region order. Returns the centroid count.
     /// </summary>
@@ -282,7 +281,7 @@ public sealed partial class CentroidExtractor
         public float[] Thr = [];
     }
 
-    /// <summary>Per-region scratch of the CCL path (Rust <c>BlobScratch</c>): annulus values and deblend maxima.</summary>
+    /// <summary>Per-region scratch of the CCL path: annulus values and deblend maxima.</summary>
     private sealed class BlobScratch
     {
         public float[] Annulus = new float[AnnulusCapacity];

@@ -107,7 +107,7 @@ internal static class LevenbergMarquardt
         return false;
     }
 
-    /// <summary><c>solve_damped_dyn</c>: <c>(A + μI)·x = b</c> by Cholesky, falling back to LU.</summary>
+    /// <summary><c>(A + μI)·x = b</c> by Cholesky, falling back to LU.</summary>
     private static bool TrySolveDamped(DenseMatrix a, double mu, double[] b, out double[] x)
     {
         int n = a.NRows;
@@ -127,7 +127,7 @@ internal static class LevenbergMarquardt
         return false;
     }
 
-    /// <summary><c>matt_vec</c>: <c>mᵀ·v</c>, one sequential sum per column.</summary>
+    /// <summary><c>mᵀ·v</c>, one sequential sum per column.</summary>
     private static double[] MattVec(DenseMatrix m, ReadOnlySpan<double> v)
     {
         var output = new double[m.NCols];
@@ -141,8 +141,8 @@ internal static class LevenbergMarquardt
     }
 
     /// <summary>
-    /// <c>finite_difference_jacobian_dyn</c>: forward differences with step
-    /// <c>h_j = √ε·max(|x_j|, 1)</c> (<c>fd_step</c>).
+    /// Forward differences with step
+    /// <c>h_j = √ε·max(|x_j|, 1)</c>.
     /// </summary>
     public static DenseMatrix FiniteDifferenceJacobian(Func<double[], double[]> f, ReadOnlySpan<double> x)
     {

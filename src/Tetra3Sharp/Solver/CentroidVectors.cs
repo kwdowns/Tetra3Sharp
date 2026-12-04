@@ -22,6 +22,6 @@ internal readonly ref struct CentroidVectors
     /// <summary>Whether the x-axis was negated (parity applied).</summary>
     public bool ParityFlip { get; }
 
-    /// <summary>The unit vectors, in brightness order (<c>sorted_indices</c> order).</summary>
+    /// <summary>The unit vectors, in brightness order.</summary>
     public ReadOnlySpan<Float3> Data { get; }
 }

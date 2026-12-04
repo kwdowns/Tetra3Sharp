@@ -11,13 +11,13 @@ namespace Tetra3Sharp.Tests.Distortions;
 /// Gate against <c>Oracle/calibrate.json</c> (tools/oracle/calibrate.py, tetra3rs 0.14.1):
 /// <c>calibrate_camera</c> on synthetic distorted frames, single- and multi-image, both models, with
 /// failed solves and a minority-parity image in the lists. The band-g8.0 database is the oracle file
-/// or the C#-generated twin (<see cref="OracleDatabases"/>); each frame is solved from the golden's
+/// or the twin generated here (<see cref="OracleDatabases"/>); each frame is solved from the golden's
 /// centroids and must reproduce the recorded solve before it is calibrated.
 /// </summary>
 /// <remarks>
 /// On the kind of OS the golden was made on (Windows), every case must match bit for bit except
-/// <c>multi_radial_R</c>, which differs in the last bits through <c>f64::hypot</c> (the C runtime's
-/// <c>_hypot</c> in Rust, <see cref="double.Hypot"/> here). On the other kind, rustc's <c>powi</c>
+/// <c>multi_radial_R</c>, which differs in the last bits through the hypotenuse (tetra3rs calls the C runtime's
+/// <c>_hypot</c>, this library <see cref="double.Hypot"/>). On the other kind, the integer power
 /// differs too (<see cref="FloatMath.PowInt"/>), so polynomial cases may also fall back. A
 /// fall-back must agree to 1e-3 px over the image and 1e-6 px RMSE.
 /// </remarks>

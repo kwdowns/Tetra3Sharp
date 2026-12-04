@@ -6,7 +6,7 @@ using Tetra3Sharp.LinearAlgebra;
 namespace Tetra3Sharp.Serialization;
 
 /// <summary>
-/// <see cref="SolveResult"/> as serde writes tetra3's <c>SolveResult = Result&lt;Solution, SolveFailure&gt;</c>:
+/// <see cref="SolveResult"/> in the tetra3rs JSON shape, an Ok/Err object:
 /// <c>{"Ok": {solution}}</c> with the <c>Solution</c> fields in declaration order, or
 /// <c>{"Err": {"status": "NoMatch", "solve_time_ms": …}}</c>. A deserialized solution is a new
 /// object, not tied to any solver.

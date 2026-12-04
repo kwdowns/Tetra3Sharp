@@ -7,15 +7,13 @@ using Xunit;
 namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
-/// tetra3's integration tests that need only the pinned Gaia file and synthetic centroids.
+/// End-to-end generate-and-solve tests that need only the pinned Gaia file and synthetic centroids.
 /// </summary>
 /// <remarks>
-/// Differences: the databases come from the C# generator (byte-identical to tetra3's); the
-/// statistical tests draw attitudes and noise from the ported xorshift64* <see cref="Rng"/> instead
-/// of <c>StdRng</c>/<c>rand_distr::Normal</c>, so they gate on the Rust thresholds, not on counts.
-/// The tracking test is re-seeded on <see cref="Rng"/>(7) (Rust: <c>StdRng::seed_from_u64(7)</c>).
-/// Not ported here: the calibration tests (in CalibrationIntegrationTests),
-/// <c>test_save_and_load_database</c> (ported in step 5) and the ignored multiscale test.
+/// The databases come from the generator (byte-identical to tetra3rs databases). The statistical
+/// tests draw attitudes and noise from the xorshift64* <see cref="Rng"/> and gate on success-rate
+/// thresholds, not on exact counts. The tracking test seeds <see cref="Rng"/> with 7.
+/// Calibration and save/load are tested in CalibrationIntegrationTests and SaveAndLoadDatabaseTests.
 /// </remarks>
 [Trait("Category", "Slow")]
 public sealed class IntegrationTests
@@ -36,7 +34,7 @@ public sealed class IntegrationTests
         return c;
     }
 
-    /// <summary>The inline Orion rotation of <c>test_generate_and_solve</c> (no pole fallback, no roll).</summary>
+    /// <summary>A camera rotation pointing at Orion (no pole fallback, no roll).</summary>
     private static Float3x3 OrionRotation(out Float3 boresight)
     {
         boresight = new Float3(MathF.Cos(OrionDecM1) * MathF.Cos(Orion83Ra), MathF.Cos(OrionDecM1) * MathF.Sin(Orion83Ra), MathF.Sin(OrionDecM1));
@@ -47,8 +45,7 @@ public sealed class IntegrationTests
     }
 
     /// <summary>
-    /// <c>generate_centroids_with_noise</c>: project the catalog stars near the boresight
-    /// (<c>query_indices_from_uvec(boresight, 1.2·half_fov)</c>) through <paramref name="rot"/> and keep
+    /// Projects the catalog stars within 1.2 half-FOVs of the boresight through <paramref name="rot"/> and keeps
     /// those inside the square half-FOV, with mass <c>10 − mag</c>; <paramref name="sourceIds"/> gets each
     /// centroid's catalog id.
     /// </summary>

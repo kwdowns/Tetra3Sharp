@@ -1,7 +1,7 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// f64 dot product and matrix product summed in exactly the order of two-lane (SSE2) SIMD kernels,
+/// Double dot product and matrix product summed in exactly the order of two-lane (SSE2) SIMD kernels,
 /// written as scalar code so every runtime and CPU rounds them the same way, matching tetra3rs's
 /// x86-64 build. The element-wise kernels (AXPY, scaling) round the same as a scalar loop and are
 /// written inline by their callers.
@@ -52,7 +52,7 @@ internal static class FixedOrderKernels
     }
 
     /// <summary>
-    /// <c>dotc_dispatch</c> for real <c>f64</c>: the SIMD <see cref="Dot"/> from 8 elements up, a plain
+    /// The dot product as the reference dispatches it for real doubles: the SIMD <see cref="Dot"/> from 8 elements up, a plain
     /// sequential sum below that.
     /// </summary>
     public static double DotC(ReadOnlySpan<double> a, ReadOnlySpan<double> b)

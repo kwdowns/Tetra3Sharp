@@ -46,7 +46,7 @@ internal sealed class BackgroundGrid
 
     /// <summary>
     /// <see cref="Build(ReadOnlySpan{float}, int, int, int, int)"/> with the block rows spread over up to
-    /// <paramref name="workers"/> threads (Rust <c>par::map_indices</c> over block rows). Each block's
+    /// <paramref name="workers"/> threads. Each block's
     /// median and partial sums land in their own slot and σ is reduced in block order afterwards, so
     /// the result is the same for every worker count.
     /// </summary>

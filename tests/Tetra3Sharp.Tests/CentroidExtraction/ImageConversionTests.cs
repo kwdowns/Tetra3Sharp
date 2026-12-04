@@ -175,10 +175,10 @@ public sealed class ImageConversionTests
     {
         const int w = 128, h = 96, stride = w + 3;
         float[] scene = Scene(w, h, 11);
-        ushort[] u16 = new ushort[stride * h];
-        short[] i16 = new short[stride * h];
-        float[] f32 = new float[stride * h];
-        double[] f64 = new double[stride * h];
+        ushort[] ushortPx = new ushort[stride * h];
+        short[] shortPx = new short[stride * h];
+        float[] floatPx = new float[stride * h];
+        double[] doublePx = new double[stride * h];
         byte[] rgba8 = new byte[(w * 4) * h];
         ushort[] rgb16 = new ushort[(w * 3) * h];
         float[] la32 = new float[(w * 2) * h];
@@ -188,10 +188,10 @@ public sealed class ImageConversionTests
             {
                 float v = scene[(y * w) + x];
                 int j = (y * stride) + x;
-                u16[j] = (ushort)(v * 40);
-                i16[j] = (short)(v - 300);
-                f32[j] = v;
-                f64[j] = v;
+                ushortPx[j] = (ushort)(v * 40);
+                shortPx[j] = (short)(v - 300);
+                floatPx[j] = v;
+                doublePx[j] = v;
                 int p = (y * w) + x;
                 rgba8[4 * p] = rgba8[(4 * p) + 1] = rgba8[(4 * p) + 2] = (byte)Math.Min(v, 255f);
                 rgb16[3 * p] = rgb16[(3 * p) + 1] = rgb16[(3 * p) + 2] = (ushort)(v * 40);
@@ -205,15 +205,15 @@ public sealed class ImageConversionTests
         int bad = 0;
         void Frame()
         {
-            if (ex.Extract(u16, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
-            if (ex.Extract(i16, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
-            if (ex.Extract(f32, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
-            if (ex.Extract(f64, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
+            if (ex.Extract(ushortPx, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
+            if (ex.Extract(shortPx, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
+            if (ex.Extract(floatPx, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
+            if (ex.Extract(doublePx, w, h, stride, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
             if (ex.Extract(rgba8, w, h, w * 4, ColorLayout.Rgba, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
             if (ex.Extract(rgb16, w, h, w * 3, ColorLayout.Rgb, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
             if (ex.Extract(la32, w, h, w * 2, ColorLayout.LumaAlpha, ccl, output, out _) != CentroidExtractionStatus.Ok) bad++;
-            if (ex.ExtractFast(u16, w, h, stride, fast, output, out _) != CentroidExtractionStatus.Ok) bad++;
-            if (ex.ExtractFast(f64, w, h, stride, fast, output, out _) != CentroidExtractionStatus.Ok) bad++;
+            if (ex.ExtractFast(ushortPx, w, h, stride, fast, output, out _) != CentroidExtractionStatus.Ok) bad++;
+            if (ex.ExtractFast(doublePx, w, h, stride, fast, output, out _) != CentroidExtractionStatus.Ok) bad++;
             if (ex.ExtractFast(rgba8, w, h, w * 4, ColorLayout.Rgba, fast, output, out _) != CentroidExtractionStatus.Ok) bad++;
         }
         Frame();

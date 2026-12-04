@@ -5,14 +5,12 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
-/// Test-only encoder for format 1: the <c>#[cfg_attr(test, derive(Serialize))]</c> of
-/// <c>SolverDatabaseV1</c> (the current fields, but the pattern table as
-/// <c>PatternCatalogV1 { entries: Vec&lt;PatternEntry&gt; }</c>, a dense postcard sequence with each
-/// entry's <c>_pad</c>). The library only reads format 1.
+/// Test-only encoder for database format 1: the current fields, but the pattern table as a dense
+/// postcard sequence of every entry (each with its padding field). The library only reads format 1.
 /// </summary>
 internal static class LegacyDatabaseWriter
 {
-    /// <summary><c>postcard::to_allocvec(&amp;SolverDatabaseV1 { .. })</c>: the bare (pre-0.13) payload.</summary>
+    /// <summary>The bare format-1 payload with no header (files before tetra3 0.13).</summary>
     public static byte[] V1Payload(SolverDatabase db, ushort pad = 0)
     {
         var w = new PostcardWriter();
@@ -73,7 +71,7 @@ internal static class LegacyDatabaseWriter
         return w.ToArray();
     }
 
-    /// <summary>The 0.13 file: <c>"T3DB"</c>, version <paramref name="version"/> (LE u16), then <paramref name="payload"/>.</summary>
+    /// <summary>The 0.13 file: <c>"T3DB"</c>, version <paramref name="version"/> (little-endian ushort), then <paramref name="payload"/>.</summary>
     public static byte[] WithHeader(ReadOnlySpan<byte> payload, ushort version = 1)
     {
         byte[] bytes = new byte[6 + payload.Length];

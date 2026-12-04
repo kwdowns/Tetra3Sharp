@@ -23,7 +23,7 @@ internal sealed class LuDecomposition
         return error == DecompositionError.None;
     }
 
-    /// <summary><c>lu_in_place</c>: partial pivoting on the largest |a[row, col]|, then the scaled sub-column and the rank-1 AXPY update.</summary>
+    /// <summary>In-place LU factorization: partial pivoting on the largest |a[row, col]|, then the scaled sub-column and the rank-1 AXPY update.</summary>
     internal static DecompositionError LuInPlace(DenseMatrix a, Span<int> perm)
     {
         int n = a.NRows;
@@ -63,7 +63,7 @@ internal sealed class LuDecomposition
         return DecompositionError.None;
     }
 
-    /// <summary><c>solve</c> (<c>lu_solve</c>): <c>Ly = Pb</c> forward, then <c>Ux = y</c> back.</summary>
+    /// <summary>Solves <c>Ax = b</c>: <c>Ly = Pb</c> forward, then <c>Ux = y</c> back.</summary>
     public double[] Solve(ReadOnlySpan<double> b)
     {
         int n = _lu.NRows;

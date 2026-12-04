@@ -3,8 +3,8 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Fixtures;
 
-// Expected values from a Python transcription of tests/common/mod.rs (xorshift64*) and of the
-// splitmix64 hashes in src/centroid_extraction/mod.rs, computed with exact integer arithmetic.
+// Expected values from a Python transcription of the xorshift64* generator and of the splitmix64
+// hashes used for synthetic frames, computed with exact integer arithmetic.
 public class RngTests
 {
     [Fact]
@@ -38,7 +38,7 @@ public class RngTests
     [Fact]
     public void NextU64_GoldenSeed_First16()
     {
-        // The seed of examples/profile_solve.rs and of starcatalog.rs's polar cone test.
+        // The seed of the solve profiling run and of the polar cone test.
         ulong[] expected =
         [
             0x0D83B3E29A21487AUL, 0x54C44C79F1FE9D67UL, 0xA845F342007A0E78UL, 0x7D6E0B878A794779UL,
@@ -73,7 +73,7 @@ public class RngTests
     [Fact]
     public void Gauss_Seed42_MatchesBoxMuller()
     {
-        // libm-dependent (ln, sqrt, cos in f64, then rounded to f32); computed with CPython on the same machine.
+        // libm-dependent (ln, sqrt, cos in double, then rounded to float); computed with CPython on the same machine.
         uint[] expected = [0x3E9791A4, 0x3F24F5F5, 0x3EC08D00, 0xBFD4082D];
         var rng = new Rng(42);
         foreach (uint e in expected) Assert.Equal(e, BitConverter.SingleToUInt32Bits(rng.Gauss()));

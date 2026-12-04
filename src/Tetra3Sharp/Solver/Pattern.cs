@@ -11,8 +11,8 @@ namespace Tetra3Sharp.Solver;
 /// A "pattern" is a group of 4 stars. Its geometric signature is derived from the 6 pairwise edge
 /// angles (C(4,2) = 6). The 5 smallest edges are divided by the largest to produce 5 edge ratios in
 /// [0, 1], which are then quantized into bins to form the pattern key. The pattern key is hashed
-/// into a compact table using open addressing with quadratic probing (following tetra3's default
-/// for in-memory databases).
+/// into a compact table using open addressing with quadratic probing (the in-memory database
+/// layout).
 /// </remarks>
 internal static class Pattern
 {
@@ -25,7 +25,7 @@ internal static class Pattern
     /// <summary>Number of edge ratios (all edges except the largest): 6 - 1 = 5.</summary>
     public const int NumEdgeRatios = 5;
 
-    /// <summary>Multiplicative hash constant from tetra3 (Knuth's golden-ratio hash).</summary>
+    /// <summary>Multiplicative hash constant (Knuth's golden-ratio hash).</summary>
     private const ulong MagicRand = 2654435761;
 
     // ── Angle / distance conversions on the unit sphere ──
@@ -51,10 +51,9 @@ internal static class Pattern
     /// sorted ascending.
     /// </summary>
     /// <remarks>
-    /// Rust's <c>sort_unstable_by</c> on 6 elements ends in <c>insertion_sort_shift_left</c> (slices of
-    /// 20 or fewer; an already-sorted or strictly descending run gives the same result), shifting while
-    /// <c>partial_cmp == Less</c>. The stable insertion sort with <see cref="NaNEqualComparer"/> makes the
-    /// same comparisons, so the order is identical for every input, NaN included.
+    /// A stable insertion sort with <see cref="NaNEqualComparer"/>, shifting only while an element is
+    /// strictly less than its left neighbour (a NaN never is), gives one fixed order for every input,
+    /// NaN included: the order tetra3rs produces, so pattern keys match its databases.
     /// </remarks>
     public static void ComputeSortedEdgeAngles(ReadOnlySpan<Float3> vectors, Span<float> edges)
     {
@@ -92,8 +91,8 @@ internal static class Pattern
     // ── Pattern key quantization and hashing ──
 
     /// <summary>
-    /// Quantize edge ratios into integer bins, forming the pattern key. <c>(r * bins as f32) as u32</c>:
-    /// an f32 multiply, then Rust's saturating truncation (NaN and negatives → 0).
+    /// Quantize edge ratios into integer bins, forming the pattern key: a float multiply
+    /// <c>r · bins</c>, then a saturating truncation to uint (NaN and negatives → 0).
     /// </summary>
     public static void ComputePatternKey(ReadOnlySpan<float> edgeRatios, uint bins, Span<uint> key)
     {
@@ -107,8 +106,8 @@ internal static class Pattern
     }
 
     /// <summary>
-    /// Hash a pattern key to a u64 using the polynomial hash from tetra3:
-    /// <c>hash = sum(key[i] * bins^i)</c> (wrapping u64 arithmetic).
+    /// Hash a pattern key to a ulong with the polynomial hash
+    /// <c>hash = sum(key[i] * bins^i)</c> (wrapping ulong arithmetic).
     /// </summary>
     public static ulong ComputePatternKeyHash(ReadOnlySpan<uint> key, uint bins)
     {
@@ -125,7 +124,7 @@ internal static class Pattern
 
     /// <summary>
     /// Map a pattern key hash to a table index: <c>(hash * MAGIC_RAND) % table_size</c>, with a
-    /// wrapping multiply. Throws <see cref="DivideByZeroException"/> for a zero table size (Rust panics).
+    /// wrapping multiply. Throws <see cref="DivideByZeroException"/> for a zero table size.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ulong HashToIndex(ulong hash, ulong tableSize) => unchecked(hash * MagicRand) % tableSize;
@@ -140,11 +139,9 @@ internal static class Pattern
     /// local 4-vector array).
     /// </summary>
     /// <remarks>
-    /// The sort is stable (Rust <c>sort_by</c>): equal distances keep the input order. Rust recomputes
-    /// each distance inside the comparator; the values are deterministic, so precomputing the four
-    /// squared distances and insertion-sorting (what Rust's stable sort does for 4 elements) gives the
-    /// same permutation for every input, NaN included (the shift test is <c>d &lt; dist[j]</c>, i.e.
-    /// Rust's <c>partial_cmp == Less</c>).
+    /// The sort is stable: equal distances keep the input order. The four squared distances are
+    /// computed once and insertion-sorted, shifting only while <c>d &lt; dist[j]</c>, which gives one
+    /// fixed permutation for every input, NaN included (the same one tetra3rs produces).
     /// </remarks>
     public static void SortPatternByCentroidDistance<T, TSource>(Span<T> pattern, TSource vecOf)
         where TSource : IPatternVectorSource<T>
@@ -174,7 +171,7 @@ internal static class Pattern
             dist[i] = (ex * ex) + (ey * ey) + (ez * ez);
         }
 
-        // Stable insertion sort of (dist, element) by dist under partial_cmp(..).unwrap_or(Equal).
+        // Stable insertion sort of (dist, element) by dist; NaN compares equal to everything.
         for (int i = 1; i < PatternSize; i++)
         {
             float d = dist[i];

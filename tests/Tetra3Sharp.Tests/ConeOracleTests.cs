@@ -8,8 +8,8 @@ public class ConeOracleTests
 {
     /// <summary>
     /// The Python binding's <c>cone_search(ra_deg, dec_deg, radius_deg)</c> converts degrees to the
-    /// f32 radians <c>query_indices</c> takes; the binding source is not vendored. f32
-    /// <c>to_radians</c> is what this gate pins.
+    /// float radians the catalog query takes; the float degrees-to-radians conversion
+    /// is what this gate pins.
     /// </summary>
     private static float DegToRad(float deg) => FloatMath.ToRadians(deg);
 

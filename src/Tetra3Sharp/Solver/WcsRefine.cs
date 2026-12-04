@@ -21,7 +21,7 @@ internal static class WcsRefine
     // ── TAN projection ──
 
     /// <summary>
-    /// <c>tan_project</c>: forward gnomonic projection of (ra, dec) onto the tangent plane at
+    /// Forward gnomonic projection of (ra, dec) onto the tangent plane at
     /// (crval_ra, crval_dec). False when the point is on or behind the tangent plane.
     /// </summary>
     public static bool TanProject(double ra, double dec, double crvalRa, double crvalDec, out double xi, out double eta)
@@ -45,7 +45,7 @@ internal static class WcsRefine
         return true;
     }
 
-    /// <summary><c>inverse_tan_project</c>: tangent plane (ξ, η) at CRVAL → (ra, dec), radians.</summary>
+    /// <summary>Inverse gnomonic projection: tangent plane (ξ, η) at CRVAL → (ra, dec), radians.</summary>
     public static (double Ra, double Dec) InverseTanProject(double xi, double eta, double crvalRa, double crvalDec)
     {
         double sinDec0 = Math.Sin(crvalDec);
@@ -64,7 +64,7 @@ internal static class WcsRefine
         return (ra, dec);
     }
 
-    /// <summary><c>cd_inverse</c> (kept for tests in tetra3): the inverse of a 2×2 matrix, false if |det| &lt; 1e-30.</summary>
+    /// <summary>The inverse of a 2×2 matrix, false if |det| &lt; 1e-30.</summary>
     internal static bool CdInverse(in Matrix2D cd, out Matrix2D inv)
     {
         double det = (cd.A00 * cd.A11) - (cd.A01 * cd.A10);
@@ -79,7 +79,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>cd_from_theta</c>: <c>ps·R(θ)</c>, or <c>ps·R(θ)·diag(−1, 1)</c> with parity (the CD matrix
+    /// The CD matrix <c>ps·R(θ)</c>, or <c>ps·R(θ)·diag(−1, 1)</c> with parity (the CD matrix
     /// maps observed pixel offsets).
     /// </summary>
     public static Matrix2D CdFromTheta(double theta, double pixelScale, bool parityFlip)
@@ -95,7 +95,7 @@ internal static class WcsRefine
     // ── 3×3 linear solve ──
 
     /// <summary>
-    /// <c>solve_3x3</c>: Gaussian elimination with partial pivoting on a row-major 3×3
+    /// Gaussian elimination with partial pivoting on a row-major 3×3
     /// <paramref name="a"/>. False when singular (pivot &lt; 1e-30) or non-finite.
     /// </summary>
     internal static bool Solve3x3(ReadOnlySpan<double> a, ReadOnlySpan<double> b, Span<double> x)
@@ -149,19 +149,20 @@ internal static class WcsRefine
 
     // ── Constrained prediction helpers ──
 
-    /// <summary><c>predict_tanplane</c>: <c>ξ = ps·(cosθ·px − sinθ·py)</c>, <c>η = ps·(sinθ·px + cosθ·py)</c>.</summary>
+    /// <summary>Pixel → tangent plane: <c>ξ = ps·(cosθ·px − sinθ·py)</c>, <c>η = ps·(sinθ·px + cosθ·py)</c>.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static (double Xi, double Eta) PredictTanplane(double px, double py, double cosT, double sinT, double ps) =>
         (ps * ((cosT * px) - (sinT * py)), ps * ((sinT * px) + (cosT * py)));
 
-    /// <summary><c>predict_pixel</c> (kept for tests in tetra3): the inverse of <see cref="PredictTanplane"/>.</summary>
+    /// <summary>Tangent plane → pixel, the inverse of <see cref="PredictTanplane"/>.</summary>
     internal static (double Px, double Py) PredictPixel(double xi, double eta, double cosT, double sinT, double invPs) =>
         (invPs * ((cosT * xi) + (sinT * eta)), invPs * ((-sinT * xi) + (cosT * eta)));
 
     /// <summary>
-    /// <c>tan_project_vec</c>: TAN projection of a catalog unit vector onto the tangent plane spanned
-    /// by <paramref name="basis"/> (rows <c>[e_ξ, e_η, boresight]</c>), written as tetra3 writes the
-    /// dot products. False for a star on or behind the tangent plane.
+    /// TAN projection of a catalog unit vector onto the tangent plane spanned
+    /// by <paramref name="basis"/> (rows <c>[e_ξ, e_η, boresight]</c>), with each dot product written out
+    /// as <c>(b0·x + b1·y) + b2·z</c> in double (a fixed order, so results are bit-identical with
+    /// tetra3rs). False for a star on or behind the tangent plane.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool TanProjectVec(in Float3 sv, in Double3x3 basis, out double xi, out double eta)
@@ -180,7 +181,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>accumulate_normal_equations</c>: one matched star's contribution to <c>AᵀA x = Aᵀb</c> for
+    /// One matched star's contribution to <c>AᵀA x = Aᵀb</c> for
     /// <c>[δθ, dξ₀, dη₀]</c>. <paramref name="ata"/> is row-major 3×3.
     /// </summary>
     private static void AccumulateNormalEquations(
@@ -215,7 +216,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>covariance_from_normal</c>: <c>σ²·(JᵀJ)⁻¹</c> with <c>σ² = Σr² / (2n − 3)</c>, symmetrised;
+    /// The covariance <c>σ²·(JᵀJ)⁻¹</c> with <c>σ² = Σr² / (2n − 3)</c>, symmetrised;
     /// the unconstrained matrix (+∞ diagonal) when dof &lt; 1 or the normal matrix is singular.
     /// </summary>
     internal static Double3x3 CovarianceFromNormal(ReadOnlySpan<double> ata, double sumR2, int nMatches)
@@ -244,7 +245,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>normal_matrix</c>: <c>JᵀJ</c> of the 3-parameter fit over <paramref name="matches"/> at
+    /// <c>JᵀJ</c> of the 3-parameter fit over <paramref name="matches"/> at
     /// (θ, CRVAL), and the number of stars that projected validly.
     /// </summary>
     private static int NormalMatrix(
@@ -276,7 +277,7 @@ internal static class WcsRefine
 
     // ── Main refinement entry point ──
 
-    /// <summary><c>residual_median_sigma</c>: median and MAD-derived σ of the residual values.</summary>
+    /// <summary>Median and MAD-derived σ of the residual values.</summary>
     private static (double Median, double Sigma) ResidualMedianSigma(ReadOnlySpan<(int MatchIdx, double Residual)> residuals, WcsScratch s)
     {
         double[] vals = ScratchArray.Ensure(ref s.ResVals, residuals.Length);
@@ -285,7 +286,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>mad_clip_matches</c>: keep the matches whose residual is within <c>median + 3σ</c>. True
+    /// Keeps the matches whose residual is within <c>median + 3σ</c>. True
     /// (and <paramref name="keep"/> filled) only when the clip removed something and at least 4 survive.
     /// </summary>
     private static bool MadClipMatches(
@@ -305,7 +306,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>compute_residuals</c>: tangent-plane residual magnitude per match under (θ, CRVAL), as
+    /// Tangent-plane residual magnitude per match under (θ, CRVAL), as
     /// <c>(match_idx, residual_rad)</c>; matches projecting behind the tangent plane are skipped.
     /// </summary>
     private static void ComputeResiduals(
@@ -337,7 +338,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>ls_fit_once</c>: one least-squares pass for <c>[δθ, dξ₀, dη₀]</c>. False if fewer than 3
+    /// One least-squares pass for <c>[δθ, dξ₀, dη₀]</c>. False if fewer than 3
     /// matches project validly or the normal equations are singular.
     /// </summary>
     private static bool LsFitOnce(
@@ -371,7 +372,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>wcs_refine</c>: constrained iterative WCS TAN-projection refinement from the seed
+    /// Constrained iterative WCS TAN-projection refinement from the seed
     /// <paramref name="initialRotation"/> and <paramref name="initialMatches"/>, with the pixel scale
     /// locked to <paramref name="pixelScale"/>. <paramref name="centroidsPx"/> are CRPIX-subtracted,
     /// undistorted, parity-applied pixel coordinates in brightness order.
@@ -398,7 +399,7 @@ internal static class WcsRefine
         double by = initialRotation.M21;
         double bz = initialRotation.M22;
         double crvalRa = Math.Atan2(by, bx);
-        // f32 rotation rows can round a hair past ±1; asin would return NaN.
+        // float rotation rows can round a hair past ±1; asin would return NaN.
         double crvalDec = Math.Asin(Math.Clamp(bz, -1.0, 1.0));
 
         // Camera +X direction in ICRS = first row of R.
@@ -598,7 +599,7 @@ internal static class WcsRefine
         };
     }
 
-    /// <summary>Whether two match lists hold the same pairs (tetra3 sorts copies of both and compares).</summary>
+    /// <summary>Whether two match lists hold the same pairs (sorted copies of both, compared).</summary>
     private static bool SameSet(ReadOnlySpan<MatchPair> a, ReadOnlySpan<MatchPair> b, WcsScratch s)
     {
         if (a.Length != b.Length) return false;
@@ -616,16 +617,16 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>rotation_from_theta_crval</c>: the ICRS→camera rotation (rows <c>[cam_x, cam_y,
-    /// boresight]</c>) of the constrained fit, computed in f64 and cast to f32. Always proper.
+    /// The ICRS→camera rotation (rows <c>[cam_x, cam_y,
+    /// boresight]</c>) of the constrained fit, computed in double and cast to float. Always proper.
     /// </summary>
     public static Float3x3 RotationFromThetaCrval(double theta, double crvalRa, double crvalDec) =>
         CameraRowsDouble(theta, crvalRa, crvalDec).ToFloat3x3();
 
-    /// <summary><c>tan_basis</c>: <c>[e_ξ, e_η, boresight]</c> at CRVAL (the camera rows at θ = 0).</summary>
+    /// <summary>The tangent-plane basis <c>[e_ξ, e_η, boresight]</c> at CRVAL (the camera rows at θ = 0).</summary>
     private static Double3x3 TanBasis(double crvalRa, double crvalDec) => CameraRowsDouble(0.0, crvalRa, crvalDec);
 
-    /// <summary><c>camera_rows_f64</c>: <c>cam_x = normalize(cosθ·e_ξ + sinθ·e_η)</c>, <c>cam_y = normalize(−sinθ·e_ξ + cosθ·e_η)</c>, boresight.</summary>
+    /// <summary>The camera rows in double: <c>cam_x = normalize(cosθ·e_ξ + sinθ·e_η)</c>, <c>cam_y = normalize(−sinθ·e_ξ + cosθ·e_η)</c>, boresight.</summary>
     private static Double3x3 CameraRowsDouble(double theta, double crvalRa, double crvalDec)
     {
         double sinA = Math.Sin(crvalRa);
@@ -645,7 +646,7 @@ internal static class WcsRefine
     }
 
     /// <summary>
-    /// <c>wcs_to_rotation</c>: the ICRS→camera rotation, FOV and parity from a CD matrix and CRVAL.
+    /// The ICRS→camera rotation, FOV and parity from a CD matrix and CRVAL.
     /// For <c>det(CD) &lt; 0</c> the observed +X column is negated so the rows stay right-handed.
     /// </summary>
     public static (Float3x3 Rotation, float FovRad, bool ParityFlip) WcsToRotation(in Matrix2D cd, double crvalRa, double crvalDec, uint imageWidth)

@@ -11,7 +11,7 @@ namespace Tetra3Sharp;
 
 /// <summary>
 /// One Gaia DR3 (merged with Hipparcos gap-fill) catalog record as the loader keeps it. RA and Dec
-/// are narrowed to f32 from the file's f64 degrees at load time.
+/// are narrowed to float from the file's double degrees at load time.
 /// </summary>
 public readonly struct GaiaStar
 {

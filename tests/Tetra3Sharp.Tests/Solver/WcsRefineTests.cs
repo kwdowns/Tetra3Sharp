@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-/// <summary>The <c>wcs_refine.rs</c> unit tests.</summary>
+/// <summary>Unit tests of the WCS refinement helpers.</summary>
 public sealed class WcsRefineTests
 {
     [Fact]
@@ -152,7 +152,7 @@ public sealed class WcsRefineTests
     [Fact]
     public void ParityConventionsConsistent()
     {
-        // The fit model (predict_tanplane on x-negated pixels), the final rotation, the exported CD
+        // The fit model (PredictTanplane on x-negated pixels), the final rotation, the exported CD
         // matrix (with parity) and wcs_to_rotation must all agree for a mirrored image.
         const double crvalRa = 1.1, crvalDec = 0.4, theta = 0.3;
         double ps = FloatMath.ToRadians(10.0) / 1000.0;

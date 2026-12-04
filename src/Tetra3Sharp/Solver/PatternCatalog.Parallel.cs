@@ -1,15 +1,14 @@
 
 namespace Tetra3Sharp.Solver;
 
-/// <summary>The parallel form of <see cref="MaxStarIndex()"/> (Rust's <c>parallel</c> feature).</summary>
+/// <summary>The parallel form of <see cref="MaxStarIndex()"/>.</summary>
 internal sealed partial class PatternCatalog
 {
     /// <summary>Entries per worker at least (one contiguous range each).</summary>
     internal const int MinEntriesPerPart = 256;
 
     /// <summary>
-    /// <see cref="MaxStarIndex()"/> over up to <paramref name="workers"/> threads (Rust
-    /// <c>chunks.par_iter().map(entry_max_index).max()</c>): each worker takes the maximum of a
+    /// <see cref="MaxStarIndex()"/> over up to <paramref name="workers"/> threads: each worker takes the maximum of a
     /// contiguous run of entries and the partial maxima are combined, so the result is the same.
     /// </summary>
     public uint? MaxStarIndex(int workers)

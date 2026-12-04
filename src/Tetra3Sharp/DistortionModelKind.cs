@@ -1,6 +1,6 @@
 namespace Tetra3Sharp;
 
-/// <summary>The variants of tetra3's <c>DistortionModelType</c>.</summary>
+/// <summary>The kinds of lens-distortion model (the variant tags of <see cref="DistortionModelType"/>).</summary>
 public enum DistortionModelKind
 {
     /// <summary>SIP-like polynomial of a given order (<see cref="PolynomialDistortion"/>).</summary>

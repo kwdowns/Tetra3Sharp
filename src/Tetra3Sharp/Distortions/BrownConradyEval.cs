@@ -9,7 +9,7 @@ namespace Tetra3Sharp.Distortions;
 internal readonly record struct BrownConradyEval(double Fx, double Fy, double J11, double J12, double J22, double R2, double R4, double R6)
 {
     /// <summary>
-    /// <c>brown_conrady_forward</c>:
+    /// The forward Brown-Conrady model and its Jacobian:
     /// <code>
     /// r² = x² + y²,  radial = 1 + k1·r² + k2·r⁴ + k3·r⁶
     /// fx = x·radial + 2·p1·x·y + p2·(r² + 2x²)

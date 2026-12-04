@@ -8,10 +8,10 @@ namespace Tetra3Sharp.Sorting;
 /// After <c>Nth(v, k)</c>, <c>v[k]</c> is the element a full sort would put there, everything left of
 /// it compares ≤ and everything right of it compares ≥. The permutation inside each side is
 /// unspecified and differs from tetra3rs's. Most callers read only <c>v[k]</c> and side extrema, where it is unobservable, but
-/// two read the whole permuted slice in order: the f64 σ sums of the CCL background
+/// two read the whole permuted slice in order: the double σ sums of the CCL background
 /// (<c>Ccl.EstimateBackgroundFinite</c>) and of the fast-path grid
 /// (<c>BackgroundGrid.Build</c>). There the summation order differs from tetra3rs, so σ can
-/// differ in the last f64 bit (and, at a rounding boundary, by 1 f32 ulp). The centroid gates
+/// differ in the last double bit (and, at a rounding boundary, by 1 float ulp). The centroid gates
 /// (extract_synth, extract_sizes) assert σ to 1e-6 relative and measure it bit-equal on their
 /// frames; that is evidence on those frames, not a guarantee.
 /// Introselect: median-of-three quickselect with a three-way partition (linear on all-equal

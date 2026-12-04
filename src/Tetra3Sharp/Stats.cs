@@ -11,7 +11,7 @@ internal static class Stats
     /// <summary>
     /// Median and MAD-derived σ estimate (<c>MadScale · MAD</c>) of <paramref name="vals"/>.
     /// Both order statistics use the sorted midpoint <c>v[len / 2]</c>, selected via partial
-    /// ordering rather than a full sort, under <c>f64::total_cmp</c> (NaNs after every finite
+    /// ordering rather than a full sort, under the IEEE total order (<see cref="FloatMath.TotalOrder(double, double)"/>; NaNs after every finite
     /// value). <paramref name="vals"/> is reordered in place; an empty span yields (0, 0).
     /// </summary>
     internal static (double Median, double Sigma) MedianMadSigma(Span<double> vals)

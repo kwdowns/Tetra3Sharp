@@ -51,7 +51,7 @@ public sealed class JsonSerializationTests
             Ctx.CameraModel);
         Assert.Equal(new RadialDistortion(-1e-8, 0, 0), m.Distortion);
 
-        // An invalid model is rejected on read, as the binding's loaders validate.
+        // An invalid model is rejected on read: the converter validates it.
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(
             """{"focal_length_px":-1.0,"image_width":640,"image_height":480,"crpix":[0.0,0.0],"parity_flip":false,"distortion":"None"}""",
             Ctx.CameraModel));

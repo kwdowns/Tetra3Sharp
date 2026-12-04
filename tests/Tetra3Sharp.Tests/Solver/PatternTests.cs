@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-// pattern.rs has no unit tests of its own; these are ours.
+// Unit tests of pattern keys, hashing and ordering.
 public class PatternTests
 {
     [Fact]

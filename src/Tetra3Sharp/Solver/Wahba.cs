@@ -4,15 +4,15 @@ using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
 
-/// <summary><c>wahba_rotation</c>: the least-squares rotation from paired image/catalog unit vectors.</summary>
+/// <summary>The least-squares rotation from paired image/catalog unit vectors.</summary>
 internal static class Wahba
 {
-    /// <summary>One pair's term of <c>H = Σ img ⊗ cat</c>, accumulated in f64 (<c>h += img.outer(cat)</c>).</summary>
+    /// <summary>One pair's term of <c>H = Σ img ⊗ cat</c>, accumulated in double (<c>h += img·catᵀ</c>).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Double3x3 Accumulate(in Double3x3 h, in Float3 img, in Float3 cat) => h + img.ToDouble3().Outer(cat.ToDouble3());
 
     /// <summary>
-    /// <c>R = U·Vᵀ</c> from the SVD of <paramref name="h"/>, cast to f32, with no determinant
+    /// <c>R = U·Vᵀ</c> from the SVD of <paramref name="h"/>, cast to float, with no determinant
     /// correction (its sign is the parity signal). False when the SVD fails.
     /// </summary>
     public static bool TryRotation(in Double3x3 h, out Float3x3 rotation)

@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Distortions;
 
-/// <summary>The <c>polynomial.rs</c> unit tests.</summary>
+/// <summary>Polynomial (SIP-style) distortion tests.</summary>
 public sealed class PolynomialDistortionTests
 {
     [Fact]
@@ -129,7 +129,7 @@ public sealed class PolynomialDistortionTests
         Assert.True(Math.Abs(xd - 512.0 - 2.56) < 1e-10);
     }
 
-    // ── C#-only ──
+    // ── Argument checks and integer powers ──
 
     [Fact]
     public void ConstructorRejectsInvalidOrderAndCoefficientCounts()

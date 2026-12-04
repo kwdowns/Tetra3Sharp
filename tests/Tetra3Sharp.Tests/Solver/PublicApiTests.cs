@@ -6,7 +6,7 @@ using Xunit;
 namespace Tetra3Sharp.Tests.Solver;
 
 /// <summary>
-/// The public, tetra3-shaped surface: open by <see cref="SolverDatabase.LoadT3db"/> and
+/// The public surface: open by <see cref="SolverDatabase.LoadT3db"/> and
 /// <see cref="SolverDatabase.OpenSldb"/>, solve <see cref="Centroid"/>s and read the
 /// binding-style RA/Dec/roll; the wall-clock timeout; tracking (strict, and the fall-back).
 /// </summary>

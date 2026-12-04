@@ -8,7 +8,7 @@ namespace Tetra3Sharp.Solver;
 /// Every buffer one solver instance needs, reused across solves. One per solving thread.
 /// </summary>
 /// <remarks>
-/// Our own sizing policy (tetra3 allocates per call): buffers are sized from what is known before
+/// Sizing policy: buffers are sized from what is known before
 /// a search starts, never from how far it gets, so a solve that verifies more hypotheses, times
 /// out later or retries never allocates. At construction: everything bounded by the database's
 /// verification budget (<see cref="ReserveForDatabase"/>). At the start of each solve: everything
@@ -57,7 +57,7 @@ internal sealed class SolveScratch
     /// <summary>The verification budget reserved at construction (the most centroids any stage matches).</summary>
     internal int MatchBudget;
 
-    /// <summary>Patterns checked by the last lost-in-space search (diagnostics; not part of tetra3's result).</summary>
+    /// <summary>Patterns checked by the last lost-in-space search (diagnostics; not part of the solve result).</summary>
     internal ulong LastPatternsChecked;
 
     /// <summary>Candidates verified by the last lost-in-space search (diagnostics).</summary>

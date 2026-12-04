@@ -6,7 +6,7 @@ namespace Tetra3Sharp;
 /// A centroid (centre of mass) representing a star detection in an unresolved image: the output
 /// of star extraction and the input to star matching.
 /// </summary>
-/// <remarks>Equality is Rust's derived <c>PartialEq</c> (fields compared with <c>==</c>).</remarks>
+/// <remarks>Equality compares the fields with <c>==</c> (NaN never equal).</remarks>
 [System.Text.Json.Serialization.JsonConverter(typeof(Serialization.CentroidJsonConverter))]
 public readonly partial struct Centroid : IEquatable<Centroid>
 {

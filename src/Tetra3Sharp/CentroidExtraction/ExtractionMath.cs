@@ -5,11 +5,11 @@ using Tetra3Sharp.Sorting;
 
 namespace Tetra3Sharp.CentroidExtraction;
 
-/// <summary>The shared helpers of <c>centroid_extraction/mod.rs</c>.</summary>
+/// <summary>Helpers shared by the centroid-extraction paths: order statistics and input validation.</summary>
 internal static class ExtractionMath
 {
     /// <summary>
-    /// Upper-midpoint order statistic <c>v[len/2]</c> (selection in place, <c>total_cmp</c>); 0 for
+    /// Upper-midpoint order statistic <c>v[len/2]</c> (selection in place, IEEE total order); 0 for
     /// an empty slice.
     /// </summary>
     public static float Midpoint(Span<float> values)
@@ -20,7 +20,7 @@ internal static class ExtractionMath
 
     /// <summary>
     /// Median (selection in place): even lengths average <c>v[n/2]</c> and the max of the lower
-    /// partition, <c>(prev + nth) / 2</c> in f32. 0 for an empty slice.
+    /// partition, <c>(prev + nth) / 2</c> in float. 0 for an empty slice.
     /// </summary>
     public static float Median(Span<float> values)
     {
@@ -194,7 +194,7 @@ internal static class ExtractionMath
         return true;
     }
 
-    /// <summary>Validate that a raw pixel buffer matches the claimed dimensions (Rust <c>check_pixel_len</c>).</summary>
+    /// <summary>Validate that a raw pixel buffer matches the claimed dimensions; returns the error message, or null when it does.</summary>
     public static string? CheckPixelLen(int len, int width, int height)
     {
         if (width < 0 || height < 0)
@@ -204,7 +204,7 @@ internal static class ExtractionMath
         long expected = (long)width * height;
         if (expected > int.MaxValue)
         {
-            return $"image dimensions {width}x{height} overflow usize";
+            return $"image dimensions {width}x{height} overflow the addressable buffer size";
         }
         if (len != expected)
         {

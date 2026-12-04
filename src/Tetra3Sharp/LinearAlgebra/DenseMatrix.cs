@@ -1,7 +1,7 @@
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// A heap-allocated, dynamically sized f64 matrix stored
+/// A heap-allocated, dynamically sized double matrix stored
 /// column-major (element <c>(row, col)</c> at <c>col * nrows + row</c>), with the operations
 /// the distortion fitters use: zeros, element access, transpose, the product (through
 /// <see cref="FixedOrderKernels.Matmul"/>, in a fixed summation order) and the LU / Cholesky / QR solves.
@@ -31,7 +31,7 @@ internal sealed class DenseMatrix
     /// <summary>The column-major storage.</summary>
     public Span<double> Data => _data;
 
-    /// <summary><c>is_square</c>.</summary>
+    /// <summary>Whether the matrix is square.</summary>
     public bool IsSquare => NRows == NCols;
 
     /// <summary>Element <c>(row, col)</c>.</summary>
@@ -57,13 +57,13 @@ internal sealed class DenseMatrix
         return m;
     }
 
-    /// <summary><c>clone</c>.</summary>
+    /// <summary>A deep copy.</summary>
     public DenseMatrix Clone() => new(NRows, NCols, (double[])_data.Clone());
 
-    /// <summary>Column <paramref name="col"/> from row <paramref name="rowStart"/> down (<c>col_as_slice</c>).</summary>
+    /// <summary>Column <paramref name="col"/> from row <paramref name="rowStart"/> down, as a span over the column-major storage.</summary>
     public Span<double> Column(int col, int rowStart) => _data.AsSpan((col * NRows) + rowStart, NRows - rowStart);
 
-    /// <summary><c>transpose</c>.</summary>
+    /// <summary>The transpose.</summary>
     public DenseMatrix Transpose()
     {
         DenseMatrix t = Zeros(NCols, NRows);
@@ -85,16 +85,16 @@ internal sealed class DenseMatrix
         return c;
     }
 
-    /// <summary><c>lu()</c>: LU decomposition with partial pivoting.</summary>
+    /// <summary>LU decomposition with partial pivoting.</summary>
     public bool TryLu(out LuDecomposition lu, out DecompositionError error) => LuDecomposition.TryNew(this, out lu, out error);
 
-    /// <summary><c>cholesky()</c>: <c>A = L·Lᵀ</c>.</summary>
+    /// <summary>Cholesky decomposition <c>A = L·Lᵀ</c>.</summary>
     public bool TryCholesky(out CholeskyDecomposition chol, out DecompositionError error) => CholeskyDecomposition.TryNew(this, out chol, out error);
 
-    /// <summary><c>qr()</c>: Householder QR.</summary>
+    /// <summary>Householder QR.</summary>
     public bool TryQr(out QrDecomposition qr, out DecompositionError error) => QrDecomposition.TryNew(this, out qr, out error);
 
-    /// <summary><c>solve(b)</c>: <c>Ax = b</c> through LU.</summary>
+    /// <summary>Solves <c>Ax = b</c> through LU.</summary>
     public bool TrySolve(ReadOnlySpan<double> b, out double[] x, out DecompositionError error)
     {
         if (!TryLu(out LuDecomposition lu, out error))
@@ -106,7 +106,7 @@ internal sealed class DenseMatrix
         return true;
     }
 
-    /// <summary><c>solve_qr(b)</c>: the least-squares solution of <c>Ax = b</c> through QR.</summary>
+    /// <summary>The least-squares solution of <c>Ax = b</c> through QR.</summary>
     public bool TrySolveQr(ReadOnlySpan<double> b, out double[] x, out DecompositionError error)
     {
         if (!TryQr(out QrDecomposition qr, out error))

@@ -20,5 +20,5 @@ public sealed class MappedBuildInfo
     public byte[] SourceSha256 { get; init; } = new byte[32];
 
     /// <summary>Version of the tetra3 algorithm the database was generated with (at most 31 ASCII bytes).</summary>
-    public string Tetra3Version { get; init; } = StarDbFile.PortedTetra3Version;
+    public string Tetra3Version { get; init; } = StarDbFile.Tetra3Version;
 }

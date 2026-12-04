@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// Singular value decomposition of a real 3×3 f64 matrix: pre-scaling by the
+/// Singular value decomposition of a real 3×3 double matrix: pre-scaling by the
 /// largest |element|, Householder bidiagonalisation, Golub–Kahan implicit-shift QR with a 5ε
 /// deflation threshold, sign fix and a descending selection sort, in a fixed operation order.
 /// The only failure is non-convergence (more than 30·3 = 90 QR sweeps). There is

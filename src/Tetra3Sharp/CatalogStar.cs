@@ -8,7 +8,7 @@ namespace Tetra3Sharp;
 /// observation epoch. <see cref="Mag"/> is a catalog-dependent brightness used for filtering.
 /// </summary>
 /// <remarks>
-/// Equality is Rust's derived <c>PartialEq</c>: fields compared with <c>==</c> (NaN never equal,
+/// Equality compares the fields with <c>==</c> (NaN never equal,
 /// −0 equals +0).
 /// </remarks>
 public readonly struct CatalogStar : IEquatable<CatalogStar>
@@ -33,7 +33,7 @@ public readonly struct CatalogStar : IEquatable<CatalogStar>
     /// <summary>Catalog-dependent magnitude (Gaia G for Gaia stars).</summary>
     public float Mag { get; }
 
-    /// <summary>Right ascension in degrees (<see cref="RaRad"/> widened to f64, not wrapped).</summary>
+    /// <summary>Right ascension in degrees (<see cref="RaRad"/> widened to double, not wrapped).</summary>
     public double RaDeg => double.RadiansToDegrees(RaRad);
 
     /// <summary>Declination in degrees.</summary>

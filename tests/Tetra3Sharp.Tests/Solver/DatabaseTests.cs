@@ -6,9 +6,8 @@ using Xunit;
 
 namespace Tetra3Sharp.Tests.Solver;
 
-// The `header_tests` module of database.rs. `version_1_load_warns_and_version_2_does_not` is not
-// ported: logging is not (the format-1 file still loads). Format-1 images come from the test-only
-// `LegacyDatabaseWriter` (Rust's test-only `Serialize` of `SolverDatabaseV1`).
+// Database header and format-version tests. Format-1 images come from the test-only
+// `LegacyDatabaseWriter`.
 public class DatabaseTests
 {
     /// <summary>A small but <c>Validate()</c>-clean database.</summary>
@@ -94,7 +93,7 @@ public class DatabaseTests
         // Pre-0.13: no header, bare v1 payload.
         AssertSame(SolverDatabase.FromBytes(payload), db);
 
-        // A v1 payload labelled v2 (or vice versa) is an error, not a panic.
+        // A v1 payload labelled v2 (or vice versa) is a Tetra3Exception, not some other exception.
         BinaryPrimitives.WriteUInt16LittleEndian(withHeader.AsSpan(4), 2);
         Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(withHeader));
         byte[] v2AsV1 = db.ToBytes();
@@ -121,10 +120,10 @@ public class DatabaseTests
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), SolverDatabase.DbFormatVersion + 1);
         var ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
         Assert.Contains("unsupported database format version", ex.Message, StringComparison.Ordinal);
-        Assert.Equal("unsupported database format version 3 (this crate reads versions 1 and 2)", ex.Detail);
+        Assert.Equal("unsupported database format version 3 (this library reads versions 1 and 2)", ex.Detail);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), 0);
         ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
-        Assert.Equal("unsupported database format version 0 (this crate reads versions 1 and 2)", ex.Detail);
+        Assert.Equal("unsupported database format version 0 (this library reads versions 1 and 2)", ex.Detail);
 
         ex = Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes("T3DB"u8));
         Assert.Contains("truncated", ex.Message, StringComparison.Ordinal);
@@ -137,7 +136,7 @@ public class DatabaseTests
     {
         byte[] bytes = [.. "T3DB"u8, 2, 0, .. Enumerable.Repeat((byte)0xFF, 40)];
         Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes(bytes));
-        // Legacy path (no magic): also an error, never a panic.
+        // Legacy path (no magic): also a Tetra3Exception.
         Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes([.. Enumerable.Repeat((byte)0xFF, 40)]));
         Assert.Throws<Tetra3Exception>(() => SolverDatabase.FromBytes([]));
     }

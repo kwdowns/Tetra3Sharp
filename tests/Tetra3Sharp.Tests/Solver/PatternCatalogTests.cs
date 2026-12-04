@@ -74,7 +74,7 @@ public class PatternCatalogTests
         Assert.Contains("past a 10-slot table", ex.Message, StringComparison.Ordinal);
     }
 
-    // ── Our own tests ──
+    // ── Construction and enumeration ──
 
     [Fact]
     public void Build_SpanAndEnumerableAgree_AndIterIsSlotOrder()

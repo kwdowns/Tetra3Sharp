@@ -215,7 +215,7 @@ public class StarDbFileTests
     public void Load_ChecksEveryPatternEntry()
     {
         // 200 entries; one in the middle is corrupted to reference a star past the 5-star table,
-        // with the header's stored largest index left in range (tetra3's validate scans them all).
+        // with the header's stored largest index left in range (validation scans them all).
         var dense = new PatternEntry[401];
         for (int k = 0; k < 200; k++) dense[2 * k] = new PatternEntry(0, 1, 2, k == 137 ? 4u : 3u, 0.05f, (ushort)k);
         byte[] f = StarDbFile.ToBytes(TinyWithPatterns(dense, 200), Info);
@@ -244,7 +244,7 @@ public class StarDbFileTests
     [Fact]
     public void NumPatternsBelowTheOccupiedCount_RoundTrips()
     {
-        // tetra3 only bounds props.num_patterns by the table size (database.rs:687).
+        // Validation bounds num_patterns only by the table size.
         SolverDatabase db = DatabaseTests.TinyDb();
         db.Props = db.Props with { NumPatterns = 1 };
         using MappedStarDb m = StarDbFile.Load(StarDbFile.ToBytes(db, Info));

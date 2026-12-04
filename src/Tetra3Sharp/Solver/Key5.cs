@@ -3,7 +3,7 @@ using Tetra3Sharp.Scratch;
 
 namespace Tetra3Sharp.Solver;
 
-/// <summary>A 5-element pattern key (<c>[u32; NUM_EDGE_RATIOS]</c>).</summary>
+/// <summary>A 5-element pattern key (one uint bin per edge ratio).</summary>
 [InlineArray(Pattern.NumEdgeRatios)]
 internal struct Key5
 {

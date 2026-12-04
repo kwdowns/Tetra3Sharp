@@ -7,8 +7,8 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// numeris <c>Matrix2&lt;f32&gt;</c> as tetra3 uses it (a centroid covariance): plain storage,
-/// row-major <c>M[i, j]</c>. Equality is element-wise <c>==</c> (Rust <c>PartialEq</c>).
+/// A 2×2 float matrix (a centroid covariance): plain storage, row-major <c>M[i, j]</c>. Equality is
+/// element-wise <c>==</c>.
 /// </summary>
 public readonly struct Matrix2F : IEquatable<Matrix2F>
 {

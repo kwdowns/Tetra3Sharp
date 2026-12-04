@@ -42,14 +42,14 @@ public class PostcardTests
     [Fact]
     public void VarintsRejectOverflowingLastByteAndOverlongRuns()
     {
-        // u32::MAX is FF FF FF FF 0F; a fifth byte above 0x0F carries bits past 32.
+        // uint.MaxValue is FF FF FF FF 0F; a fifth byte above 0x0F carries bits past 32.
         Assert.Equal(uint.MaxValue, ReadUInt32([0xFF, 0xFF, 0xFF, 0xFF, 0x0F]));
         AssertPostcardError(Postcard.BadVarint, () => ReadUInt32([0xFF, 0xFF, 0xFF, 0xFF, 0x10]));
         AssertPostcardError(Postcard.BadVarint, () => ReadUInt32([0x80, 0x80, 0x80, 0x80, 0x80, 0x00]));
-        // u16: three bytes, the last at most 0x03.
+        // ushort: three bytes, the last at most 0x03.
         Assert.Equal(ushort.MaxValue, ReadUInt16([0xFF, 0xFF, 0x03]));
         AssertPostcardError(Postcard.BadVarint, () => ReadUInt16([0xFF, 0xFF, 0x04]));
-        // u64: ten bytes, the last at most 0x01.
+        // ulong: ten bytes, the last at most 0x01.
         AssertPostcardError(Postcard.BadVarint, () => ReadUInt64([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x02]));
         // Non-minimal encodings decode, as in postcard.
         Assert.Equal(1u, ReadUInt32([0x81, 0x00]));

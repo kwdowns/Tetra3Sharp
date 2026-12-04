@@ -29,7 +29,7 @@ public class CentroidTests
     }
 
     [Fact]
-    public void Equality_IsPartialEq()
+    public void Equality_IsFieldwise()
     {
         var cov = new Matrix2F(1f, 0.5f, 0.5f, 2f);
         Assert.Equal(new Centroid(1f, 2f, 3f, cov), new Centroid(1f, 2f, 3f, new Matrix2F(1f, 0.5f, 0.5f, 2f)));

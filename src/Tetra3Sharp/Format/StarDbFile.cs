@@ -10,22 +10,22 @@ using Tetra3Sharp.Solver;
 namespace Tetra3Sharp.Format;
 
 /// <summary>
-/// T3M v1, the memory-mapped star-database format (not part of tetra3): a little-endian file of 64-byte-aligned
+/// T3M v1, the memory-mapped star-database format (specific to this library): a little-endian file of 64-byte-aligned
 /// sections that are mapped and read in place, with no parsing and no copy. The T3DB v2 codec
 /// (<see cref="SolverDatabase.ToBytes"/>) is the format tetra3rs reads and writes.
 /// </summary>
 /// <remarks>
 /// <para>Header (192 bytes), then the section table (13 entries of 24 bytes), then the sections:</para>
 /// <code>
-///   0  "T3MD"           4  u32 version (1)      8  u32 flags (0)       12 u32 header bytes (192)
-///  16  u64 file length  24  sha256 of the source catalog (32 bytes)
-///  56  u32 n_stars      60  u32 nside           64  u32 n_lat          68 u32 n_lon
-///  72  u64 n_slots      80  u32 max star index (u32::MAX without patterns)  84 u32 section count (13)
-///  88  DatabaseProperties: u32 pattern_bins, f32 pattern_max_error, f32 max_fov_rad, f32 min_fov_rad,
-///      f32 star_max_magnitude, u32 num_patterns, u16 epoch_equinox, u16 zero, f32 epoch_proper_motion_year,
-///      u32 verification_stars_per_fov, u32 lattice_field_oversampling, u32 patterns_per_lattice_field
-/// 132  u8 length + 31 bytes: tetra3 version (ASCII, zero padded)     164..192 zero
-/// 192  section table: (u32 id, u32 element size, u64 offset, u64 count) × 13
+///   0  "T3MD"            4  uint version (1)      8  uint flags (0)       12 uint header bytes (192)
+///  16  ulong file length 24  sha256 of the source catalog (32 bytes)
+///  56  uint n_stars      60  uint nside           64  uint n_lat          68 uint n_lon
+///  72  ulong n_slots     80  uint max star index (uint.MaxValue without patterns)  84 uint section count (13)
+///  88  DatabaseProperties: uint pattern_bins, float pattern_max_error, float max_fov_rad, float min_fov_rad,
+///      float star_max_magnitude, uint num_patterns, ushort epoch_equinox, ushort zero, float epoch_proper_motion_year,
+///      uint verification_stars_per_fov, uint lattice_field_oversampling, uint patterns_per_lattice_field
+/// 132  byte length + 31 bytes: tetra3 version (ASCII, zero padded)     164..192 zero
+/// 192  section table: (uint id, uint element size, ulong offset, ulong count) × 13
 /// </code>
 /// <para>
 /// The writer is deterministic (every gap is zero, no timestamp). The loader checks the magic,
@@ -34,7 +34,7 @@ namespace Tetra3Sharp.Format;
 /// whole rank directory (each block's prefix count, no bit past <c>n_slots</c>, the last block's
 /// popcount), the grid (<see cref="StarCatalog.Validate"/>) and the properties
 /// (<see cref="SolverDatabase.Validate()"/>), and scans every pattern entry: each star index must be
-/// below <c>n_stars</c> and the largest must equal the stored one, as tetra3's validate requires.
+/// below <c>n_stars</c> and the largest must equal the stored one.
 /// </para>
 /// </remarks>
 internal static unsafe partial class StarDbFile
@@ -42,8 +42,8 @@ internal static unsafe partial class StarDbFile
     /// <summary>Format version this build reads and writes.</summary>
     public const uint FormatVersion = 1;
 
-    /// <summary>The tetra3 release this library ports.</summary>
-    public const string PortedTetra3Version = "0.14.0";
+    /// <summary>The tetra3 version whose database format this library reads and writes (stored in the header).</summary>
+    public const string Tetra3Version = "0.14.0";
 
     internal const int HeaderBytes = 192;
     internal const int SectionEntryBytes = 24;
@@ -465,8 +465,8 @@ internal static unsafe partial class StarDbFile
         {
             throw Invalid("T3M: the pattern sections have different lengths");
         }
-        // props.num_patterns is a build statistic: tetra3's validate only bounds it by the table size
-        // (database.rs:687), so it need not equal the occupied-slot count; SolverDatabase.Validate
+        // props.num_patterns is a build statistic, only bounded by the table size,
+        // so it need not equal the occupied-slot count; SolverDatabase.Validate
         // below checks that bound.
         if (nPatterns > nSlots) throw Invalid($"T3M: {nPatterns} pattern entries exceed the pattern table size ({nSlots})");
         if ((long)nPatterns * 4 > int.MaxValue) throw Invalid($"T3M: {nPatterns} pattern entries do not fit in memory");
@@ -491,8 +491,8 @@ internal static unsafe partial class StarDbFile
 
         ValidateRankDirectory(blocks.Span, nSlots, nPatterns);
 
-        // Every occupied entry is indexed straight into the star vectors during probing, so, as in
-        // tetra3's validate (database.rs:695-707), every star index is checked here, at load, and
+        // Every occupied entry is indexed straight into the star vectors during probing, so every
+        // star index is checked here, at load, and
         // must also agree with the header's stored largest index.
         if (nPatterns > 0)
         {
@@ -520,7 +520,7 @@ internal static unsafe partial class StarDbFile
             owner);
         PatternCatalog patterns = PatternCatalog.FromSections(nSlots, blocks, keyHash, patStars, edges, owner);
 
-        // SolverDatabase keeps tetra3's array-of-structs vectors and its own id list: those two are
+        // SolverDatabase keeps array-of-structs vectors and its own id list: those two are
         // copied (n_stars × 20 bytes); the SoA vectors stay available as views on the owner.
         owner.SetVectors(x, y, z);
         var vectors = new Float3[nStars];
@@ -573,7 +573,7 @@ internal static unsafe partial class StarDbFile
 
     /// <summary>
     /// <see cref="MaxIndex"/> over up to <paramref name="workers"/> threads, one contiguous part each,
-    /// partial maxima combined (tetra3's <c>parallel</c> <c>max_star_index</c>); the same value.
+    /// partial maxima combined; the same value as the sequential scan.
     /// </summary>
     private static uint MaxIndexParallel(SectionView<uint> v, int workers)
     {

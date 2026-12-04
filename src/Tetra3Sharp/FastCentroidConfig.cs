@@ -7,7 +7,7 @@ using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
 
-/// <summary>Configuration for the fast single-pass path (Rust <c>FastCentroidConfig</c>).</summary>
+/// <summary>Configuration for the fast single-pass path.</summary>
 public sealed record FastCentroidConfig
 {
     /// <summary>A pixel is lit when <c>value &gt; bg(x, y) + SigmaThreshold·σ</c>; must be finite and positive. Default 5.</summary>

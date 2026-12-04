@@ -74,7 +74,7 @@ public sealed class SolveTrackOracleTests
                 SolveConfig config = HintedConfig(root, frame, arm);
                 if (armName == "TC" && chain.TryGetValue(seq, out Quaternion? own) && own is Quaternion ownQ)
                 {
-                    // Self-chained check (gated below): the hint C#'s own chain would have passed.
+                    // Self-chained check (gated below): the hint this library's own chain would have passed.
                     chainHints++;
                     if (ownQ != config.AttitudeHint) chainHintsDiffer++;
                 }
@@ -93,7 +93,7 @@ public sealed class SolveTrackOracleTests
         Assert.True(lis.Failures.Count == 0 && tracked.Failures.Count == 0, string.Join("\n", lis.Failures.Concat(tracked.Failures)) + "\n" + report);
         Assert.Equal(root.GetProperty("frames").GetArrayLength(), lis.Cases);
         Assert.Equal(204, tracked.Cases);
-        // The TC chain must be self-consistent: every hint C#'s own chain would pass equals the oracle's.
+        // The TC chain must be self-consistent: every hint this library's own chain would pass equals the oracle's.
         Assert.Equal(61, chainHints);
         Assert.Equal(0, chainHintsDiffer);
     }

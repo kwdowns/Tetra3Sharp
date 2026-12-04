@@ -39,7 +39,7 @@ internal ref struct PostcardReader
 
     public double ReadDouble() => BinaryPrimitives.ReadDoubleLittleEndian(Take(8));
 
-    /// <summary><c>deserialize_bool</c>: one byte, 0 or 1; anything else is <c>DeserializeBadBool</c>.</summary>
+    /// <summary>A bool: one byte, 0 or 1; anything else is a <see cref="Postcard.BadBool"/> error.</summary>
     public bool ReadBool() => ReadByte() switch
     {
         0 => false,
@@ -48,7 +48,7 @@ internal ref struct PostcardReader
     };
 
     /// <summary>
-    /// A sequence length (<c>usize</c>), checked against the bytes left: each element takes at least
+    /// A sequence length (varint), checked against the bytes left: each element takes at least
     /// <paramref name="minElementBytes"/>, so a longer claim cannot decode. Returns -1 for such a
     /// claim, and nothing should be allocated from it; the caller then decodes elements until one
     /// fails, so the error is the one postcard's element-by-element decode reports.
@@ -60,7 +60,7 @@ internal ref struct PostcardReader
         return (int)len;
     }
 
-    /// <summary><c>deserialize_bytes</c>: a length, then that many bytes, borrowed from the input.</summary>
+    /// <summary>A byte string: a length, then that many bytes, borrowed from the input.</summary>
     public ReadOnlySpan<byte> ReadBytes() => ReadBytes(out _);
 
     /// <summary><see cref="ReadBytes()"/>, also giving the section's offset in the buffer.</summary>

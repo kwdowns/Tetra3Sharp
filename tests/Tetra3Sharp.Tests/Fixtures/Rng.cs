@@ -3,8 +3,8 @@ using Tetra3Sharp.LinearAlgebra;
 namespace Tetra3Sharp.Tests.Fixtures;
 
 /// <summary>
-/// tetra3's test RNG: a minimal deterministic xorshift64* generator, so recorded streams match
-/// the Rust tests exactly.
+/// A minimal deterministic xorshift64* generator, so the synthetic test inputs and their
+/// recorded expectations are reproducible.
 /// </summary>
 internal sealed class Rng
 {
@@ -25,10 +25,10 @@ internal sealed class Rng
         return unchecked(x * 0x2545_F491_4F6C_DD1DUL);
     }
 
-    /// <summary>Uniform f32 in [0, 1).</summary>
+    /// <summary>Uniform float in [0, 1).</summary>
     public float Unit() => (float)(NextU64() >> 40) / (float)(1u << 24);
 
-    /// <summary>Uniform f64 in [0, 1).</summary>
+    /// <summary>Uniform double in [0, 1).</summary>
     public double UnitF64() => (double)(NextU64() >> 11) / (double)(1UL << 53);
 
     /// <summary>Standard normal deviate (Box–Muller).</summary>

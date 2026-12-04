@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// A 3-vector of f32 whose operations round the same on every runtime and CPU: scalar instructions
+/// A 3-vector of float whose operations round the same on every runtime and CPU: scalar instructions
 /// in a fixed order, no FMA, no vector dot, no horizontal add.
 /// </summary>
 /// <remarks>
@@ -52,10 +52,10 @@ internal readonly struct Float3
         return sum;
     }
 
-    /// <summary><c>norm_squared</c>: plain <see cref="Dot"/> with itself (not compensated).</summary>
+    /// <summary>Squared length: plain <see cref="Dot"/> with itself (not compensated).</summary>
     public float NormSquared() => Dot(this);
 
-    /// <summary><c>norm</c>: Kahan-compensated sum of squared moduli, then sqrt.</summary>
+    /// <summary>Length: Kahan-compensated sum of squared moduli, then sqrt.</summary>
     public float Norm()
     {
         float sum = 0f;
@@ -77,27 +77,27 @@ internal readonly struct Float3
         sum = t;
     }
 
-    /// <summary><c>normalize</c>: multiplies by the reciprocal of <see cref="Norm"/> (not a division).</summary>
+    /// <summary>Unit vector: multiplies by the reciprocal of <see cref="Norm"/> (not a division).</summary>
     public Float3 Normalize()
     {
         float n = Norm();
         return this * (1f / n);
     }
 
-    /// <summary><c>cross</c>.</summary>
+    /// <summary>Cross product.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Float3 Cross(in Float3 r) => new(
         (Y * r.Z) - (Z * r.Y),
         (Z * r.X) - (X * r.Z),
         (X * r.Y) - (Y * r.X));
 
-    /// <summary><c>outer</c>: <c>result[i, j] = self[i] · rhs[j]</c>.</summary>
+    /// <summary>Outer product: <c>result[i, j] = this[i] · rhs[j]</c>.</summary>
     public Float3x3 Outer(in Float3 r) => new(
         X * r.X, X * r.Y, X * r.Z,
         Y * r.X, Y * r.Y, Y * r.Z,
         Z * r.X, Z * r.Y, Z * r.Z);
 
-    /// <summary>Element-wise f32 → f64 widening (exact).</summary>
+    /// <summary>Element-wise float → double widening (exact).</summary>
     public Double3 ToDouble3() => new(X, Y, Z);
 
     public static Float3 operator +(in Float3 a, in Float3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);

@@ -47,7 +47,7 @@ public class DatabaseOracleTests
         Assert.Equal((int)db.Props.NumPatterns, db.PatternCatalog.NumOccupied);
     }
 
-    /// <summary>The corruption checks of the crate's <c>test_save_and_load_database</c>, on an imported oracle database.</summary>
+    /// <summary>Validation rejects each tampered field (mismatched array lengths, corrupted pattern entries) of an imported oracle database.</summary>
     [Theory]
     [MemberData(nameof(OracleDbs))]
     public void GateA_TamperedImportsAreRejected(string name)
@@ -114,8 +114,8 @@ public class DatabaseOracleTests
         Assert.Equal(PinnedData.GaiaSha256, root.GetProperty("gaia_sha256").GetString());
         JsonElement p = root.GetProperty("params");
 
-        // The four recorded parameters, as the Python binding passes them (f32 degrees, f64 year);
-        // everything else is the crate default.
+        // The four recorded parameters, as the Python binding passes them (float degrees, double year);
+        // everything else is the tetra3rs default.
         var config = new GenerateDatabaseConfig
         {
             MaxFovDeg = (float)p.GetProperty("max_fov_deg").GetDouble(),

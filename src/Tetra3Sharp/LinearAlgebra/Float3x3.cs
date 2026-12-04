@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Tetra3Sharp.LinearAlgebra;
 
 /// <summary>
-/// A 3×3 f32 matrix acting on column vectors, fields row-major <c>M{row}{col}</c>. Every product is
+/// A 3×3 float matrix acting on column vectors, fields row-major <c>M{row}{col}</c>. Every product is
 /// summed in a fixed order, <c>out[i, j] = ((+0 + a[i,0]·b[0,j]) + a[i,1]·b[1,j]) + a[i,2]·b[2,j]</c>,
 /// with scalar instructions only (no FMA). .NET has no 3×3 matrix, and <see cref="System.Numerics.Matrix4x4"/>
 /// uses row vectors and fused multiply-adds in its transforms on newer runtimes.
@@ -54,7 +54,7 @@ internal readonly struct Float3x3
 
     public Float3 Col(int j) => new(this[0, j], this[1, j], this[2, j]);
 
-    /// <summary><c>transpose</c>.</summary>
+    /// <summary>The transpose.</summary>
     public Float3x3 Transpose() => new(
         M00, M10, M20,
         M01, M11, M21,
@@ -69,7 +69,7 @@ internal readonly struct Float3x3
         return (a * ((e * i) - (f * h))) - (b * ((d * i) - (f * g))) + (c * ((d * h) - (e * g)));
     }
 
-    /// <summary>Element-wise f32 → f64 widening (exact).</summary>
+    /// <summary>Element-wise float → double widening (exact).</summary>
     public Double3x3 ToDouble3x3() => new(
         M00, M01, M02,
         M10, M11, M12,

@@ -7,7 +7,7 @@ using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
 
-/// <summary>The fast single-pass star-tracker path (Rust <c>extract_centroids_fast</c>).</summary>
+/// <summary>The fast single-pass star-tracker path.</summary>
 public sealed partial class CentroidExtractor
 {
     /// <summary>
@@ -159,7 +159,7 @@ public sealed partial class CentroidExtractor
         return CentroidExtractionStatus.Ok;
     }
 
-    /// <summary>3×3 samples around the fast-path peak: <c>pixels[..] as f64 − bg(peak)</c> (constant background).</summary>
+    /// <summary>3×3 samples around the fast-path peak: <c>(double)pixels[..] − bg(peak)</c> (constant background).</summary>
     /// <remarks>Holds a pointer to the pinned image (a plain struct, valid as a generic argument on every runtime).</remarks>
     private readonly unsafe struct FastSampler : IPeakSampler
     {

@@ -10,7 +10,7 @@ using Tetra3Sharp.Solver;
 
 namespace Tetra3Sharp;
 
-/// <summary>Rust <c>ExtractionResult</c> (allocating convenience form; centroids brightest first, centre origin).</summary>
+/// <summary>The centroids and background statistics of one extraction (allocating convenience form; centroids brightest first, centre origin).</summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(Serialization.ExtractionResultJsonConverter))]
 public sealed class ExtractionResult
 {

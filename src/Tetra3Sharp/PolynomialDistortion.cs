@@ -17,7 +17,7 @@ namespace Tetra3Sharp;
 /// <para>
 /// Coefficients are stored flat, in order of increasing <c>p + q</c>, then decreasing <c>p</c>:
 /// (0,0), (1,0), (0,1), (2,0), (1,1), (0,2), …. <see cref="ApCoeffs"/> and <see cref="BpCoeffs"/>
-/// are legacy inverse coefficients, zero in every model tetra3 builds and kept only so saved files
+/// are legacy inverse coefficients, zero in every model the calibration fits, kept only so saved files
 /// keep their layout.
 /// </para>
 /// <para>References: Shupe et al. (2005), ASP Conf. Ser. 347: 491 (the SIP convention).</para>
@@ -25,7 +25,7 @@ namespace Tetra3Sharp;
 public sealed class PolynomialDistortion : Distortion
 {
     /// <summary>
-    /// <c>MAX_POLY_ORDER</c>: the largest order the constructors and <see cref="Distortion.Validate"/>
+    /// The largest order the constructors and <see cref="Distortion.Validate"/>
     /// accept.
     /// </summary>
     public const uint MaxPolyOrder = 12;
@@ -36,12 +36,12 @@ public sealed class PolynomialDistortion : Distortion
     private readonly double[] _bp;
 
     /// <summary>
-    /// <c>PolynomialDistortion::new</c>: a model from the forward coefficients (copied), each exactly
+    /// A model from the forward coefficients (copied), each exactly
     /// <see cref="NumCoeffs"/>(<paramref name="order"/>) long; the legacy inverse coefficients are
     /// zero. The scale and coefficient values are not checked (call <see cref="Distortion.Validate"/>).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> exceeds <see cref="MaxPolyOrder"/> (Rust panics).</exception>
-    /// <exception cref="ArgumentException">A coefficient count is not <c>NumCoeffs(order)</c> (Rust panics).</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> exceeds <see cref="MaxPolyOrder"/>.</exception>
+    /// <exception cref="ArgumentException">A coefficient count is not <c>NumCoeffs(order)</c>.</exception>
     public PolynomialDistortion(uint order, double scale, ReadOnlySpan<double> aCoeffs, ReadOnlySpan<double> bCoeffs)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(order, MaxPolyOrder);
@@ -67,8 +67,8 @@ public sealed class PolynomialDistortion : Distortion
         _bp = bp;
     }
 
-    /// <summary><c>zero</c>: the identity model of the given order.</summary>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> exceeds <see cref="MaxPolyOrder"/> (Rust panics).</exception>
+    /// <summary>The identity model of the given order.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> exceeds <see cref="MaxPolyOrder"/>.</exception>
     public static PolynomialDistortion Zero(uint order, double scale)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(order, MaxPolyOrder);
@@ -88,17 +88,17 @@ public sealed class PolynomialDistortion : Distortion
     /// <summary>Forward B coefficients (y correction, ideal → distorted), normalised coordinates.</summary>
     public ReadOnlySpan<double> BCoeffs => _b;
 
-    /// <summary>Legacy inverse AP coefficients (zero in models tetra3 builds).</summary>
+    /// <summary>Legacy inverse AP coefficients (zero in fitted models).</summary>
     public ReadOnlySpan<double> ApCoeffs => _ap;
 
-    /// <summary>Legacy inverse BP coefficients (zero in models tetra3 builds).</summary>
+    /// <summary>Legacy inverse BP coefficients (zero in fitted models).</summary>
     public ReadOnlySpan<double> BpCoeffs => _bp;
 
-    /// <summary>Coefficients per axis (the Python binding's <c>num_coeffs</c> property): the length of <see cref="ACoeffs"/>.</summary>
+    /// <summary>Coefficients per axis: the length of <see cref="ACoeffs"/>.</summary>
     public int CoeffsPerAxis => _a.Length;
 
     /// <summary>
-    /// <c>num_coeffs</c>: <c>(order + 1)(order + 2) / 2</c> terms for <c>0 ≤ p+q ≤ order</c>. Computed
+    /// The number of coefficients per axis, <c>(order + 1)(order + 2) / 2</c> terms for <c>0 ≤ p+q ≤ order</c>. Computed
     /// wide, so a huge order cannot wrap to a small count.
     /// </summary>
     public static ulong NumCoeffs(uint order)
@@ -119,7 +119,7 @@ public sealed class PolynomialDistortion : Distortion
     }
 
     /// <summary>
-    /// <c>undistort</c>: up to 8 Newton steps on the forward polynomial from <c>(x_d, y_d)</c>, stopping
+    /// Up to 8 Newton steps on the forward polynomial from <c>(x_d, y_d)</c>, stopping
     /// at a residual below 1e-9 px or a singular (or non-finite) Jacobian. Exact up to the forward
     /// polynomial's expressiveness.
     /// </summary>
@@ -215,14 +215,14 @@ public sealed class PolynomialDistortion : Distortion
 
     // ── Polynomial term helpers ──
 
-    /// <summary><c>coeff_index</c>: the flat index of the (p, q) term.</summary>
+    /// <summary>The flat index of the (p, q) term.</summary>
     internal static int CoeffIndex(uint p, uint q)
     {
         uint s = p + q;
         return (int)(s * (s + 1) / 2) + (int)(s - p);
     }
 
-    /// <summary><c>term_pairs</c>: every (p, q) with <c>p + q ≤ order</c>, in coefficient order.</summary>
+    /// <summary>Every (p, q) with <c>p + q ≤ order</c>, in coefficient order.</summary>
     internal static (uint P, uint Q)[] TermPairs(uint order)
     {
         var pairs = new (uint P, uint Q)[(int)NumCoeffs(order)];
@@ -234,7 +234,7 @@ public sealed class PolynomialDistortion : Distortion
         return pairs;
     }
 
-    /// <summary><c>eval_poly</c>: <c>Σ c_i·x^p_i·y^q_i</c>, with <c>powi</c> powers.</summary>
+    /// <summary>The polynomial <c>Σ c_i·x^p_i·y^q_i</c>, with integer powers from <see cref="FloatMath.PowInt"/>.</summary>
     internal static double EvalPoly(ReadOnlySpan<double> coeffs, uint order, double x, double y)
     {
         double result = 0.0;
@@ -251,7 +251,7 @@ public sealed class PolynomialDistortion : Distortion
         return result;
     }
 
-    /// <summary><c>eval_poly_with_grad</c>: the polynomial value and its partial derivatives in x and y.</summary>
+    /// <summary>The polynomial value and its partial derivatives in x and y.</summary>
     private static (double Value, double DfDx, double DfDy) EvalPolyWithGrad(ReadOnlySpan<double> coeffs, uint order, double x, double y)
     {
         double value = 0.0;

@@ -29,7 +29,7 @@ internal ref struct PatternSearch
     private readonly PatternSearchScratch _s;
 
     /// <summary>
-    /// Set up a search (<c>PatternSearch::new</c>): builds the FOV sweep. The caller guarantees more
+    /// Set up a search: builds the FOV sweep. The caller guarantees more
     /// than <see cref="Pattern.PatternSize"/> centroids.
     /// </summary>
     public PatternSearch(
@@ -57,7 +57,7 @@ internal ref struct PatternSearch
     internal const int MaxReservedKeys = 1 << 14;
 
     /// <summary>
-    /// Our own addition: sizes the candidate-key list before the search, so how many combinations
+    /// Sizes the candidate-key list before the search, so how many combinations
     /// a search reaches never changes its memory. Per dimension the key range spans at most
     /// <c>floor(2·err·bins) + 2</c> bins, and the list is at most the product over the five.
     /// </summary>
@@ -135,7 +135,7 @@ internal ref struct PatternSearch
         return false;
     }
 
-    /// <summary><c>pass_at_fov</c>: one pass of the pattern search at a specific FOV value.</summary>
+    /// <summary>One pass of the pattern search at a specific FOV value.</summary>
     private bool PassAtFov<TAcceptor>(float fovEstimate, TAcceptor acceptor, out SolveStatus status)
         where TAcceptor : IHypothesisAcceptor
     {
@@ -422,7 +422,7 @@ internal ref struct PatternSearch
         return false;
     }
 
-    /// <summary>The two <c>match_max_error</c> debug messages of <c>pass_at_fov</c> (the floor, then the ceiling).</summary>
+    /// <summary>The two match-tolerance debug messages of a pass (the floor, then the ceiling).</summary>
     private static void LogMatchTolerance(ILogger log, SolverDatabase db, SolveConfig config)
     {
         float dbErr = db.Props.PatternMaxError;
@@ -433,7 +433,7 @@ internal ref struct PatternSearch
         if (pMaxErr > errCeiling) Log.MatchMaxErrorClamped(log, pMaxErr, errCeiling, pBins);
     }
 
-    /// <summary><c>n_choose_k</c>: C(n, k), saturating (it only feeds a debug message).</summary>
+    /// <summary>C(n, k), saturating (it only feeds a debug message).</summary>
     internal static ulong NChooseK(ulong n, ulong k)
     {
         if (k > n) return 0;
@@ -447,7 +447,7 @@ internal ref struct PatternSearch
     }
 
     /// <summary>
-    /// <c>build_fov_sweep</c>: FOV values to try — the estimate first, then spiralling outward with
+    /// FOV values to try — the estimate first, then spiralling outward with
     /// a step sized so the second-order ratio drift at the midpoint stays within the database's
     /// quantization tolerance. NaN or non-positive errors give the estimate alone.
     /// </summary>
@@ -470,7 +470,7 @@ internal ref struct PatternSearch
                 Push(ref values, ref count, fovEstimate + offset);
                 if (fovEstimate - offset > 0.0f) Push(ref values, ref count, fovEstimate - offset);
                 float next = offset + step;
-                if (next <= offset) break; // f32 saturation: adding `step` no longer changes `offset`
+                if (next <= offset) break; // float saturation: adding `step` no longer changes `offset`
                 offset = next;
             }
         }
@@ -483,9 +483,9 @@ internal ref struct PatternSearch
     }
 
     /// <summary>
-    /// <c>enumerate_key_range</c>: the monotone non-decreasing tuples of the Cartesian product
+    /// The monotone non-decreasing tuples of the Cartesian product
     /// <c>[key_min, key_max]⁵</c>, in lexicographic order, each tagged with its distance² from
-    /// <paramref name="center"/> (i32 squares summed as u32). Grows <paramref name="output"/> as needed
+    /// <paramref name="center"/> (int squares summed as uint). Grows <paramref name="output"/> as needed
     /// and returns the count.
     /// </summary>
     internal static int EnumerateKeyRange(ReadOnlySpan<uint> keyMin, ReadOnlySpan<uint> keyMax, ReadOnlySpan<uint> center, ref KeyEntry[] output)

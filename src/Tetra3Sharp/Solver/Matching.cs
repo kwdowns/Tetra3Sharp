@@ -6,14 +6,14 @@ using Tetra3Sharp.Scratch;
 namespace Tetra3Sharp.Solver;
 
 /// <summary>
-/// Greedy 1-to-1 nearest-neighbour matching, shared by verification (f32, tangent-plane angles) and
-/// the WCS refinement loop (f64, pixels): collect all pairs within a radius, sort by distance, then
+/// Greedy 1-to-1 nearest-neighbour matching, shared by verification (float, tangent-plane angles) and
+/// the WCS refinement loop (double, pixels): collect all pairs within a radius, sort by distance, then
 /// assign greedily so each point and each prediction is used at most once.
 /// </summary>
 internal static class Matching
 {
     /// <summary>
-    /// <c>greedy_unique_matches</c>: considers the first <paramref name="maxPoints"/> entries of
+    /// Considers the first <paramref name="maxPoints"/> entries of
     /// <paramref name="points"/> against every prediction, keeps pairs with
     /// <c>dx·dx + dy·dy ≤ radius_sq</c> (generated point-major), stably sorts them by distance and
     /// accepts each pair whose point and prediction are both unused. The matches

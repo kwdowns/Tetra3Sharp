@@ -44,9 +44,9 @@ public readonly struct HipparcosStar
     public float BV { get; }
 
     /// <summary>
-    /// <c>hp_to_v</c>: converts the Hipparcos Hp magnitude and Johnson B−V colour to Johnson V using the
+    /// Converts the Hipparcos Hp magnitude and Johnson B−V colour to Johnson V using the
     /// standard 4th-order polynomial (ESA SP-1200, Volume 1, Table 1.3.5). Valid for roughly
-    /// −0.2 &lt; (B−V) &lt; 1.8. Computed in f32, as tetra3 does.
+    /// −0.2 &lt; (B−V) &lt; 1.8. Computed in float, so results match tetra3rs bit for bit.
     /// </summary>
     public float HpToV()
     {

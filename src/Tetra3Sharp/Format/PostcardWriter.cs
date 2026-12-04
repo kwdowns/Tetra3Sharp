@@ -29,7 +29,7 @@ internal sealed class PostcardWriter
 
     public void WriteUInt64(ulong value) => WriteVarint(value);
 
-    /// <summary>A <c>usize</c> (lengths).</summary>
+    /// <summary>A length or count, as an unsigned varint.</summary>
     public void WriteLength(int value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
@@ -44,7 +44,7 @@ internal sealed class PostcardWriter
 
     public void WriteBool(bool value) => WriteByte(value ? (byte)1 : (byte)0);
 
-    /// <summary><c>serialize_bytes</c>: a length, then the raw bytes.</summary>
+    /// <summary>A length, then the raw bytes.</summary>
     public void WriteBytes(ReadOnlySpan<byte> bytes)
     {
         WriteLength(bytes.Length);

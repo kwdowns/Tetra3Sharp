@@ -1,6 +1,6 @@
 namespace Tetra3Sharp;
 
-/// <summary>The variants of tetra3's <c>Error</c> enum.</summary>
+/// <summary>The kinds of error a <see cref="Tetra3Exception"/> reports.</summary>
 public enum Tetra3ErrorKind
 {
     /// <summary>File I/O failure (opening or reading a database/catalog file).</summary>

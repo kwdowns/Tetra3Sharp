@@ -43,7 +43,7 @@ public sealed class BindingMiscOracleTests
             Assert.NotNull(star);
             CatalogStar s = star.Value;
             Assert.Equal(db.GetStar(row.GetProperty("index").GetInt32()), s);
-            // The binding's ra_deg / dec_deg: f32 to_degrees, widened.
+            // The binding's ra_deg / dec_deg: float radians-to-degrees, widened to double.
             Assert.Equal(Bits(F64(row.GetProperty("ra_deg"))), Bits(FloatMath.ToDegrees(s.RaRad)));
             Assert.Equal(Bits(F64(row.GetProperty("dec_deg"))), Bits(FloatMath.ToDegrees(s.DecRad)));
             Assert.Equal(OracleData.F32Bits(row.GetProperty("magnitude").GetString()!), BitConverter.SingleToUInt32Bits(s.Mag));
@@ -107,7 +107,7 @@ public sealed class BindingMiscOracleTests
         foreach (JsonElement row in Root.GetProperty("hint_quat").EnumerateArray())
         {
             double[] q = [.. row.GetProperty("wxyz").EnumerateArray().Select(F64)];
-            if (q.Length != 4) continue; // a 3-element list: the C# signature takes four components
+            if (q.Length != 4) continue; // a 3-element list: the .NET signature takes four components
             var config = new SolveConfig();
             if (row.GetProperty("ok").GetBoolean())
             {
@@ -141,7 +141,7 @@ public sealed class BindingMiscOracleTests
                 Assert.NotNull(config.AttitudeHint);
                 if (name != "reflection")
                 {
-                    // A rotation round-trips through the quaternion (f32).
+                    // A rotation round-trips through the (float) quaternion.
                     Matrix3F back = Matrix3F.FromQuaternion(config.AttitudeHint.Value);
                     for (int i = 0; i < 3; i++)
                     {

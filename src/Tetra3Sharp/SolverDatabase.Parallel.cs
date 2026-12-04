@@ -4,13 +4,12 @@ using Tetra3Sharp.Format;
 namespace Tetra3Sharp;
 
 /// <summary>
-/// Loading and validation with a degree of parallelism (tetra3's <c>parallel</c> feature, which the
-/// tetra3rs binding runs on its own thread pool for every database load).
+/// Loading and validation with a degree of parallelism.
 /// </summary>
 /// <remarks>
-/// In tetra3 0.14.0 the one rayon step of loading is the scan for the largest pattern star index in
-/// <c>validate</c> (<c>PatternCatalog::max_star_index</c>); here the T3M loader's equivalent scan of
-/// the star-index section is parallel too. Pattern generation has no rayon path in the crate.
+/// The parallel step of loading is the scan for the largest pattern star index during validation;
+/// the T3M loader's equivalent scan of the star-index section is parallel too. Pattern generation
+/// is sequential.
 /// <c>maxDegreeOfParallelism</c> is 1 (sequential, the default of the other overloads), −1 for every
 /// processor, or a thread count (capped at <see cref="Environment.ProcessorCount"/>; each worker scans
 /// one contiguous range). The database and every error are the same for every value.

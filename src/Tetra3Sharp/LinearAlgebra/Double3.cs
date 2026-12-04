@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Tetra3Sharp.LinearAlgebra;
 
-/// <summary>A 3-vector of f64 with fixed rounding; see <see cref="Float3"/> for the conventions.</summary>
+/// <summary>A 3-vector of double with fixed rounding; see <see cref="Float3"/> for the conventions.</summary>
 internal readonly struct Double3
 {
     public readonly double X;
@@ -31,7 +31,7 @@ internal readonly struct Double3
     };
 
     /// <summary>
-    /// Dot product in the order of the two-lane f64 kernel (<see cref="FixedOrderKernels.Dot"/>) on three elements: the 8-wide loop runs zero
+    /// Dot product in the order of the two-lane double kernel (<see cref="FixedOrderKernels.Dot"/>) on three elements: the 8-wide loop runs zero
     /// times, one 2-lane remainder step forms <c>(+0 + x·x', +0 + y·y')</c>, its lanes are added
     /// into the +0 running sum, then the last element is added in scalar.
     /// </summary>
@@ -46,7 +46,7 @@ internal readonly struct Double3
         return sum;
     }
 
-    /// <summary><c>norm_squared</c>: plain <see cref="Dot"/> with itself (not compensated).</summary>
+    /// <summary>Squared norm: plain <see cref="Dot"/> with itself (not compensated).</summary>
     public double NormSquared() => Dot(this);
 
     /// <summary><c>norm</c>: Kahan-compensated sum of squared moduli, then sqrt.</summary>
@@ -91,7 +91,7 @@ internal readonly struct Double3
         Y * r.X, Y * r.Y, Y * r.Z,
         Z * r.X, Z * r.Y, Z * r.Z);
 
-    /// <summary>Element-wise f64 → f32 (<c>as f32</c>, round to nearest even).</summary>
+    /// <summary>Element-wise double → float (round to nearest even).</summary>
     public Float3 ToFloat3() => new((float)X, (float)Y, (float)Z);
 
     public static Double3 operator +(in Double3 a, in Double3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
